@@ -3,288 +3,1233 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#183b36"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#183b36">
 <title>St. Anthony's Catholic Search</title>
+<meta name="description" content="Search the web, read the Bible and catechisms, find saints, daily readings, articles and Catholic shops in one Catholic hub.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Anthony's">
 <style>
 :root{color-scheme:light;--bg:#f5f3ed;--surface:#fffefa;--surface2:#ebe8df;--ink:#202a26;--muted:#69746d;--green:#183b36;--green2:#2d5a50;--gold:#bd9856;--line:#dedbd1;--shadow:0 14px 40px #24362b12}
 [data-theme="dark"]{color-scheme:dark;--bg:#111c19;--surface:#1b2924;--surface2:#263730;--ink:#f0eee6;--muted:#b1b9b1;--green:#d4e4d8;--green2:#b6d0c0;--gold:#d6b36e;--line:#35463e;--shadow:0 14px 40px #0004}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-a{color:inherit}button,input{font:inherit}.shell{max-width:1180px;margin:auto;padding:0 24px}
-header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--surface)}
-.head{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#f7f0df;font-family:Georgia,serif;font-size:23px}
-.brand{font-family:Georgia,serif;font-size:20px;font-weight:700;line-height:1.05}.brand small{display:block;font:700 9px/1.8 system-ui;letter-spacing:2px;color:var(--muted)}
-.actions{display:flex;gap:8px}.iconbtn,.menuBtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:9px 12px;cursor:pointer}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+a{color:inherit}button,input,select,textarea{font:inherit}
+.shell{max-width:1180px;margin:auto;padding:0 24px}
+header{height:76px;display:flex;align-items:center;border-bottom:1px solid var(--line);background:var(--surface)}
+header .shell{display:flex;align-items:center;justify-content:space-between;width:100%}
+.head{display:flex;align-items:center;gap:12px;cursor:pointer;background:none;border:0;color:inherit;padding:0;text-align:left}
+.head img{width:44px;height:44px;border-radius:12px;display:block}
+.brand{font-family:Georgia,serif;font-size:20px;font-weight:700;line-height:1.05}
+.brand small{display:block;font:700 9px/1.8 system-ui;letter-spacing:2px;color:var(--muted)}
+.actions{display:flex;gap:8px}
+.iconbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:9px 12px;cursor:pointer;text-decoration:none;font-size:14px}
+.iconbtn:hover{border-color:var(--gold)}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:34px;padding-top:30px;padding-bottom:70px}
-nav{position:sticky;top:20px;align-self:start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px}
+nav#sideNav{position:sticky;top:20px;align-self:start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;max-height:calc(100vh - 40px);overflow:auto}
 .navlabel{font-size:10px;letter-spacing:1.8px;color:var(--muted);font-weight:800;padding:12px 10px 7px}
-.navitem{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;color:var(--muted);padding:11px 12px;text-align:left;border-radius:11px;cursor:pointer;font-weight:650}
-.navitem:hover,.navitem.active{background:var(--surface2);color:var(--ink)}.navitem.active{box-shadow:inset 3px 0 var(--gold)}
-main{min-width:0}.hero{background:var(--green);color:#f8f1e4;border-radius:24px;padding:clamp(25px,5vw,54px);position:relative;overflow:hidden}
-.hero:after{content:"✦";position:absolute;right:7%;top:8%;font-size:130px;color:#ffffff12;font-family:Georgia}
-.eyebrow{font-size:11px;letter-spacing:2.4px;font-weight:800;color:#d8c49b}.hero h1{font:500 clamp(34px,5vw,54px)/1.08 Georgia,serif;max-width:620px;margin:13px 0}.hero p{color:#e0e5dc;max-width:580px;margin:0 0 25px}
-.searchbox{display:flex;gap:10px;max-width:720px;background:#fffefa;padding:7px;border-radius:15px;position:relative;z-index:1}.searchbox input{border:0;outline:0;min-width:0;flex:1;padding:11px 13px;color:#202a26;background:transparent}.searchbox button,.primary{border:0;background:#bd9856;color:#1e2b25;border-radius:11px;padding:11px 18px;font-weight:800;cursor:pointer}
-.quick{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px;position:relative;z-index:1}.quick button{background:#ffffff16;border:1px solid #ffffff40;color:#fff8eb;border-radius:99px;padding:7px 12px;font-size:13px;cursor:pointer}
-.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:32px 0 15px}.sectionhead h2{font:500 27px Georgia,serif;margin:0}.sectionhead p{margin:4px 0 0;color:var(--muted);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tile{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:20px;text-decoration:none;display:block;transition:.18s;box-shadow:var(--shadow)}.tile:hover{transform:translateY(-2px);border-color:var(--gold)}
-.tileicon{width:39px;height:39px;display:grid;place-items:center;background:var(--surface2);border-radius:12px;font-size:20px;margin-bottom:13px}.tile h3{font:600 20px Georgia,serif;margin:0 0 5px}.tile p{font-size:13px;color:var(--muted);margin:0 0 12px}.tile span{font-size:12px;font-weight:800;color:var(--green2)}
-.page{display:none}.page.active{display:block}.pageintro{padding:28px 0 20px}.pageintro h1{font:500 38px Georgia,serif;margin:0 0 8px}.pageintro p{color:var(--muted);margin:0;max-width:700px}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0}.panel h3{font:600 21px Georgia,serif;margin:0 0 8px}.panel p{color:var(--muted);margin:0 0 12px}
-.field{display:flex;gap:9px;flex-wrap:wrap}.field input{flex:1;min-width:180px;padding:12px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:11px;outline-color:var(--gold)}
-.links{display:flex;gap:9px;flex-wrap:wrap}.pill{display:inline-flex;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:9px 13px;font-size:13px;font-weight:700;background:var(--surface2)}
-.list{display:grid;gap:10px}.resource{display:flex;justify-content:space-between;gap:15px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px;text-decoration:none}.resource b{display:block}.resource small{color:var(--muted)}.arrow{color:var(--gold);font-weight:900}
-.notice{font-size:12px;color:var(--muted);border-left:3px solid var(--gold);padding:9px 12px;margin-top:18px}
-footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:12px}
+.navitem{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;color:var(--muted);padding:10px 12px;text-align:left;border-radius:11px;cursor:pointer;font-weight:650}
+.navitem:hover,.navitem.active{background:var(--surface2);color:var(--ink)}
+.navitem.active{box-shadow:inset 3px 0 var(--gold)}
+.navitem .ni{width:20px;text-align:center}
+main{min-width:0}
 .mobileNav{display:none}
-@media(max-width:760px){.shell{padding:0 15px}.layout{display:block;padding-top:18px}nav{display:none}.mobileNav{display:flex;overflow:auto;gap:6px;padding:9px 0 14px;position:sticky;top:0;background:var(--bg);z-index:5}.mobileNav .navitem{white-space:nowrap;width:auto;padding:9px 12px}.mobileNav .navitem.active{box-shadow:inset 0 -3px var(--gold)}.grid{grid-template-columns:1fr}.hero{border-radius:19px}.brand{font-size:18px}.sectionhead{margin-top:25px}.actions .menuBtn{display:none}}
+.page{display:none}.page.active{display:block}
+.hero{background:var(--green);color:#f8f1e4;border-radius:24px;padding:clamp(25px,5vw,50px);position:relative;overflow:hidden}
+[data-theme="dark"] .hero{background:#1f4a42}
+.hero:after{content:"✦";position:absolute;right:6%;top:6%;font-size:130px;color:#ffffff12;font-family:Georgia;pointer-events:none}
+.eyebrow{font-size:11px;letter-spacing:2.4px;font-weight:800;color:#d8c49b}
+.hero h1{font:500 clamp(30px,4.6vw,48px)/1.08 Georgia,serif;max-width:620px;margin:13px 0}
+.hero p{color:#e0e5dc;max-width:580px;margin:0 0 22px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;position:relative;z-index:1}
+.tab{background:#ffffff16;border:1px solid #ffffff40;color:#fff8eb;border-radius:99px;padding:8px 15px;font-size:14px;font-weight:650;cursor:pointer}
+.tab:hover{background:#ffffff26}
+.tab[aria-selected="true"]{background:#bd9856;border-color:#bd9856;color:#1e2b25}
+.searchbox{display:flex;gap:10px;align-items:center;max-width:760px;background:#fffefa;padding:7px;border-radius:15px;position:relative;z-index:1}
+.engine{flex:none;background:#183b36;color:#f7f0df;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:800;white-space:nowrap}
+.searchbox input{border:0;outline:0;min-width:0;flex:1;padding:11px 8px;color:#202a26;background:transparent;font-size:16px}
+.primary{border:0;background:#bd9856;color:#1e2b25;border-radius:11px;padding:11px 18px;font-weight:800;cursor:pointer}
+.primary:hover{filter:brightness(1.06)}
+.primary[disabled]{opacity:.5;cursor:default}
+.ghost{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:11px;padding:10px 14px;font-weight:700;cursor:pointer}
+.ghost:hover{border-color:var(--gold)}.ghost[disabled]{opacity:.45;cursor:default}
+.hint{margin-top:14px;font-size:13px;color:#d8c49b;position:relative;z-index:1;min-height:20px}
+.quick{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px;position:relative;z-index:1}
+.quick button{background:#ffffff16;border:1px solid #ffffff40;color:#fff8eb;border-radius:99px;padding:7px 12px;font-size:13px;cursor:pointer}
+.quick button:hover{background:#ffffff26}
+.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:32px 0 15px}
+.sectionhead h2{font:500 27px Georgia,serif;margin:0}
+.sectionhead p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.pageintro{padding:6px 0 18px}
+.pageintro h1{font:500 36px Georgia,serif;margin:0 0 8px}
+.pageintro p{color:var(--muted);margin:0;max-width:720px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0}
+.panel h3{font:600 20px Georgia,serif;margin:0 0 6px}
+.panel p{color:var(--muted);margin:0 0 12px;font-size:14px}
+.field{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.field input,.field select,.panel select,.panel textarea{flex:1;min-width:160px;padding:11px 13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:11px;outline-color:var(--gold)}
+.field input.num{flex:none;width:90px;min-width:0}
+.field select{flex:none;max-width:100%}
+.chips{display:flex;gap:9px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:99px;padding:8px 13px;font-size:13px;font-weight:700;background:var(--surface2);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex}
+.chip:hover{border-color:var(--gold)}
+.chip[aria-pressed="true"]{background:var(--green);color:#f7f0df;border-color:var(--green)}
+[data-theme="dark"] .chip[aria-pressed="true"]{background:var(--gold);color:#1e2b25;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:20px;text-decoration:none;display:block;transition:.18s;box-shadow:var(--shadow);cursor:pointer;text-align:left;color:inherit;width:100%}
+.tile:hover{transform:translateY(-2px);border-color:var(--gold)}
+.tileicon{width:39px;height:39px;display:grid;place-items:center;background:var(--surface2);border-radius:12px;font-size:20px;margin-bottom:13px}
+.tile h3{font:600 20px Georgia,serif;margin:0 0 5px}
+.tile p{font-size:13px;color:var(--muted);margin:0 0 12px}
+.tile span.cta{font-size:12px;font-weight:800;color:var(--green2)}
+.list{display:grid;gap:10px}
+.resource{display:flex;justify-content:space-between;gap:15px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 15px;text-decoration:none;color:inherit;cursor:pointer;text-align:left;width:100%}
+.resource:hover{border-color:var(--gold)}
+.resource b{display:block}.resource small{color:var(--muted)}
+.arrow{color:var(--gold);font-weight:900;flex:none}
+.notice{font-size:12px;color:var(--muted);border-left:3px solid var(--gold);padding:9px 12px;margin-top:18px}
+.empty{color:var(--muted);font-size:14px;padding:14px;border:1px dashed var(--line);border-radius:14px}
+.err{color:#9a3b2e;font-size:14px;padding:12px 14px;border:1px solid #e3b8b0;background:#fdf1ee;border-radius:14px}
+[data-theme="dark"] .err{color:#f0b9ae;background:#3a2420;border-color:#6b3a31}
+.tag{display:inline-block;font-size:10px;letter-spacing:1.6px;font-weight:800;color:var(--green2);text-transform:uppercase;margin-bottom:4px}
+/* reader */
+.reader{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,30px);margin:14px 0;font:18px/1.75 Georgia,serif}
+.reader h2{font:500 28px Georgia,serif;margin:0 0 4px}
+.reader .meta{font:13px system-ui;color:var(--muted);margin-bottom:16px}
+.reader .vh{font:700 13px system-ui;letter-spacing:1.5px;text-transform:uppercase;color:var(--green2);margin:20px 0 6px}
+.reader p.verse{margin:0 0 6px}
+.reader sup{font:700 11px system-ui;color:var(--gold);margin-right:4px}
+.reader .hl{background:#bd985640;border-radius:5px}
+.reader .qa{padding:14px 0;border-top:1px solid var(--line)}
+.reader .qa:first-of-type{border-top:0}
+.reader .q{font-weight:700}
+.reader .a{margin-top:4px}
+.reader .n{font:700 12px system-ui;color:var(--gold);margin-right:6px}
+.reader .para{white-space:pre-wrap}
+.reader mark{background:#bd985655;color:inherit;border-radius:3px}
+iframe.embed{width:100%;height:70vh;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:12px}
+/* shop */
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:15px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column;transition:.18s}
+.pcard:hover{border-color:var(--gold);transform:translateY(-2px)}
+.pimg{aspect-ratio:1/1;background:#fff;display:grid;place-items:center;overflow:hidden}
+.pimg img{width:100%;height:100%;object-fit:contain}
+.pbody{padding:11px 12px 13px;display:flex;flex-direction:column;gap:4px;flex:1}
+.pname{font-weight:650;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pprice{font-weight:800;color:var(--green2);margin-top:auto}
+.pstore{font-size:11px;color:var(--muted)}
+/* articles */
+.acard{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:16px;text-decoration:none;color:inherit;display:block;text-align:left;width:100%;cursor:pointer}
+.acard:hover{border-color:var(--gold)}
+.acard h3{font:600 19px Georgia,serif;margin:2px 0 6px}
+.acard p{margin:0;color:var(--muted);font-size:14px}
+.acard .by{font-size:12px;color:var(--muted);margin-top:8px}
+.md h2{font:500 26px Georgia,serif;margin:26px 0 8px}.md h3{font:600 20px Georgia,serif;margin:20px 0 6px}
+.md blockquote{margin:14px 0;padding:6px 16px;border-left:3px solid var(--gold);color:var(--muted)}
+.md code{background:var(--surface2);padding:1px 6px;border-radius:6px;font-size:.9em}
+.md img{max-width:100%;border-radius:12px}
+.hubcard{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:15px;display:flex;flex-direction:column;gap:6px}
+.hubcard h3{font:600 18px Georgia,serif;margin:0}
+.hubcard p{margin:0;color:var(--muted);font-size:13px;flex:1}
+.hubcard .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.badge{font-size:10px;font-weight:800;letter-spacing:1px;border-radius:99px;padding:3px 8px;background:var(--surface2);color:var(--muted);align-self:flex-start}
+.badge.live{background:#2d5a5030;color:var(--green2)}
+.setrow{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
+.setrow:first-of-type{border-top:0}
+.setrow b{display:block}.setrow small{color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:12px}
+@media(max-width:860px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ .shell{padding:0 15px}.layout{display:block;padding-top:18px}nav#sideNav{display:none}
+ .mobileNav{display:flex;overflow:auto;gap:6px;padding:9px 0 14px;position:sticky;top:0;background:var(--bg);z-index:5}
+ .mobileNav .navitem{white-space:nowrap;width:auto;padding:9px 12px}
+ .mobileNav .navitem.active{box-shadow:inset 0 -3px var(--gold)}
+ .grid,.grid3{grid-template-columns:1fr}.hero{border-radius:19px}.brand{font-size:18px}
+ .searchbox{flex-wrap:wrap}.searchbox input{flex:1 1 100%;order:3}.engine{order:1}.searchbox .primary{order:2;margin-left:auto}
+ .pageintro h1{font-size:30px}
+}
 </style>
 </head>
 <body>
-<header><div class="shell" style="display:flex;align-items:center;justify-content:space-between;width:100%">
-  <div class="head"><div class="mark">✝</div><div class="brand">St. Anthony's<small>CATHOLIC SEARCH</small></div></div>
-  <div class="actions"><button class="iconbtn" id="themeBtn" aria-label="Toggle dark mode">◐</button><a class="iconbtn" href="https://duckduckgo.com/" target="_blank" rel="noopener">DuckDuckGo ↗</a></div>
+<header><div class="shell">
+  <button class="head" id="homeLink" aria-label="St. Anthony's Catholic Search, home">
+    <img src="icon.svg" alt="" width="44" height="44">
+    <div class="brand">St. Anthony's<small>CATHOLIC SEARCH</small></div>
+  </button>
+  <div class="actions">
+    <button class="iconbtn" id="installBtn" hidden>Install app</button>
+    <button class="iconbtn" id="themeBtn" aria-label="Toggle dark mode">◐</button>
+  </div>
 </div></header>
+
 <div class="shell">
 <div class="mobileNav" id="mobileNav"></div>
 <div class="layout">
-<nav id="sideNav"><div class="navlabel">EXPLORE</div></nav>
+<nav id="sideNav" aria-label="Sections"></nav>
 <main>
+
+<!-- HOME -->
 <section class="page active" id="home">
- <div class="hero">
-  <div class="eyebrow">A CATHOLIC RESOURCE CENTER</div>
-  <h1>Discover the richness of the Catholic faith.</h1>
-  <p>One place to search, learn, read, and listen. Explore trusted Catholic resources from across the web.</p>
-  <form class="searchbox" id="webSearch"><input id="globalQuery" aria-label="Search the web" placeholder="What are you looking for?" autocomplete="off"><button type="submit">Search ↗</button></form>
-  <div class="quick"><button data-query="Catholic prayers">Prayers</button><button data-query="Catholic books">Books</button><button data-query="Catholic teachings">Teachings</button><button data-query="Catholic podcasts">Podcasts</button></div>
- </div>
- <div class="sectionhead"><div><h2>Explore the library</h2><p>Choose a section to get started.</p></div></div>
- <div class="grid">
-  <a class="tile" href="#books" data-page="books"><div class="tileicon">📚</div><h3>Catholic Books</h3><p>Find books from Catholic publishers and bookstores.</p><span>EXPLORE BOOKS →</span></a>
-  <a class="tile" href="#catechism" data-page="catechism"><div class="tileicon">✝</div><h3>The Catechism</h3><p>Search the teachings of the Catholic Church.</p><span>OPEN CATECHISM →</span></a>
-  <a class="tile" href="#podcasts" data-page="podcasts"><div class="tileicon">🎧</div><h3>Podcasts</h3><p>Discover Catholic shows, series, and episodes.</p><span>LISTEN & DISCOVER →</span></a>
-  <a class="tile" href="#prayer" data-page="prayer"><div class="tileicon">🕯</div><h3>Prayer & Devotion</h3><p>Find traditional prayers and devotional resources.</p><span>EXPLORE PRAYER →</span></a>
-  <a class="tile" href="#bible" data-page="bible"><div class="tileicon">📖</div><h3>The Bible</h3><p>Read Scripture and find daily Mass readings.</p><span>OPEN SCRIPTURE →</span></a>
-  <a class="tile" href="#saints" data-page="saints"><div class="tileicon">✦</div><h3>Saints</h3><p>Discover holy men and women and their stories.</p><span>MEET THE SAINTS →</span></a>
-  <a class="tile" href="#calendar" data-page="calendar"><div class="tileicon">◷</div><h3>Liturgical Year</h3><p>Explore seasons, feasts, and the Church calendar.</p><span>EXPLORE THE YEAR →</span></a>
-  <a class="tile" href="#sacraments" data-page="sacraments"><div class="tileicon">✧</div><h3>The Seven Sacraments</h3><p>Explore the sacraments of initiation, healing, and service.</p><span>LEARN THE SACRAMENTS →</span></a>
- </div>
- <div class="notice">St. Anthony's is an independent directory. Resources open on their original websites; external sites have their own content, policies, and availability.</div>
+  <div class="hero">
+    <div class="eyebrow">A CATHOLIC RESOURCE CENTER</div>
+    <h1>Discover the richness of the Catholic faith.</h1>
+    <p>Search the web, then read, pray, learn and shop, all in one Catholic hub.</p>
+    <div class="tabs" role="tablist" id="tabs" aria-label="Search category"></div>
+    <form class="searchbox" id="searchForm" autocomplete="off">
+      <span class="engine" id="engineBadge">Google</span>
+      <input id="q" type="search" aria-label="Search">
+      <button class="primary" type="submit">Search ↗</button>
+    </form>
+    <div class="hint" id="hint"></div>
+    <div class="quick" id="quick" aria-label="Example searches"></div>
+  </div>
+  <div class="panel" id="scopePanel" hidden>
+    <h3 id="scopeTitle"></h3><p id="scopeDesc"></p>
+    <div class="chips" id="scopeChips"></div>
+  </div>
+  <div class="panel" id="todayPanel"><div class="tag">Today</div><div id="todayBody"><div class="empty">Loading today's readings…</div></div></div>
+  <div class="sectionhead"><div><h2>Explore the library</h2><p>Choose a section to get started.</p></div></div>
+  <div class="grid" id="homeTiles"></div>
+  <div class="notice">St. Anthony's is an independent directory. Searches open in a new tab; other sites have their own content, policies and availability.</div>
 </section>
-<section class="page" id="books">
- <div class="pageintro"><h1>Catholic Books</h1><p>Search for a title or author, then open the matching search at a Catholic bookstore. The full version can add individual book listings with direct product links.</p></div>
- <div class="panel"><h3>Find a book</h3><div class="field"><input id="bookQuery" placeholder="Book title, author, or subject"><button class="primary" onclick="searchBooks()">Search bookstores ↗</button></div></div>
- <div class="sectionhead"><div><h2>Browse Catholic bookstores</h2><p>Independent publishers and retailers.</p></div></div>
- <div class="list">
-  <a class="resource" href="https://ignatius.com/books/" target="_blank" rel="noopener"><span><b>Ignatius Press</b><small>Theology, Scripture, saints, fiction, and more</small></span><span class="arrow">↗</span></a>
-  <a class="resource" href="https://www.catholiccompany.com/collections/catholic-books" target="_blank" rel="noopener"><span><b>The Catholic Company</b><small>Books, prayer, devotion, and gifts</small></span><span class="arrow">↗</span></a>
-  <a class="resource" href="https://www.ewtnreligiouscatalogue.com/collections/books" target="_blank" rel="noopener"><span><b>EWTN Religious Catalogue</b><small>Books, Bibles, and Catholic resources</small></span><span class="arrow">↗</span></a>
-  <a class="resource" href="https://shop.catholic.com/" target="_blank" rel="noopener"><span><b>Catholic Answers Shop</b><small>Apologetics, Catholic living, and study resources</small></span><span class="arrow">↗</span></a>
- </div>
-</section>
-<section class="page" id="catechism">
- <div class="pageintro"><h1>The Catechism</h1><p>A more approachable gateway to the Catechism of the Catholic Church, with search links and clear ways to read the official text.</p></div>
- <div class="panel"><h3>Search the Catechism</h3><div class="field"><input id="cccQuery" placeholder="Try: Eucharist, grace, prayer, confession"><button class="primary" onclick="searchCCC()">Search paragraphs ↗</button></div><p style="font-size:12px;margin-top:10px">Searches the official USCCB Catechism pages. Search results open in a new tab.</p></div>
- <div class="sectionhead"><div><h2>Read the official text</h2><p>Primary sources for the Catechism.</p></div></div>
- <div class="list">
-  <a class="resource" href="https://www.usccb.org/catechism-of-the-catholic-church" target="_blank" rel="noopener"><span><b>United States Conference of Catholic Bishops</b><small>Read the Catechism online</small></span><span class="arrow">↗</span></a>
-  <a class="resource" href="https://www.vatican.va/content/catechism/en.html" target="_blank" rel="noopener"><span><b>The Holy See / Vatican</b><small>Official Catechism table of contents and text</small></span><span class="arrow">↗</span></a>
- </div>
- <div class="panel"><h3>Four parts of the Catechism</h3><div class="links">
-  <a class="pill" target="_blank" rel="noopener" href="https://www.google.com/search?q=site%3Avatican.va%2Fcontent%2Fcatechism%2Fen+Profession+of+Faith">I · Profession of Faith</a>
-  <a class="pill" target="_blank" rel="noopener" href="https://www.google.com/search?q=site%3Avatican.va%2Fcontent%2Fcatechism%2Fen+Celebration+Christian+Mystery">II · Celebration of the Mystery</a>
-  <a class="pill" target="_blank" rel="noopener" href="https://www.google.com/search?q=site%3Avatican.va%2Fcontent%2Fcatechism%2Fen+Life+in+Christ">III · Life in Christ</a>
-  <a class="pill" target="_blank" rel="noopener" href="https://www.google.com/search?q=site%3Avatican.va%2Fcontent%2Fcatechism%2Fen+Christian+Prayer">IV · Christian Prayer</a>
- </div></div>
-</section>
-<section class="page" id="sacraments">
- <div class="pageintro"><h1>The Seven Sacraments</h1><p>The sacraments are signs of grace entrusted to the Church. Explore how they accompany Christian life through initiation, healing, and service.</p></div>
- <div class="panel"><div class="tag">The Catechism · Part II</div><h3>Three groups, seven sacraments</h3><p>The Church groups the seven sacraments according to the way they build up and sustain the Christian life.</p><div class="links"><a class="pill" href="https://www.vatican.va/content/catechism/en/part_two/section_two.html" target="_blank" rel="noopener">Official Catechism · Seven Sacraments ↗</a><a class="pill" href="https://www.vatican.va/content/catechism/en.html" target="_blank" rel="noopener">Catechism contents ↗</a></div></div>
- <div class="sectionhead"><div><h2>Sacraments of Christian Initiation</h2><p>These sacraments lay the foundations of every Christian life.</p></div></div><div class="bookgrid" id="initiationGrid" aria-live="polite"></div>
- <div class="sectionhead"><div><h2>Sacraments of Healing</h2><p>These sacraments continue Christ's healing work.</p></div></div><div class="bookgrid" id="healingGrid" aria-live="polite"></div>
- <div class="sectionhead"><div><h2>Sacraments at the Service of Communion</h2><p>These sacraments are directed toward the salvation of others and the building up of the Church.</p></div></div><div class="bookgrid" id="serviceGrid" aria-live="polite"></div>
- <div class="notice">These short descriptions are introductory. Consult the linked Catechism paragraphs for the Church's full teaching.</div>
-</section>
-<section class="page" id="podcasts">
- <div class="pageintro"><h1>Catholic Podcasts</h1><p>Find Catholic conversations, Bible studies, daily reflections, and series from established Catholic organizations.</p></div>
- <div class="panel"><h3>Search podcasts and episodes</h3><div class="field"><input id="podQuery" placeholder="Show, host, topic, or episode"><button class="primary" onclick="searchPodcasts()">Search podcasts ↗</button></div></div>
- <div class="sectionhead"><div><h2>Featured podcast directory</h2><p>Start with these Catholic podcast collections.</p></div></div>
- <div class="list">
-  <a class="resource" href="https://app.ascensionpress.com/podcasts" target="_blank" rel="noopener"><span><b>Ascension Podcasts</b><small>Bible in a Year, Catechism in a Year, Rosary in a Year, and more</small></span><span class="arrow">↗</span></a>
-  <a class="resource" href="https://www.ewtn.com/radio/podcasts" target="_blank" rel="noopener"><span><b>EWTN Podcasts</b><small>Programs and Catholic conversations</small></span><span class="arrow">↗</span></a>
-  <a class="resource" href="https://www.catholic.com/audio" target="_blank" rel="noopener"><span><b>Catholic Answers Audio</b><small>Apologetics and questions about the faith</small></span><span class="arrow">↗</span></a>
- </div>
-</section>
-<section class="page" id="prayer">
- <div class="pageintro"><h1>Prayer & Devotion</h1><p>A starting point for traditional Catholic prayers, the Rosary, novenas, and devotional learning.</p></div>
- <div class="panel"><h3>Find a prayer or devotion</h3><div class="field"><input id="prayerQuery" placeholder="Rosary, Angelus, novena, Saint..."><button class="primary" onclick="searchPrayer()">Search resources ↗</button></div></div>
- <div class="grid">
-  <a class="tile" href="https://www.usccb.org/prayers" target="_blank" rel="noopener"><div class="tileicon">🙏</div><h3>USCCB Prayers</h3><p>Prayer resources from the bishops of the United States.</p><span>OPEN PRAYERS →</span></a>
-  <a class="tile" href="https://www.vatican.va/" target="_blank" rel="noopener"><div class="tileicon">⛪</div><h3>The Vatican</h3><p>Church documents, papal resources, and official news.</p><span>VISIT THE HOLY SEE →</span></a>
- </div>
-</section>
-<section class="page" id="bible">
- <div class="pageintro"><h1>The Bible</h1><p>Read Scripture, find the daily readings, and explore Catholic Bible study resources.</p></div>
- <div class="panel"><h3>Search Scripture</h3><div class="field"><input id="bibleQuery" placeholder="Book, chapter, verse, or topic" aria-label="Search Bible"><button class="primary" onclick="searchBible()">Search Bible ↗</button></div></div>
- <div class="list">
-  <a class="resource" href="https://bible.usccb.org/bible" target="_blank" rel="noopener"><span><b>USCCB Bible</b><small>Read the New American Bible, Revised Edition</small></span><span class="arrow">↗</span></a>
-  <a class="resource" href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener"><span><b>Daily Mass Readings</b><small>Readings from the United States Conference of Catholic Bishops</small></span><span class="arrow">↗</span></a>
-  <a class="resource" href="https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19651118_dei-verbum_en.html" target="_blank" rel="noopener"><span><b>Dei Verbum</b><small>Vatican II's Dogmatic Constitution on Divine Revelation</small></span><span class="arrow">↗</span></a>
- </div>
- <div class="notice">Bible text translations have their own copyright and permissions. This directory links to the publishers' official reading pages.</div>
-</section>
-<section class="page" id="saints">
- <div class="pageintro"><h1>Saints & Witnesses</h1><p>Meet the saints, learn from their lives, and explore the many paths to holiness.</p></div>
- <div class="catalog-tools"><input id="saintFilter" type="search" placeholder="Search saints, names, or patronage..." aria-label="Search saints"></div>
- <div class="bookgrid" id="saintGrid" aria-live="polite"></div>
- <div class="panel"><h3>Explore the wider communion of saints</h3><div class="links"><a class="pill" href="https://www.catholic.org/saints/" target="_blank" rel="noopener">Catholic Online Saints ↗</a><a class="pill" href="https://www.vatican.va/" target="_blank" rel="noopener">Vatican ↗</a><a class="pill" href="https://www.franciscanmedia.org/saint-of-the-day/" target="_blank" rel="noopener">Saint of the Day ↗</a></div></div>
- <div class="notice">Saint biographies in this starter directory are short introductions. Use the linked sources for fuller biographies, feast-day details, and historical references.</div>
-</section>
-<section class="page" id="calendar">
- <div class="pageintro"><h1>The Liturgical Year</h1><p>Follow the rhythm of Catholic worship through seasons, solemnities, feasts, and ordinary time.</p></div>
- <div class="panel"><div class="tag">The Church year</div><h3>Seasons of the liturgical year</h3><p>The liturgical year remembers the mysteries of Christ and shapes the Church's prayer throughout the year.</p></div>
- <div class="topicgrid">
-  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year/advent" target="_blank" rel="noopener"><b>Advent</b><small>Preparation and joyful expectation</small></a>
-  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year" target="_blank" rel="noopener"><b>Christmas</b><small>The Nativity and manifestation of Christ</small></a>
-  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year" target="_blank" rel="noopener"><b>Lent</b><small>Prayer, fasting, and almsgiving</small></a>
-  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year" target="_blank" rel="noopener"><b>The Sacred Paschal Triduum</b><small>The celebration of Christ's Passion, Death, and Resurrection</small></a>
-  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year" target="_blank" rel="noopener"><b>Easter</b><small>Fifty days celebrating the Resurrection</small></a>
-  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year/ordinary-time" target="_blank" rel="noopener"><b>Ordinary Time</b><small>Growing in discipleship throughout the year</small></a>
- </div>
- <div class="sectionhead"><div><h2>Find dates and readings</h2><p>Use the official calendar for the current year's dates and local observances.</p></div></div>
- <div class="list">
-  <a class="resource" href="https://www.usccb.org/committees/divine-worship/liturgical-calendar" target="_blank" rel="noopener"><span><b>Annual U.S. Liturgical Calendar</b><small>Choose the current year and upcoming calendars from the USCCB</small></span><span class="arrow">↗</span></a>
-  <a class="resource" href="https://www.usccb.org/prayer-worship/liturgical-year" target="_blank" rel="noopener"><span><b>USCCB Liturgical Year</b><small>Seasons and liturgical guidance</small></span><span class="arrow">↗</span></a>
-  <a class="resource" href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener"><span><b>Daily Mass Readings</b><small>Readings for the day</small></span><span class="arrow">↗</span></a>
- </div>
- <div class="notice">Calendar dates and local celebrations can vary by country and diocese. Always consult the calendar for your region.</div>
-</section>
+
+<!-- CATHOLIC SEARCH -->
 <section class="page" id="search">
- <div class="pageintro"><h1>Catholic Search</h1><p>Search this resource center first, then continue to the wider web when you need more.</p></div>
- <div class="panel"><h3>Search all resources</h3><form class="field" id="siteSearchForm"><input id="catholicQuery" placeholder="Books, saints, Eucharist, prayer, podcasts..." aria-label="Search all Catholic resources"><button class="primary" type="submit">Search ↗</button></form><div class="links" style="margin-top:14px"><a class="pill" href="https://www.vatican.va/" target="_blank" rel="noopener">Vatican</a><a class="pill" href="https://www.usccb.org/" target="_blank" rel="noopener">USCCB</a><a class="pill" href="https://www.ewtn.com/" target="_blank" rel="noopener">EWTN</a><a class="pill" href="https://www.catholic.com/" target="_blank" rel="noopener">Catholic Answers</a></div></div>
- <div id="siteSearchResults" aria-live="polite"></div>
+  <div class="pageintro"><h1>Catholic Search</h1><p>Search inside this site: the Bible, the catechisms, saints, shopping and articles. Try a verse like <i>John 3:16</i>, a paragraph number like <i>1324</i>, or a word like <i>rosary</i>.</p></div>
+  <div class="panel"><form class="field" id="siteForm"><input id="siteq" placeholder="Verse, paragraph number, saint, product, topic…" aria-label="Search this site"><button class="primary" type="submit">Search</button></form></div>
+  <div id="siteResults"></div>
 </section>
+
+<!-- DAILY READINGS -->
+<section class="page" id="readings">
+  <div class="pageintro"><h1>Daily Readings</h1><p>The Mass readings and the Church's calendar for any day.</p></div>
+  <div class="panel"><div class="field"><button class="ghost" id="dayPrev">← Previous</button><input type="date" id="dayInput" aria-label="Date"><button class="ghost" id="dayNext">Next →</button><button class="ghost" id="dayToday">Today</button></div></div>
+  <div id="readingsBody"><div class="empty">Loading…</div></div>
+</section>
+
+<!-- BIBLE -->
+<section class="page" id="bible">
+  <div class="pageintro"><h1>The Bible</h1><p>Read Scripture right here. Pick a translation, a book and a chapter, or type a reference.</p></div>
+  <div class="panel">
+    <div class="field" style="margin-bottom:10px">
+      <select id="bibleTr" aria-label="Translation"></select>
+      <select id="bibleBook" aria-label="Book"></select>
+      <input class="num" id="bibleCh" type="number" min="1" value="1" aria-label="Chapter">
+      <button class="primary" id="bibleGo">Read</button>
+    </div>
+    <div class="field">
+      <input id="bibleRef" placeholder="Go to a reference: John 3:16, Psalm 23, 1 Cor 13:4-7" aria-label="Reference">
+      <button class="ghost" id="bibleRefGo">Go</button>
+    </div>
+    <p style="margin:12px 0 0" id="bibleNote"></p>
+  </div>
+  <div class="panel"><h3>Search the Douay-Rheims</h3><div class="field"><input id="bibleSearch" placeholder="Word or phrase" aria-label="Search the Bible text"><button class="ghost" id="bibleSearchGo">Search</button></div><div id="bibleSearchOut" class="list" style="margin-top:12px"></div></div>
+  <div id="bibleOut"></div>
+  <div class="field" id="bibleNav" hidden style="margin-bottom:12px"><button class="ghost" id="biblePrev">← Previous chapter</button><button class="ghost" id="bibleNext">Next chapter →</button></div>
+  <div class="notice">Bible translations have their own copyright. The Douay-Rheims (Challoner revision) is in the public domain. Other translations are loaded from bible.helloao.org with their licenses. The NABRE used at Mass in the U.S. is copyrighted and is read on the USCCB site.</div>
+</section>
+
+<!-- CATECHISM -->
+<section class="page" id="catechism">
+  <div class="pageintro"><h1>Catechisms</h1><p>Read the Church's teaching in your choice of catechism. Some open right here; others open at their official source.</p></div>
+  <div class="chips" id="catSources" style="margin-bottom:6px"></div>
+  <div id="catPanel"></div>
+</section>
+
+<!-- SAINTS -->
+<section class="page" id="saints">
+  <div class="pageintro"><h1>Saints</h1><p>Search any saint, blessed or Church figure.</p></div>
+  <div class="panel"><form class="field" id="saintForm"><input id="saintq" placeholder="Saint name, patron, or topic (Thérèse, patron of travelers…)" aria-label="Search saints"><button class="primary" type="submit">Search saints</button></form></div>
+  <div id="saintToday"></div>
+  <div id="saintOut"></div>
+</section>
+
+<!-- SHOPPING -->
+<section class="page" id="shop">
+  <div class="pageintro"><h1>Catholic Shopping</h1><p>Products from Catholic stores in one place, sorted into sections. Tap a product to buy it on the store's own website.</p></div>
+  <div class="panel"><h3>Stores</h3><div class="chips" id="shopStores"></div>
+    <div class="field" style="margin-top:12px"><input id="shopFilter" placeholder="Filter products…" aria-label="Filter products"><select id="shopSort" aria-label="Sort"><option value="">Sort: Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option><option value="az">Name: A to Z</option></select></div></div>
+  <div class="chips" id="shopSections" style="margin:14px 0"></div>
+  <div id="shopOut"><div class="empty">Loading products…</div></div>
+  <div class="sectionhead"><div><h2>More Catholic shops</h2><p>These open on their own websites.</p></div></div>
+  <div class="list" id="shopMore"></div>
+  <div class="notice">Prices and availability come from each store and may differ at checkout. Product images and names belong to the stores.</div>
+</section>
+
+<!-- ARTICLES -->
+<section class="page" id="articles">
+  <div class="pageintro"><h1>Catholic Articles</h1><p>The latest from Catholic blogs and news sites. Each card shows a short preview and opens the full article on the author's site.</p></div>
+  <div class="panel"><div class="chips" id="feedChips"></div><div class="field" style="margin-top:12px"><input id="feedFilter" placeholder="Filter articles…" aria-label="Filter articles"><button class="ghost" id="feedReload">Reload</button></div></div>
+  <div class="list" id="feedOut"><div class="empty">Loading articles…</div></div>
+</section>
+
+<!-- MY ARTICLES -->
+<section class="page" id="mine">
+  <div class="pageintro"><h1>My Articles</h1><p>Articles written and uploaded by the site owner.</p></div>
+  <div id="mineList"></div>
+  <div id="mineView" hidden></div>
+  <div class="panel"><h3>How to add an article</h3>
+    <p>Add a Markdown file to the <code>articles</code> folder in your GitHub repo, then list its name in <code>articles/index.json</code>. The <b>demo article</b> above shows the info block (title, author, date, summary, tags) and the body. See the README for the steps.</p></div>
+</section>
+
+<!-- HUB -->
+<section class="page" id="hub">
+  <div class="pageintro"><h1>Catholic Hub</h1><p>Catholic websites in one place. Type what you're looking for, then tap <b>Search this site</b> on any card to search just that website.</p></div>
+  <div class="panel"><div class="field" style="margin-bottom:10px"><input id="hubterm" placeholder="1. What do you want to search for? (e.g. Eucharist)" aria-label="Search words"></div>
+    <div class="field"><input id="hubq" placeholder="2. Find a site in this list…" aria-label="Filter sites"><select id="hubCat" aria-label="Category"></select></div>
+    <p style="margin:12px 0 0"><span class="badge live">LIVE</span> content is pulled into this app &nbsp; <span class="badge">SEARCH</span> searchable through your search engine &nbsp; <span class="badge">LINK</span> opens the site</p></div>
+  <div class="grid3" id="hubOut"></div>
+  <div class="panel"><h3>Add a site</h3><p>Know a Catholic site that's missing? Add it. It's saved on this device only.</p>
+    <form class="field" id="hubAdd"><input id="hubName" placeholder="Name" required><input id="hubUrl" type="url" placeholder="https://example.com" required><button class="ghost" type="submit">Add</button></form></div>
+</section>
+
+<!-- SETTINGS -->
+<section class="page" id="settings">
+  <div class="pageintro"><h1>Settings</h1><p>Saved on this device.</p></div>
+  <div class="panel">
+    <div class="setrow"><div><b>Search engine</b><small>Used by Home, the Hub and "search on source" buttons</small></div><select id="setEngine"></select></div>
+    <div class="setrow" id="customRow" hidden><div><b>Custom search address</b><small>Use <code>%s</code> where the search words go, e.g. https://example.com/?q=%s</small></div><input id="setCustom" style="flex:1;min-width:220px;padding:11px 13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:11px"></div>
+    <div class="setrow"><div><b>Theme</b><small>Light or dark</small></div><select id="setTheme"><option value="light">Light</option><option value="dark">Dark</option></select></div>
+    <div class="setrow"><div><b>Use a helper when a site blocks direct loading</b><small>Some sites don't allow this page to read them. A public relay can fetch them for you. Turn off for maximum privacy; some content may not load.</small></div><label><input type="checkbox" id="setProxy"> On</label></div>
+    <div class="setrow"><div><b>Reset</b><small>Clears settings, custom Hub sites and saved data on this device</small></div><button class="ghost" id="setReset">Reset everything</button></div>
+  </div>
+  <div class="notice">St. Anthony's Catholic Search · works offline for the pages themselves; Bible, shops and feeds need a connection.</div>
+</section>
+
 </main></div>
-<footer>© <span id="year"></span> St. Anthony's Catholic Search · An independent Catholic resource directory.</footer>
+<footer>© <span id="year"></span> St. Anthony's Catholic Search · An independent Catholic resource hub.</footer>
 </div>
+
 <script>
-const pages=[["home","⌂","Home"],["search","⌕","Catholic Search"],["books","▤","Books"],["catechism","✝","Catechism"],["podcasts","♫","Podcasts"],["bible","▣","Bible"],["saints","✦","Saints"],["calendar","◷","Liturgical Year"],["sacraments","✧","Sacraments"],["prayer","✧","Prayer"]];
-const side=document.getElementById("sideNav"),mobile=document.getElementById("mobileNav");
-function navButton([id,icon,label]){const b=document.createElement("button");b.className="navitem";b.dataset.page=id;b.innerHTML=`<span>${icon}</span><span>${label}</span>`;b.onclick=()=>showPage(id);return b}
-pages.forEach(p=>{side.append(navButton(p));mobile.append(navButton(p))});
-function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll(".navitem").forEach(b=>b.classList.toggle("active",b.dataset.page===id));history.replaceState(null,"","#"+id);window.scrollTo({top:0,behavior:"smooth"})}
-document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",e=>{if(el.tagName==="A"){e.preventDefault();showPage(el.dataset.page)}}));
-function val(id){const el=document.getElementById(id);return el?el.value.trim():""}
-function ddg(q){if(!q.trim())return;window.open("https://duckduckgo.com/?q="+encodeURIComponent(q),"_blank","noopener")}
-function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+/* ============ helpers ============ */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function store(k, v){ try{ localStorage.setItem(k, v) }catch(e){} }
+function load(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }
+function jparse(s, d){ try{ const v = JSON.parse(s); return v == null ? d : v }catch(e){ return d } }
+const S = Object.assign({ engine:"google", custom:"", proxy:true, theme:"light" }, jparse(load("sa_settings"), {}));
+const saveS = () => store("sa_settings", JSON.stringify(S));
 
-const books=[
- {title:"An Introduction to the Devout Life",author:"St. Francis de Sales",category:"Spiritual classics",about:"A classic guide to growing in holiness while living an ordinary life.",terms:"catholic book books spirituality holiness devotion",offers:[["The Catholic Company","https://www.catholiccompany.com/products/an-introduction-to-the-devout-life"],["EWTN Religious Catalogue","https://www.ewtnreligiouscatalogue.com/products/an-introduction-to-the-devout-life"],["Catholic Answers Shop","https://shop.catholic.com/introduction-to-the-devout-life/"]]},
- {title:"The Imitation of Christ",author:"Thomas à Kempis",category:"Spiritual classics",about:"A classic work of Christian spiritual reflection and discipleship.",terms:"catholic book books spirituality classic",offers:[["The Catholic Company","https://www.catholiccompany.com/products/imitation-of-christ"],["Catholic Answers Shop","https://shop.catholic.com/the-imitation-of-christ/"]]},
- {title:"The Confessions of St. Augustine",author:"St. Augustine",category:"Spiritual classics",about:"An influential spiritual autobiography reflecting on conversion, grace, and the search for God.",terms:"catholic book books saint augustine conversion",offers:[["The Catholic Company","https://www.catholiccompany.com/products/confessions-of-st-augustine"],["Ascension Press","https://ascensionpress.com/products/the-confessions-of-st-augustine-catholic-classics"]]},
- {title:"Ignatius Catholic Study Bible: The Book of Psalms",author:"Scott Hahn and Curtis Mitch",category:"Scripture",about:"A study resource for reading and understanding the Psalms.",terms:"catholic bible scripture study book psalms",offers:[["Catholic Answers Shop","https://shop.catholic.com/ignatius-catholic-study-bible-the-book-of-psalms/"],["The Catholic Company","https://www.catholiccompany.com/products/the-book-of-psalms-ignatius-catholic-study-bible"]]}
+const PROXIES = [
+  (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+  (u) => "https://corsproxy.io/?url=" + encodeURIComponent(u)
 ];
-const podcasts=[
- {title:"The Bible in a Year",host:"Fr. Mike Schmitz",topic:"Scripture · Daily listening",about:"A guided journey through the Bible with readings, reflection, and prayer.",url:"https://ascensionpress.com/pages/media-season/the-bible-in-a-year",terms:"catholic podcast podcasts bible scripture"},
- {title:"The Catechism in a Year",host:"Fr. Mike Schmitz",topic:"Catechism · Church teaching",about:"A guided journey through the Catechism with explanation and reflection.",url:"https://ascensionpress.com/pages/media-season/the-catechism-in-a-year",terms:"catholic podcast podcasts catechism church teaching"},
- {title:"The Rosary in a Year",host:"Fr. Mark-Mary Ames",topic:"Prayer · Marian devotion",about:"A guided way to learn and pray the Rosary.",url:"https://app.ascensionpress.com/podcasts",terms:"catholic podcast rosary prayer"},
- {title:"Ask Father Josh",host:"Fr. Josh Johnson",topic:"Questions · Catholic life",about:"Conversations addressing questions about faith and daily life.",url:"https://app.ascensionpress.com/podcasts",terms:"catholic podcast questions faith"},
- {title:"All Things Catholic",host:"Dr. Edward Sri",topic:"Formation · Catholic living",about:"Conversations on Catholic faith, culture, and spiritual growth.",url:"https://app.ascensionpress.com/podcasts",terms:"catholic podcast formation culture"},
- {title:"Catholic Answers Audio",host:"Catholic Answers",topic:"Apologetics · Questions",about:"Audio discussions about Catholic teaching and common questions.",url:"https://www.catholic.com/audio",terms:"catholic podcast apologetics questions"}
+async function tfetch(url, ms){
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 15000);
+  try{ const r = await fetch(url, { signal: ctl.signal }); if(!r.ok) throw new Error("HTTP " + r.status); return await r.text(); }
+  finally{ clearTimeout(t); }
+}
+async function getText(url, opt){
+  opt = opt || {};
+  try{ return await tfetch(url); }
+  catch(e){
+    if(opt.direct || !S.proxy) throw e;
+    for(const p of PROXIES){ try{ return await tfetch(p(url)); }catch(_){} }
+    throw e;
+  }
+}
+async function getJSON(url, opt){ return JSON.parse(await getText(url, opt)); }
+const cache = new Map();
+function memo(key, fn){ if(!cache.has(key)) cache.set(key, fn().catch((e) => { cache.delete(key); throw e; })); return cache.get(key); }
+function cleanText(html){ return (new DOMParser().parseFromString(String(html || ""), "text/html").body.textContent || "").replace(/\s+/g, " ").trim(); }
+
+/* ============ search engines ============ */
+const ENGINES = {
+  google:{ name:"Google", url:"https://www.google.com/search?q=%s", shop:"&tbm=shop" },
+  duckduckgo:{ name:"DuckDuckGo", url:"https://duckduckgo.com/?q=%s" },
+  bing:{ name:"Bing", url:"https://www.bing.com/search?q=%s" },
+  brave:{ name:"Brave Search", url:"https://search.brave.com/search?q=%s" },
+  startpage:{ name:"Startpage", url:"https://www.startpage.com/do/search?q=%s" },
+  ecosia:{ name:"Ecosia", url:"https://www.ecosia.org/search?q=%s" },
+  yahoo:{ name:"Yahoo", url:"https://search.yahoo.com/search?p=%s" },
+  custom:{ name:"Custom", url:"" }
+};
+function engine(){
+  if(S.engine === "custom") return { name:"Custom", url:S.custom || ENGINES.google.url, shop:"" };
+  return ENGINES[S.engine] || ENGINES.google;
+}
+function searchUrl(q, opt){
+  const e = engine(); const enc = encodeURIComponent(q);
+  let u = e.url.indexOf("%s") >= 0 ? e.url.replace("%s", enc) : e.url + enc;
+  if(opt && opt.shop && e.shop) u += e.shop;
+  return u;
+}
+function runSearch(q, opt){ window.open(searchUrl(q, opt), "_blank", "noopener"); }
+function siteSearch(domain, q){ runSearch("site:" + domain + " " + q); }
+
+/* ============ navigation ============ */
+const PAGES = [
+  ["home","⌂","Home","SEARCH"],["search","⌕","Catholic Search"],
+  ["readings","☀","Daily Readings","READ & PRAY"],["bible","▣","Bible"],["catechism","✝","Catechism"],["saints","✦","Saints"],
+  ["shop","🛍","Shopping","DISCOVER"],["articles","📰","Articles"],["mine","✎","My Articles"],["hub","◎","Catholic Hub"],
+  ["settings","⚙","Settings","APP"]
 ];
-const saints=[
- {name:"St. Anthony of Padua",dates:"1195–1231 · Feast: June 13",about:"Franciscan friar and preacher remembered for his love of Scripture and care for the poor.",terms:"patron lost things poor franciscan preacher"},
- {name:"St. Francis of Assisi",dates:"c. 1181–1226 · Feast: October 4",about:"Founder of the Franciscan movement, known for poverty, peace, and care for creation.",terms:"franciscan poverty peace animals creation"},
- {name:"St. Thérèse of Lisieux",dates:"1873–1897 · Feast: October 1",about:"Carmelite nun whose Little Way teaches confidence in God through ordinary acts of love.",terms:"little way carmelite doctor of church"},
- {name:"St. Augustine of Hippo",dates:"354–430 · Feast: August 28",about:"Bishop and Doctor of the Church whose writings shaped Christian theology and spirituality.",terms:"bishop doctor church confessions theology"},
- {name:"St. Thomas Aquinas",dates:"1225–1274 · Feast: January 28",about:"Dominican priest and Doctor of the Church known for profound work in theology and philosophy.",terms:"dominic scholastic theology philosophy doctor"},
- {name:"St. Teresa of Ávila",dates:"1515–1582 · Feast: October 15",about:"Carmelite reformer and Doctor of the Church, celebrated for her writings on prayer.",terms:"carmelite prayer interior castle doctor"},
- {name:"St. Joseph",dates:"Solemnity: March 19",about:"The husband of Mary and foster father of Jesus, honored for faithful and humble service.",terms:"mary jesus family workers fathers"},
- {name:"St. Monica",dates:"c. 332–387 · Feast: August 27",about:"Remembered for perseverance in prayer and her role in the life of St. Augustine.",terms:"prayer mother augustine"}
+const inits = {};
+function buildNav(){
+  const side = $("sideNav"), mob = $("mobileNav");
+  PAGES.forEach(([id, icon, label, group]) => {
+    if(group){ const l = document.createElement("div"); l.className = "navlabel"; l.textContent = group; side.append(l); }
+    [side, mob].forEach((box) => {
+      const b = document.createElement("button");
+      b.className = "navitem"; b.dataset.page = id;
+      b.innerHTML = '<span class="ni">' + icon + '</span><span>' + esc(label) + '</span>';
+      b.onclick = () => showPage(id);
+      box.append(b);
+    });
+  });
+}
+function showPage(id){
+  if(!PAGES.some((p) => p[0] === id)) id = "home";
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === id));
+  document.querySelectorAll(".navitem").forEach((b) => b.classList.toggle("active", b.dataset.page === id));
+  try{ history.replaceState(null, "", "#" + id); }catch(e){}
+  if(inits[id] && !inits[id].done){ inits[id].done = true; inits[id](); }
+  window.scrollTo({ top:0 });
+  const mob = $("mobileNav"), m = mob.querySelector(".navitem.active");
+  if(m) mob.scrollLeft = m.offsetLeft - (mob.clientWidth - m.clientWidth) / 2;
+}
+function inits_(id, fn){ inits[id] = fn; }
+
+/* ============ HOME: web search ============ */
+const CATS = {
+  all:{ label:"All", icon:"⌕", ph:"anything Catholic", hint:"Searches the whole web.", ex:["Our Lady of Fatima","How to pray the Rosary","What is Advent?","Patron saint of travelers"] },
+  bible:{ label:"Bible", icon:"📖", ph:"a verse or phrase", hint:"Search for a quote. Put it in quotation marks to match the exact words.",
+    ex:["\"love your neighbor\"","\"be not afraid\"","John 3:16","Sermon on the Mount"],
+    st:"Choose a Bible site", sd:"Translations differ by site. Pick where to search.", mode:"single",
+    sc:[["USCCB Bible (NABRE)","bible.usccb.org",1],["Bible Gateway","biblegateway.com",0],["Douay-Rheims Online","drbo.org",0],["Vatican","vatican.va",0]] },
+  catechism:{ label:"Catechism", icon:"✝", ph:"a topic or phrase", hint:"Search the text of the Catechism. Quotation marks match exact words.",
+    ex:["\"real presence\"","mortal sin","natural law","communion of saints"],
+    st:"Choose a Catechism source", sd:"The same teaching, hosted by different sources.", mode:"single",
+    sc:[["Vatican (official)","vatican.va/content/catechism/en",1],["USCCB","usccb.org/catechism-of-the-catholic-church",0],["St. Charles Borromeo","scborromeo.org/ccc",0]] },
+  podcasts:{ label:"Podcasts", icon:"🎧", ph:"a show, host or topic", hint:"Finds Catholic podcasts and episodes.", pre:"Catholic ", suf:" podcast",
+    ex:["Bible in a Year","Catechism in a Year","Rosary","Fr. Mike Schmitz"],
+    st:"Where to look", sd:"Pick one or more, or leave all off to search everywhere.", mode:"multi",
+    sc:[["Apple Podcasts","podcasts.apple.com",0],["Spotify","open.spotify.com",0],["YouTube","youtube.com",0],["Ascension","ascensionpress.com",0],["EWTN","ewtn.com",0],["Catholic Answers","catholic.com",0]] },
+  articles:{ label:"Articles", icon:"📰", ph:"a topic, name or quote", hint:"Finds Catholic articles. Pick publishers to narrow it down.", pre:"Catholic ",
+    ex:["Advent","Theology of the Body","Eucharistic revival","Latin Mass"],
+    st:"Choose publishers", sd:"Pick one or more, or leave all off to search everywhere.", mode:"multi",
+    sc:[["Fr. Z's Blog","wdtprs.com",0],["The Catholic Gentleman","catholicgentleman.com",0],["Catholic Answers","catholic.com",0],["Vatican News","vaticannews.va",0],["Word on Fire","wordonfire.org",0],["Catholic News Agency","catholicnewsagency.com",0],["Aleteia","aleteia.org",0],["EWTN","ewtn.com",0]] },
+  shopping:{ label:"Shopping", icon:"🛍", ph:"rosaries, Bibles, crucifixes, books", hint:"Opens shopping results (on Google) or a buying search (other engines).", pre:"Catholic ", shop:true,
+    ex:["rosary","St. Benedict medal","Study Bible","Advent wreath"] }
+};
+let curCat = "all";
+const scopeState = {};
+function renderTabs(){
+  const w = $("tabs"); w.innerHTML = "";
+  Object.entries(CATS).forEach(([id, c]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "tab"; b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", id === curCat ? "true" : "false");
+    b.textContent = c.icon + " " + c.label; b.onclick = () => selectCat(id);
+    w.append(b);
+  });
+}
+function updateEngineUI(){
+  const n = engine().name;
+  $("engineBadge").textContent = n;
+  $("q").placeholder = "Search " + n + "…";
+}
+function selectCat(id){
+  curCat = id; const c = CATS[id];
+  renderTabs(); updateEngineUI();
+  $("hint").textContent = c.hint;
+  const quick = $("quick"); quick.innerHTML = "";
+  c.ex.forEach((t) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = () => { $("q").value = t; goSearch(); }; quick.append(b); });
+  renderScopes();
+}
+function renderScopes(){
+  const c = CATS[curCat];
+  $("scopePanel").hidden = !c.sc;
+  if(!c.sc) return;
+  $("scopeTitle").textContent = c.st; $("scopeDesc").textContent = c.sd;
+  if(!scopeState[curCat]) scopeState[curCat] = new Set(c.sc.filter((s) => s[2]).map((s) => s[1]));
+  const set = scopeState[curCat], w = $("scopeChips"); w.innerHTML = "";
+  c.sc.forEach(([label, site]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = label;
+    b.setAttribute("aria-pressed", set.has(site) ? "true" : "false");
+    b.onclick = () => { if(c.mode === "single"){ set.clear(); set.add(site); } else { set.has(site) ? set.delete(site) : set.add(site); } renderScopes(); };
+    w.append(b);
+  });
+}
+function goSearch(){
+  const raw = $("q").value.trim(); if(!raw){ $("q").focus(); return; }
+  const c = CATS[curCat];
+  let q = (c.pre || "") + raw + (c.suf || "");
+  const sites = c.sc ? [...(scopeState[curCat] || [])] : [];
+  if(sites.length){
+    const f = sites.map((s) => "site:" + s).join(" OR ");
+    q = sites.length > 1 ? "(" + f + ") " + q : f + " " + q;
+  }
+  if(c.shop && !engine().shop) q = q + " buy";
+  runSearch(q, { shop: !!c.shop });
+}
+
+/* ============ readings / calendar ============ */
+const RAPI = "https://cpbjr.github.io/catholic-readings-api";
+const pad = (n) => String(n).padStart(2, "0");
+const dkey = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+function parseDay(s){ const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+function loadDay(date){
+  const y = date.getFullYear(), md = pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+  return Promise.all([
+    memo("rd" + y + md, () => getJSON(RAPI + "/readings/" + y + "/" + md + ".json")).catch(() => null),
+    memo("cal" + y + md, () => getJSON(RAPI + "/liturgical-calendar/" + y + "/" + md + ".json")).catch(() => null)
+  ]).then(([r, c]) => ({ r, c, date }));
+}
+function calInfo(c){
+  if(!c) return null;
+  const x = c.celebration || c.feast || c;
+  const name = x.name || x.title || c.name || c.title || "";
+  return { name, type: x.type || c.type || "", desc: x.description || c.description || "", quote: x.quote || c.quote || "", image: x.image || c.image || "", note: c.liturgicalNote || "", season: c.season || "" };
+}
+const READ_LABELS = [["firstReading","First Reading"],["psalm","Responsorial Psalm"],["secondReading","Second Reading"],["gospel","Gospel"]];
+function readingsHTML(res, opt){
+  const { r, c, date } = res; opt = opt || {};
+  const info = calInfo(c);
+  const title = date.toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric", year:"numeric" });
+  if(!r && !info) return '<div class="err">Couldn\'t load readings for ' + esc(title) + '. Try again, or read them on <a href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener">the USCCB site</a>.</div>';
+  const season = (r && r.season) || (info && info.season) || "";
+  let h = '<div class="panel"><div class="tag">' + esc(title) + '</div>';
+  if(info && info.name) h += '<h3>' + esc(info.name) + '</h3>';
+  if(season || (info && info.type)) h += '<p>' + esc([season, info && info.type].filter(Boolean).join(" · ")) + '</p>';
+  if(info && info.quote) h += '<p><i>' + esc(info.quote) + '</i></p>';
+  if(info && info.desc && !opt.compact) h += '<p>' + esc(info.desc) + '</p>';
+  h += '</div>';
+  if(r && r.readings){
+    h += '<div class="list">';
+    READ_LABELS.forEach(([k, label]) => {
+      const v = r.readings[k]; if(!v) return;
+      h += '<button class="resource" data-ref="' + esc(v) + '"><span><small>' + label + '</small><b>' + esc(v) + '</b></span><span class="arrow">Read →</span></button>';
+    });
+    h += '</div>';
+    const link = r.usccbLink || "https://bible.usccb.org/daily-bible-reading";
+    h += '<p style="margin-top:14px"><a class="chip" href="' + esc(link) + '" target="_blank" rel="noopener">Full readings on USCCB ↗</a></p>';
+  } else if(!opt.compact){
+    h += '<div class="empty">No reading list for this date yet. <a href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener">Open the USCCB readings ↗</a></div>';
+  }
+  return h;
+}
+function bindReadRefs(root){ root.querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => openRef(b.dataset.ref)); }
+let readDate = new Date();
+async function showReadings(){
+  $("dayInput").value = dkey(readDate);
+  $("readingsBody").innerHTML = '<div class="empty">Loading…</div>';
+  const res = await loadDay(readDate);
+  if(dkey(res.date) !== dkey(readDate)) return;
+  $("readingsBody").innerHTML = readingsHTML(res);
+  bindReadRefs($("readingsBody"));
+}
+inits_("readings", () => {
+  $("dayPrev").onclick = () => { readDate = new Date(readDate.getFullYear(), readDate.getMonth(), readDate.getDate() - 1); showReadings(); };
+  $("dayNext").onclick = () => { readDate = new Date(readDate.getFullYear(), readDate.getMonth(), readDate.getDate() + 1); showReadings(); };
+  $("dayToday").onclick = () => { readDate = new Date(); showReadings(); };
+  $("dayInput").onchange = () => { if($("dayInput").value){ readDate = parseDay($("dayInput").value); showReadings(); } };
+  showReadings();
+});
+async function showToday(){
+  const res = await loadDay(new Date());
+  const box = $("todayBody");
+  const info = calInfo(res.c);
+  if(!res.r && !info){ $("todayPanel").hidden = true; return; }
+  box.innerHTML = readingsHTML(res, { compact:true });
+  bindReadRefs(box);
+  const more = document.createElement("p"); more.style.marginTop = "12px";
+  more.innerHTML = '<button class="ghost" id="todayMore">All of today\'s readings →</button>';
+  box.append(more); $("todayMore").onclick = () => showPage("readings");
+}
+
+/* ============ Bible ============ */
+const DRB = "https://thedouayrheims.com";
+const HAO = "https://bible.helloao.org/api";
+const DRB_SLUGS = "genesis exodus leviticus numbers deuteronomy josue judges ruth 1-kings 2-kings 3-kings 4-kings 1-paralipomenon 2-paralipomenon 1-esdras 2-esdras tobias judith esther 1-machabees 2-machabees job psalms proverbs ecclesiastes canticle-of-canticles wisdom ecclesiasticus isaie jeremie lamentations baruch ezechiel daniel osee joel amos abdias jonas micheas nahum habacuc sophonias aggeus zacharias malachie prayer-of-manasses 3-esdras 4-esdras matthew mark luke john acts romans 1-corinthians 2-corinthians galatians ephesians philippians colossians 1-thessalonians 2-thessalonians 1-timothy 2-timothy titus philemon hebrews james 1-peter 2-peter 1-john 2-john 3-john jude apocalypse".split(" ");
+const titleize = (s) => s.split("-").map((w) => /^\d/.test(w) ? w : (w === "of" ? w : w[0].toUpperCase() + w.slice(1))).join(" ").replace(/^(\d) /, "$1 ");
+const DRB_BOOKS = DRB_SLUGS.map((s) => ({ id:s, name:titleize(s) }));
+const DRB_ALIAS = { josue:["joshua"], "1-kings":["1samuel","1sam"], "2-kings":["2samuel","2sam"], "1-paralipomenon":["1chronicles"], "2-paralipomenon":["2chronicles"], "1-esdras":["ezra"], "2-esdras":["nehemiah"], tobias:["tobit"], psalms:["psalm"], "canticle-of-canticles":["songofsongs","songofsolomon","canticles","songofsong"], ecclesiasticus:["sirach"], isaie:["isaiah"], jeremie:["jeremiah"], ezechiel:["ezekiel"], osee:["hosea"], abdias:["obadiah"], jonas:["jonah"], micheas:["micah"], habacuc:["habakkuk"], sophonias:["zephaniah"], aggeus:["haggai"], zacharias:["zechariah"], malachie:["malachi"], "1-machabees":["1maccabees"], "2-machabees":["2maccabees"], apocalypse:["revelation","revelations"], "1-corinthians":["1cor"], "2-corinthians":["2cor"], matthew:["matt","mt"], mark:["mk"], luke:["lk"], john:["jn"], romans:["rom"], galatians:["gal"], ephesians:["eph"], philippians:["phil"], colossians:["col"], hebrews:["heb"], james:["jas"], "1-peter":["1pet"], "2-peter":["2pet"], "1-john":["1jn"], genesis:["gen"], exodus:["ex","exod"], leviticus:["lev"], numbers:["num"], deuteronomy:["deut"], proverbs:["prov"], ecclesiastes:["eccles","qoheleth"], wisdom:["wis"], daniel:["dan"], acts:["actsoftheapostles"] };
+const normName = (s) => String(s).toLowerCase().replace(/\bfirst\b|\bi\b(?=\s)/, "1").replace(/\bsecond\b|\bii\b(?=\s)/, "2").replace(/\bthird\b|\biii\b(?=\s)/, "3").replace(/[^a-z0-9]/g, "");
+const DRB_LOOKUP = {};
+DRB_BOOKS.forEach((b) => { DRB_LOOKUP[normName(b.name)] = b.id; (DRB_ALIAS[b.id] || []).forEach((a) => { if(!DRB_LOOKUP[a]) DRB_LOOKUP[a] = b.id; }); });
+const HAO_ALIAS = { psalm:"psalms", songofsong:"songofsolomon", songofsongs:"songofsolomon", canticles:"songofsolomon", revelations:"revelation", sirach:"sirach", wisdom:"wisdom", ecclesiasticus:"sirach" };
+const SINGLE_CH = ["philemon","jude","obadiah","abdias","2john","3john"];
+
+function parseRef(s){
+  const m = String(s).trim().match(/^([1-3]?\s*[A-Za-z][A-Za-z.' ]*?)\s+(\d+)(?:\s*[:.]\s*(\d+)(?:\s*[-–]\s*(\d+))?)?/);
+  if(!m) return null;
+  const book = m[1].trim(); const nb = normName(book);
+  let ch = +m[2], v1 = m[3] ? +m[3] : null, v2 = m[4] ? +m[4] : null;
+  if(!m[3] && SINGLE_CH.indexOf(nb) >= 0){
+    const r = String(s).match(/(\d+)(?:\s*[-–]\s*(\d+))?/); v1 = +r[1]; v2 = r[2] ? +r[2] : null; ch = 1;
+  }
+  return { book, nb, ch, v1, v2 };
+}
+function findHaoBook(books, nb){
+  nb = HAO_ALIAS[nb] || nb;
+  const n = (b) => [normName(b.name || ""), normName(b.commonName || ""), String(b.id || "").toLowerCase()];
+  return books.find((b) => n(b).indexOf(nb) >= 0) || books.find((b) => n(b).some((x) => x && x.indexOf(nb) === 0));
+}
+const B = { src:"drb", book:"john", ch:1, books:DRB_BOOKS, trans:null };
+function haoFlat(c){
+  if(c == null) return ""; if(typeof c === "string") return c;
+  if(Array.isArray(c)) return c.map(haoFlat).join("");
+  if(typeof c === "object"){ if(c.text) return c.text; if(c.content) return haoFlat(c.content); }
+  return "";
+}
+async function loadTranslations(){
+  if(B.trans) return B.trans;
+  try{
+    const d = await memo("haotr", () => getJSON(HAO + "/available_translations.json"));
+    const list = (d.translations || d || []).filter((t) => /^en/i.test(t.language || t.languageCode || "") || /english/i.test(t.languageEnglishName || t.languageName || ""));
+    B.trans = list.map((t) => ({ id:t.id, name:(t.englishName || t.name || t.id) + " (" + t.id + ")" })).sort((a, b) => a.name.localeCompare(b.name));
+  }catch(e){ B.trans = []; }
+  return B.trans;
+}
+async function fillTranslations(){
+  const sel = $("bibleTr"); const cur = sel.value || "drb";
+  const tr = await loadTranslations();
+  let h = '<optgroup label="Catholic"><option value="drb">Douay-Rheims (Challoner)</option><option value="nabre">NABRE (read on USCCB)</option></optgroup>';
+  if(tr.length) h += '<optgroup label="More translations (English)">' + tr.map((t) => '<option value="hao:' + esc(t.id) + '">' + esc(t.name) + '</option>').join("") + '</optgroup>';
+  sel.innerHTML = h; sel.value = [...sel.options].some((o) => o.value === cur) ? cur : "drb";
+}
+async function haoBooks(tid){
+  const d = await memo("haob" + tid, () => getJSON(HAO + "/" + tid + "/books.json"));
+  return (d.books || d || []).map((b) => ({ id:b.id, name:b.commonName || b.name || b.id, raw:b }));
+}
+async function setSource(val){
+  if(val === "nabre"){ window.open("https://bible.usccb.org/bible", "_blank", "noopener"); $("bibleTr").value = B.src === "drb" ? "drb" : "hao:" + B.src.slice(4); return; }
+  B.src = val === "drb" ? "drb" : "hao:" + val.slice(4);
+  const sel = $("bibleBook");
+  try{ B.books = val === "drb" ? DRB_BOOKS : await haoBooks(val.slice(4)); }
+  catch(e){ B.books = []; $("bibleOut").innerHTML = '<div class="err">Couldn\'t load that translation\'s book list. Try another translation.</div>'; }
+  sel.innerHTML = B.books.map((b) => '<option value="' + esc(b.id) + '">' + esc(b.name) + '</option>').join("");
+  if(!B.books.some((b) => b.id === B.book)) B.book = B.books[0] ? B.books[0].id : "";
+  sel.value = B.book;
+  $("bibleNote").textContent = val === "drb" ? "Douay-Rheims uses the older Greek/Vulgate names and Psalm numbers (for example, Psalm 22 here is Psalm 23 in modern Bibles)." : "";
+  $("bibleSearch").disabled = val !== "drb";
+  $("bibleSearch").placeholder = val === "drb" ? "Word or phrase" : "Keyword search is for the Douay-Rheims";
+}
+async function loadChapter(bookId, ch, hl){
+  const out = $("bibleOut"); out.innerHTML = '<div class="empty">Loading…</div>';
+  const book = B.books.find((b) => b.id === bookId);
+  const bname = book ? book.name : bookId;
+  try{
+    let verses = [];
+    if(B.src === "drb"){
+      const d = await getJSON(DRB + "/api/chapter/" + encodeURIComponent(bookId) + "/" + ch);
+      (d.verses || []).forEach((v, i) => verses.push({ n: v.verse != null ? v.verse : (v.number != null ? v.number : i + 1), t: v.text || "" }));
+    }else{
+      const d = await getJSON(HAO + "/" + B.src.slice(4) + "/" + encodeURIComponent(bookId) + "/" + ch + ".json");
+      const content = (d.chapter && d.chapter.content) || d.content || [];
+      content.forEach((c) => {
+        if(c.type === "verse") verses.push({ n:c.number, t:haoFlat(c.content).replace(/\s+/g, " ").trim() });
+        else if(c.type === "heading" || c.type === "hebrew_subtitle") verses.push({ h:haoFlat(c.content).trim() });
+      });
+    }
+    if(!verses.length) throw new Error("empty");
+    B.book = bookId; B.ch = ch; $("bibleBook").value = bookId; $("bibleCh").value = ch;
+    const trName = $("bibleTr").selectedOptions[0] ? $("bibleTr").selectedOptions[0].textContent : "";
+    let h = '<div class="reader"><h2>' + esc(bname) + ' ' + ch + '</h2><div class="meta">' + esc(trName) + '</div>';
+    verses.forEach((v) => {
+      if(v.h != null){ if(v.h) h += '<div class="vh">' + esc(v.h) + '</div>'; return; }
+      const on = hl && v.n >= hl[0] && v.n <= hl[1];
+      h += '<p class="verse' + (on ? ' hl' : '') + '" data-v="' + esc(v.n) + '"><sup>' + esc(v.n) + '</sup>' + esc(v.t) + '</p>';
+    });
+    h += '</div>';
+    out.innerHTML = h; $("bibleNav").hidden = false;
+    const first = out.querySelector(".hl"); if(first && first.scrollIntoView) first.scrollIntoView({ block:"center" });
+    return true;
+  }catch(e){
+    out.innerHTML = '<div class="err">Couldn\'t load ' + esc(bname) + ' ' + esc(ch) + '. That chapter may not exist, or the Bible source is unreachable right now. <a href="https://bible.usccb.org/bible" target="_blank" rel="noopener">Read it on USCCB ↗</a></div>';
+    return false;
+  }
+}
+async function bibleRefGo(text, forceSrc){
+  const p = parseRef(text);
+  if(!p){ $("bibleOut").innerHTML = '<div class="err">Try a reference like “John 3:16” or “Psalm 23”.</div>'; return; }
+  if(forceSrc && $("bibleTr").value !== forceSrc){ await fillTranslations(); if([...$("bibleTr").options].some((o) => o.value === forceSrc)){ $("bibleTr").value = forceSrc; await setSource(forceSrc); } }
+  let id = null;
+  if(B.src === "drb") id = DRB_LOOKUP[p.nb];
+  else { const b = findHaoBook(B.books, p.nb); id = b && b.id; }
+  if(!id){ $("bibleOut").innerHTML = '<div class="err">I couldn\'t find a book called “' + esc(p.book) + '” in this translation.</div>'; return; }
+  await loadChapter(id, p.ch, p.v1 ? [p.v1, p.v2 || p.v1] : null);
+}
+let BIBLE_READY = null;
+function ensureBible(){ if(!BIBLE_READY){ inits.bible.done = true; BIBLE_READY = initBible(); } return BIBLE_READY; }
+async function openRef(ref){ B.skipDefault = true; showPage("bible"); await ensureBible(); await bibleRefGo(ref, "hao:BSB"); }
+inits_("bible", () => { ensureBible().then(() => { if(!B.skipDefault && !$("bibleOut").innerHTML) loadChapter("john", 1); }); });
+async function initBible(){
+  $("bibleBook").innerHTML = DRB_BOOKS.map((b) => '<option value="' + b.id + '">' + esc(b.name) + '</option>').join("");
+  $("bibleBook").value = "john";
+  $("bibleTr").innerHTML = '<option value="drb">Douay-Rheims (Challoner)</option><option value="nabre">NABRE (read on USCCB)</option>';
+  await setSource("drb");
+  $("bibleTr").onchange = async () => { await setSource($("bibleTr").value); $("bibleOut").innerHTML = ""; $("bibleNav").hidden = true; };
+  $("bibleBook").onchange = () => { B.book = $("bibleBook").value; $("bibleCh").value = 1; loadChapter(B.book, 1); };
+  $("bibleGo").onclick = () => loadChapter($("bibleBook").value, Math.max(1, +$("bibleCh").value || 1));
+  $("bibleRefGo").onclick = () => bibleRefGo($("bibleRef").value);
+  $("bibleRef").addEventListener("keydown", (e) => { if(e.key === "Enter") bibleRefGo($("bibleRef").value); });
+  $("biblePrev").onclick = () => { if(B.ch > 1) loadChapter(B.book, B.ch - 1); };
+  $("bibleNext").onclick = async () => {
+    if(await loadChapter(B.book, B.ch + 1)) return;
+    const i = B.books.findIndex((b) => b.id === B.book);
+    if(i >= 0 && i < B.books.length - 1) loadChapter(B.books[i + 1].id, 1);
+  };
+  const doSearch = async () => {
+    const q = $("bibleSearch").value.trim(); if(!q) return;
+    const out = $("bibleSearchOut"); out.innerHTML = '<div class="empty">Searching…</div>';
+    try{
+      const d = await getJSON(DRB + "/api/search?q=" + encodeURIComponent(q) + "&limit=30");
+      const arr = Array.isArray(d) ? d : (d.results || d.verses || d.hits || []);
+      if(!arr.length){ out.innerHTML = '<div class="empty">No verses found for “' + esc(q) + '”.</div>'; return; }
+      out.innerHTML = arr.map((v) => '<button class="resource" data-b="' + esc(v.book) + '" data-c="' + esc(v.chapter) + '" data-v="' + esc(v.verse) + '"><span><b>' + esc(v.book_title || titleize(String(v.book))) + ' ' + esc(v.chapter) + ':' + esc(v.verse) + '</b><small>' + esc(cleanText(v.text).slice(0, 220)) + '</small></span><span class="arrow">Open →</span></button>').join("");
+      out.querySelectorAll("button").forEach((b) => b.onclick = async () => {
+        $("bibleTr").value = "drb"; await setSource("drb");
+        loadChapter(b.dataset.b, +b.dataset.c, [+b.dataset.v, +b.dataset.v]);
+        window.scrollTo({ top: $("bibleOut").offsetTop - 80, behavior:"smooth" });
+      });
+    }catch(e){ out.innerHTML = '<div class="err">Search isn\'t available right now. <button class="ghost" id="bibleWeb">Search with ' + esc(engine().name) + ' instead</button></div>'; $("bibleWeb").onclick = () => siteSearch("drbo.org", q); }
+  };
+  $("bibleSearchGo").onclick = doSearch;
+  $("bibleSearch").addEventListener("keydown", (e) => { if(e.key === "Enter") doSearch(); });
+  fillTranslations();
+}
+
+/* ============ Catechisms ============ */
+const GUT = (id) => "https://www.gutenberg.org/cache/epub/" + id + "/pg" + id + ".txt";
+const CATS_SRC = [
+  { id:"ccc", name:"Catechism of the Catholic Church", short:"CCC", kind:"ccc", about:"The universal catechism of the Church (1992, revised 1997). Read by paragraph number.", embed:"https://www.vatican.va/archive/ENG0015/_INDEX.HTM", src:"https://www.vatican.va/content/catechism/en.html", srcName:"Vatican" },
+  { id:"bal1", name:"Baltimore Catechism No. 1", short:"Baltimore 1", kind:"qa", gut:14551, about:"The classic question-and-answer catechism for young children, used in American schools for generations.", embed:"https://www.gutenberg.org/cache/epub/14551/pg14551-images.html", src:"https://www.gutenberg.org/ebooks/14551", srcName:"Project Gutenberg" },
+  { id:"bal2", name:"Baltimore Catechism No. 2", short:"Baltimore 2", kind:"qa", gut:14552, about:"The Baltimore Catechism for First Communion and confirmation classes. Public domain.", embed:"https://www.gutenberg.org/cache/epub/14552/pg14552-images.html", src:"https://www.gutenberg.org/ebooks/14552", srcName:"Project Gutenberg" },
+  { id:"comp", name:"Compendium of the Catechism", short:"Compendium", kind:"link", about:"A short question-and-answer summary of the Catechism of the Catholic Church (2005).", embed:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html", src:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html", srcName:"Vatican" },
+  { id:"trent", name:"Roman Catechism (Council of Trent)", short:"Trent", kind:"find", q:"Catechism of the Council of Trent Roman Catechism full text", about:"The catechism of the Council of Trent (1566), written for parish priests." },
+  { id:"pius", name:"Catechism of St. Pius X", short:"Pius X", kind:"find", q:"Catechism of Saint Pius X full text", about:"A short, classic catechism issued in 1908." },
+  { id:"penny", name:"The Penny Catechism", short:"Penny", kind:"find", q:"Penny Catechism full text Catholic Truth Society", about:"The short catechism long used in England and Wales." }
 ];
-const catechismTopics=[
- {title:"Our desire for God",paragraphs:"CCC 27–30",terms:"god desire faith seeking catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_one/section_one/chapter_one.html"},
- {title:"God's revelation",paragraphs:"CCC 50–73",terms:"revelation scripture tradition god catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_one/section_one.html"},
- {title:"The Eucharist",paragraphs:"CCC 1322–1419",terms:"eucharist mass communion sacrament catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_two/section_two.html"},
- {title:"Reconciliation",paragraphs:"CCC 1422–1498",terms:"confession reconciliation forgiveness sin catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_two/section_two/chapter_two.html"},
- {title:"Christian prayer",paragraphs:"CCC 2558 onward",terms:"prayer rosary our father contemplation catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_four.html"},
- {title:"The virtues",paragraphs:"CCC 1803–1845",terms:"virtue virtues faith hope charity catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_three/section_one/chapter_one.html"}
+let catCur = "ccc"; const catState = { para:1, qaFilter:"", qaShown:60 };
+const BAL = {};
+function parseBaltimore(raw){
+  let t = raw.replace(/\r/g, "");
+  const s = t.search(/\*\*\* ?START OF/i); if(s >= 0) t = t.slice(t.indexOf("\n", s) + 1);
+  const e = t.search(/\*\*\* ?END OF/i); if(e >= 0) t = t.slice(0, e);
+  const title = ((raw.match(/^Title:\s*(.+)$/m) || [])[1] || "").trim();
+  const items = []; let lesson = "";
+  const re = /(?:^|\n)[ \t]*(?:(LESSON[^\n]*)|(?:(\d{1,3})\.\s*)?Q\.\s*([\s\S]*?)\n[ \t]*A\.\s*([\s\S]*?))(?=\n[ \t]*(?:\d{1,3}\.\s*)?Q\.|\n[ \t]*LESSON|\n\n\n|$)/g;
+  let m, n = 0;
+  while((m = re.exec(t))){
+    if(m[1]){ lesson = m[1].replace(/\s+/g, " ").trim(); continue; }
+    n++; items.push({ n: m[2] || n, lesson, q: m[3].replace(/\s+/g, " ").trim(), a: m[4].replace(/\s+/g, " ").trim() });
+  }
+  return { title, items, raw: t.trim() };
+}
+function loadBaltimore(id){
+  const src = CATS_SRC.find((s) => s.id === id);
+  return memo("bal" + id, async () => parseBaltimore(await getText(GUT(src.gut))));
+}
+function renderCatSources(){
+  const w = $("catSources"); w.innerHTML = "";
+  CATS_SRC.forEach((s) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = s.short; b.setAttribute("aria-pressed", s.id === catCur ? "true" : "false"); b.onclick = () => { catCur = s.id; renderCatSources(); renderCatPanel(); }; w.append(b); });
+}
+function srcButtons(s){
+  let h = '';
+  if(s.src) h += '<a class="chip" href="' + esc(s.src) + '" target="_blank" rel="noopener">Open on ' + esc(s.srcName) + ' ↗</a> ';
+  if(s.embed) h += '<button class="chip" id="catEmbedBtn">Show the full text here</button>';
+  return h;
+}
+function bindEmbed(s){
+  const b = $("catEmbedBtn"); if(!b) return;
+  b.onclick = () => {
+    const box = $("catEmbed");
+    if(box.innerHTML){ box.innerHTML = ""; b.textContent = "Show the full text here"; return; }
+    box.innerHTML = '<iframe class="embed" src="' + esc(s.embed) + '" title="' + esc(s.name) + '" loading="lazy" referrerpolicy="no-referrer"></iframe><p style="font-size:12px;color:var(--muted)">If this stays blank, the site doesn\'t allow embedding. Use “Open on ' + esc(s.srcName) + '”.</p>';
+    b.textContent = "Hide the full text";
+  };
+}
+async function renderCatPanel(opt){
+  opt = opt || {};
+  const s = CATS_SRC.find((x) => x.id === catCur); const box = $("catPanel");
+  let h = '<div class="panel"><h3>' + esc(s.name) + '</h3><p>' + esc(s.about) + '</p>';
+  if(s.kind === "find"){
+    h += '<div class="chips"><button class="primary" id="catFind">Find it online with ' + esc(engine().name) + ' ↗</button></div></div>';
+    box.innerHTML = h; $("catFind").onclick = () => runSearch(s.q); return;
+  }
+  if(s.kind === "link"){
+    h += '<div class="chips">' + srcButtons(s) + '</div><div id="catEmbed"></div></div>'; box.innerHTML = h; bindEmbed(s); return;
+  }
+  if(s.kind === "ccc"){
+    h += '<div class="field" style="margin-bottom:10px"><button class="ghost" id="cccPrev">←</button><input class="num" type="number" min="1" max="2865" id="cccNum" value="' + catState.para + '" aria-label="Paragraph number"><button class="ghost" id="cccNext">→</button><button class="primary" id="cccGo">Read paragraph</button></div>' +
+         '<div class="field"><input id="cccWord" placeholder="Search the Catechism for a word or phrase" aria-label="Search the Catechism"><button class="ghost" id="cccWordGo">Search</button></div>' +
+         '<div class="chips" style="margin-top:12px">' + srcButtons(s) + ' <a class="chip" href="https://www.scborromeo.org/ccc.htm" target="_blank" rel="noopener">Browse by topic ↗</a></div><div id="catEmbed"></div></div><div id="cccOut"></div>';
+    box.innerHTML = h; bindEmbed(s);
+    const go = () => readCCC(Math.min(2865, Math.max(1, +$("cccNum").value || 1)));
+    $("cccGo").onclick = go; $("cccNum").addEventListener("keydown", (e) => { if(e.key === "Enter") go(); });
+    $("cccPrev").onclick = () => { $("cccNum").value = Math.max(1, +$("cccNum").value - 1); go(); };
+    $("cccNext").onclick = () => { $("cccNum").value = Math.min(2865, +$("cccNum").value + 1); go(); };
+    const word = () => { const q = $("cccWord").value.trim(); if(q) siteSearch("vatican.va/content/catechism/en", q); };
+    $("cccWordGo").onclick = word; $("cccWord").addEventListener("keydown", (e) => { if(e.key === "Enter") word(); });
+    readCCC(opt.para || catState.para); return;
+  }
+  // Baltimore (qa)
+  h += '<div class="field"><input id="qaFilter" placeholder="Search this catechism…" value="' + esc(opt.filter || catState.qaFilter) + '" aria-label="Search this catechism"></div><div class="chips" style="margin-top:12px">' + srcButtons(s) + '</div><div id="catEmbed"></div></div><div id="qaOut"><div class="empty">Loading…</div></div>';
+  box.innerHTML = h; bindEmbed(s);
+  $("qaFilter").oninput = () => { catState.qaFilter = $("qaFilter").value; catState.qaShown = 60; drawQA(s.id); };
+  if(opt.filter) catState.qaFilter = opt.filter;
+  try{ await loadBaltimore(s.id); drawQA(s.id); }
+  catch(e){ $("qaOut").innerHTML = '<div class="err">Couldn\'t load this catechism right now. Use “Show the full text here” or “Open on ' + esc(s.srcName) + '”.</div>'; }
+}
+function hilite(text, q){
+  const t = esc(text); if(!q) return t;
+  const safe = esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return t.replace(new RegExp("(" + safe + ")", "ig"), "<mark>$1</mark>");
+}
+async function drawQA(id){
+  const d = await loadBaltimore(id); const out = $("qaOut"); if(!out) return;
+  const q = catState.qaFilter.trim().toLowerCase();
+  if(d.items.length < 10){ out.innerHTML = '<div class="reader"><div class="meta">' + esc(d.title) + '</div><div class="para">' + hilite(d.raw.slice(0, 60000), q) + '</div></div>'; return; }
+  const rows = d.items.filter((x) => !q || (x.q + " " + x.a + " " + x.lesson).toLowerCase().indexOf(q) >= 0);
+  let h = '<div class="reader"><div class="meta">' + esc(d.title || "") + ' · ' + rows.length + ' question' + (rows.length === 1 ? "" : "s") + '</div>';
+  let last = "";
+  rows.slice(0, catState.qaShown).forEach((x) => {
+    if(x.lesson && x.lesson !== last){ h += '<div class="vh">' + esc(x.lesson) + '</div>'; last = x.lesson; }
+    h += '<div class="qa"><div class="q"><span class="n">' + esc(x.n) + '</span>' + hilite(x.q, q) + '</div><div class="a">' + hilite(x.a, q) + '</div></div>';
+  });
+  if(!rows.length) h += '<div class="empty">No questions match.</div>';
+  h += '</div>';
+  if(rows.length > catState.qaShown) h += '<p><button class="ghost" id="qaMore">Show more</button></p>';
+  out.innerHTML = h;
+  const more = $("qaMore"); if(more) more.onclick = () => { catState.qaShown += 60; drawQA(id); };
+}
+async function readCCC(n){
+  catState.para = n; const out = $("cccOut"); if(!out) return;
+  out.innerHTML = '<div class="empty">Loading paragraph ' + n + '…</div>';
+  try{
+    const html = await getText("https://www.scborromeo.org/ccc/para/" + n + ".htm");
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("script,style,nav,header,footer,a[href*='ccc.htm']").forEach((e) => e.remove());
+    let txt = [...doc.querySelectorAll("p")].map((p) => p.textContent.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n\n");
+    if(!txt) txt = (doc.body.textContent || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+    if(!txt) throw new Error("empty");
+    out.innerHTML = '<div class="reader"><div class="meta">Catechism of the Catholic Church · paragraph ' + n + '</div><div class="para">' + esc(txt) + '</div></div>';
+  }catch(e){
+    out.innerHTML = '<div class="err">Couldn\'t load paragraph ' + n + ' right now. <a href="https://www.scborromeo.org/ccc/para/' + n + '.htm" target="_blank" rel="noopener">Open it on the source ↗</a> or use “Show the full text here”.</div>';
+  }
+}
+inits_("catechism", () => { renderCatSources(); renderCatPanel(); });
+async function openCatechism(id, opt){ showPage("catechism"); catCur = id; renderCatSources(); await renderCatPanel(opt); }
+
+/* ============ Saints ============ */
+const WIKI = "https://en.wikipedia.org";
+const FEATURED_SAINTS = ["Anthony of Padua","Francis of Assisi","Thérèse of Lisieux","Thomas Aquinas","Teresa of Ávila","Joseph","Augustine of Hippo","Padre Pio"];
+async function saintSummary(title){
+  const d = await memo("ws" + title, () => getJSON(WIKI + "/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_")), { direct:true }));
+  return d;
+}
+function saintCard(d){
+  const img = d.thumbnail && d.thumbnail.source;
+  const url = (d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page) || ("https://en.wikipedia.org/wiki/" + encodeURIComponent(d.title));
+  return '<div class="hubcard"><div style="display:flex;gap:14px;align-items:flex-start">' + (img ? '<img src="' + esc(img) + '" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:12px;flex:none" loading="lazy">' : '') + '<div><h3>' + esc(d.title) + '</h3><p>' + esc(d.description || "") + '</p></div></div><p style="flex:none">' + esc(String(d.extract || "").slice(0, 420)) + (String(d.extract || "").length > 420 ? "…" : "") + '</p><div class="row"><a class="chip" href="' + esc(url) + '" target="_blank" rel="noopener">Read more on Wikipedia ↗</a><button class="chip" data-pray="' + esc(d.title) + '">Prayers & novenas ↗</button></div></div>';
+}
+function bindSaintBtns(root){ root.querySelectorAll("[data-pray]").forEach((b) => b.onclick = () => runSearch("prayer novena to " + b.dataset.pray)); }
+async function searchSaints(q){
+  const out = $("saintOut"); out.innerHTML = '<div class="empty">Searching…</div>';
+  try{
+    const url = WIKI + "/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(q + " saint Catholic") + "&srlimit=8&format=json&origin=*";
+    const d = await getJSON(url, { direct:true });
+    const hits = (d.query && d.query.search) || [];
+    if(!hits.length){ out.innerHTML = '<div class="empty">No saints found for “' + esc(q) + '”. Try another spelling.</div>'; return; }
+    const sums = await Promise.all(hits.map((h) => saintSummary(h.title).catch(() => null)));
+    out.innerHTML = '<div class="sectionhead"><div><h2>Results</h2><p>From Wikipedia</p></div></div><div class="grid">' + sums.filter(Boolean).map(saintCard).join("") + '</div>';
+    bindSaintBtns(out);
+  }catch(e){ out.innerHTML = '<div class="err">Couldn\'t search right now. <button class="ghost" id="saintWeb">Search with ' + esc(engine().name) + ' instead</button></div>'; $("saintWeb").onclick = () => runSearch(q + " Catholic saint"); }
+}
+inits_("saints", async () => {
+  $("saintForm").onsubmit = (e) => { e.preventDefault(); const q = $("saintq").value.trim(); if(q) searchSaints(q); };
+  loadDay(new Date()).then((res) => { const i = calInfo(res.c); if(i && i.name) $("saintToday").innerHTML = '<div class="panel"><div class="tag">Today in the Church</div><h3>' + esc(i.name) + '</h3><p>' + esc([i.type, i.season].filter(Boolean).join(" · ")) + '</p></div>'; });
+  const out = $("saintOut"); out.innerHTML = '<div class="sectionhead"><div><h2>Beloved saints</h2><p>Tap one for the story, or search above.</p></div></div><div class="grid" id="saintFeat"><div class="empty">Loading…</div></div>';
+  const sums = await Promise.all(FEATURED_SAINTS.map((t) => saintSummary(t).catch(() => null)));
+  const ok = sums.filter(Boolean);
+  $("saintFeat").innerHTML = ok.length ? ok.map(saintCard).join("") : '<div class="empty">Search above to find a saint.</div>';
+  bindSaintBtns($("saintFeat"));
+});
+
+/* ============ Shopping ============ */
+const STORES = [
+  { id:"ewtn", name:"EWTN Religious Catalogue", domain:"www.ewtnreligiouscatalogue.com", on:1 },
+  { id:"ascension", name:"Ascension", domain:"ascensionpress.com", on:1 },
+  { id:"tan", name:"TAN Books", domain:"tanbooks.com", on:1 },
+  { id:"answers", name:"Catholic Answers Shop", domain:"shop.catholic.com", on:1 }
 ];
-
-const sacraments=[
- {name:"Baptism",group:"initiation",paragraphs:"CCC 1213–1284",about:"Baptism is the basis of the whole Christian life, the gateway to life in the Spirit, and the door to the other sacraments.",terms:"sacrament sacraments water rebirth original sin initiation infant adult"},
- {name:"Confirmation",group:"initiation",paragraphs:"CCC 1285–1321",about:"Confirmation strengthens baptismal grace and seals the baptized with the gift of the Holy Spirit.",terms:"sacrament sacraments holy spirit gifts seal chrism anointing"},
- {name:"The Eucharist",group:"initiation",paragraphs:"CCC 1322–1419",about:"The Eucharist is the source and summit of the Christian life, in which the Church celebrates Christ's Paschal Mystery.",terms:"sacrament sacraments mass communion real presence body blood transubstantiation"},
- {name:"Penance & Reconciliation",group:"healing",paragraphs:"CCC 1422–1498",about:"Through confession and absolution, the faithful receive God's forgiveness for sins committed after Baptism and are reconciled with the Church.",terms:"sacrament sacraments confession forgiveness absolution contrition sin"},
- {name:"Anointing of the Sick",group:"healing",paragraphs:"CCC 1499–1532",about:"This sacrament offers strength, peace, and courage to those seriously ill or weakened by old age.",terms:"sacrament sacraments illness sick healing oil priest"},
- {name:"Holy Orders",group:"service",paragraphs:"CCC 1536–1600",about:"Through Holy Orders, men are ordained as bishops, priests, or deacons for service to the Church.",terms:"sacrament sacraments bishop priest deacon ordination ministry"},
- {name:"Matrimony",group:"service",paragraphs:"CCC 1601–1666",about:"The marriage covenant is ordered toward the good of the spouses and the generation and education of children.",terms:"sacrament sacraments marriage husband wife covenant family"}
+const MORE_SHOPS = [["The Catholic Company","https://www.catholiccompany.com","Books, rosaries, gifts and devotion"],["Ignatius Press","https://ignatius.com","Theology, Scripture, saints and fiction"],["Sophia Institute Press","https://sophiainstitute.com","Catholic books and Bibles"],["CatholicShop.com","https://catholicshop.com","Medals, crucifixes, jewelry and gifts"],["Aquinas and More","https://www.aquinasandmore.com","Books, statues, rosaries and sacramentals"],["Catholic Supply","https://www.catholicsupply.com","Church and home supplies"]];
+const SECTIONS = [
+  ["Bibles & Missals", /\b(bible|missal|lectionary|new testament|psalter)\b/i],
+  ["Rosaries & Prayer", /\b(rosary|rosaries|chaplet|prayer card|novena|prayer book|holy card)\b/i],
+  ["Crucifixes & Medals", /\b(crucifix|cross|medal|scapular|pendant|necklace|bracelet|ring|jewelry)\b/i],
+  ["Statues & Icons", /\b(statue|icon|figurine|nativity|framed|print|plaque|holy water)\b/i],
+  ["Home & Candles", /\b(candle|wreath|decor|wall|ornament|advent)\b/i],
+  ["Apparel", /\b(shirt|tee|hoodie|sweatshirt|hat|cap|apparel|jacket|socks)\b/i],
+  ["Audio & Video", /\b(dvd|cd|audio|film|video|blu-ray|series|stream)\b/i],
+  ["Gifts & Cards", /\b(gift|card|mug|sticker|bookmark|magnet|journal|planner)\b/i],
+  ["Books", /./]
 ];
+function sectionOf(p){
+  const type = String(p.product_type || "");
+  if(/book/i.test(type)) return "Books"; if(/bible/i.test(type)) return "Bibles & Missals";
+  const text = p.title + " " + type + " " + (Array.isArray(p.tags) ? p.tags.join(" ") : String(p.tags || ""));
+  for(const [name, re] of SECTIONS){ if(name === "Books"){ return /\b(book|paperback|hardcover|catechism|guide|devotional|meditations|lives)\b/i.test(text) ? "Books" : "More Finds"; } if(re.test(p.title + " " + type)) return name; }
+  return "More Finds";
+}
+const SHOP = { items:[], loaded:false, stores:new Set(STORES.filter((s) => s.on).map((s) => s.id)), section:"All", errors:[] };
+function toItem(p, st){
+  const prices = (p.variants || []).map((v) => parseFloat(v.price)).filter((n) => isFinite(n) && n > 0);
+  const img = p.images && p.images[0] && p.images[0].src;
+  return { id:st.id + p.id, store:st.name, sid:st.id, name:p.title, price: prices.length ? Math.min.apply(null, prices) : null, img: img ? img + (img.indexOf("?") >= 0 ? "&" : "?") + "width=420" : "", url:"https://" + st.domain + "/products/" + p.handle, section:sectionOf(p) };
+}
+async function loadStore(st){
+  const d = await memo("shop" + st.id, () => getJSON("https://" + st.domain + "/products.json?limit=250"));
+  return (d.products || []).filter((p) => p.images && p.images.length).map((p) => toItem(p, st));
+}
+async function loadShop(){
+  if(SHOP.loaded) return;
+  SHOP.errors = [];
+  const res = await Promise.all(STORES.map((st) => loadStore(st).then((r) => ({ st, r })).catch(() => { SHOP.errors.push(st.name); return { st, r:[] }; })));
+  SHOP.items = res.flatMap((x) => x.r); SHOP.loaded = true;
+}
+const money = (n) => n == null ? "See price" : "$" + n.toFixed(2);
+function productCard(p){
+  return '<a class="pcard" href="' + esc(p.url) + '" target="_blank" rel="noopener"><div class="pimg">' + (p.img ? '<img src="' + esc(p.img) + '" alt="' + esc(p.name) + '" loading="lazy">' : '') + '</div><div class="pbody"><div class="pname">' + esc(p.name) + '</div><div class="pstore">' + esc(p.store) + '</div><div class="pprice">' + esc(money(p.price)) + '</div></div></a>';
+}
+function drawShop(){
+  const out = $("shopOut");
+  const f = $("shopFilter").value.trim().toLowerCase(), sort = $("shopSort").value;
+  let items = SHOP.items.filter((p) => SHOP.stores.has(p.sid) && (!f || p.name.toLowerCase().indexOf(f) >= 0));
+  const names = SECTIONS.map((s) => s[0]).concat(["More Finds"]);
+  const counts = {}; items.forEach((p) => counts[p.section] = (counts[p.section] || 0) + 1);
+  const chips = $("shopSections"); chips.innerHTML = "";
+  ["All"].concat(names.filter((n) => counts[n])).forEach((n) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = n + (n === "All" ? " (" + items.length + ")" : " (" + counts[n] + ")"); b.setAttribute("aria-pressed", SHOP.section === n ? "true" : "false"); b.onclick = () => { SHOP.section = n; drawShop(); }; chips.append(b); });
+  const sorter = { lo:(a, b) => (a.price == null) - (b.price == null) || a.price - b.price, hi:(a, b) => (a.price == null) - (b.price == null) || b.price - a.price, az:(a, b) => a.name.localeCompare(b.name) }[sort];
+  let h = "";
+  if(SHOP.errors.length) h += '<div class="err" style="margin-bottom:14px">Couldn\'t load: ' + esc(SHOP.errors.join(", ")) + '. They may block this page from reading their catalog, so open them under “More Catholic shops”.</div>';
+  if(!items.length){ out.innerHTML = h + '<div class="empty">No products to show. Try another store or clear the filter.</div>'; return; }
+  const show = SHOP.section === "All" ? names.filter((n) => counts[n]) : [SHOP.section];
+  show.forEach((n) => {
+    let rows = items.filter((p) => p.section === n); if(sorter) rows.sort(sorter);
+    const limit = SHOP.section === "All" ? 8 : 60;
+    h += '<div class="sectionhead"><div><h2>' + esc(n) + '</h2><p>' + rows.length + ' item' + (rows.length === 1 ? "" : "s") + '</p></div>' + (SHOP.section === "All" && rows.length > limit ? '<button class="ghost" data-sec="' + esc(n) + '">See all</button>' : '') + '</div><div class="products">' + rows.slice(0, limit).map(productCard).join("") + '</div>';
+  });
+  out.innerHTML = h;
+  out.querySelectorAll("[data-sec]").forEach((b) => b.onclick = () => { SHOP.section = b.dataset.sec; drawShop(); window.scrollTo({ top:0 }); });
+}
+inits_("shop", async () => {
+  const w = $("shopStores");
+  const drawStores = () => { w.innerHTML = ""; STORES.forEach((st) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = st.name; b.setAttribute("aria-pressed", SHOP.stores.has(st.id) ? "true" : "false"); b.onclick = () => { SHOP.stores.has(st.id) ? SHOP.stores.delete(st.id) : SHOP.stores.add(st.id); drawStores(); drawShop(); }; w.append(b); }); };
+  drawStores();
+  $("shopFilter").oninput = drawShop; $("shopSort").onchange = drawShop;
+  $("shopMore").innerHTML = MORE_SHOPS.map(([n, u, d]) => '<a class="resource" href="' + esc(u) + '" target="_blank" rel="noopener"><span><b>' + esc(n) + '</b><small>' + esc(d) + '</small></span><span class="arrow">↗</span></a>').join("");
+  await loadShop(); drawShop();
+});
 
+/* ============ Articles (feeds) ============ */
+const FEEDS = [
+  { id:"fz", name:"Fr. Z's Blog", url:"https://wdtprs.com/feed/", site:"https://wdtprs.com", on:1 },
+  { id:"gent", name:"The Catholic Gentleman", url:"https://catholicgentleman.com/feed/", site:"https://catholicgentleman.com", on:1 },
+  { id:"cwr", name:"Catholic World Report", url:"https://www.catholicworldreport.com/feed/", site:"https://www.catholicworldreport.com", on:1 },
+  { id:"cex", name:"Catholic Exchange", url:"https://catholicexchange.com/feed/", site:"https://catholicexchange.com", on:1 },
+  { id:"aleteia", name:"Aleteia", url:"https://aleteia.org/feed/", site:"https://aleteia.org", on:1 },
+  { id:"crisis", name:"Crisis Magazine", url:"https://crisismagazine.com/feed", site:"https://crisismagazine.com", on:1 },
+  { id:"peter", name:"Where Peter Is", url:"https://wherepeteris.com/feed/", site:"https://wherepeteris.com", on:1 },
+  { id:"strange", name:"Strange Notions", url:"https://strangenotions.com/feed/", site:"https://strangenotions.com", on:1 }
+];
+const FEED = { items:[], on:new Set(FEEDS.filter((f) => f.on).map((f) => f.id)), errors:[], loaded:false };
+function parseFeed(xml, f){
+  const doc = new DOMParser().parseFromString(xml, "text/xml");
+  if(doc.querySelector("parsererror")) throw new Error("bad feed");
+  return [...doc.querySelectorAll("item, entry")].slice(0, 12).map((it) => {
+    const g = (t) => { const e = it.getElementsByTagName(t)[0]; return e ? e.textContent.trim() : ""; };
+    let link = g("link"); const le = it.getElementsByTagName("link")[0]; if(le && le.getAttribute("href")) link = le.getAttribute("href");
+    const date = g("pubDate") || g("published") || g("updated");
+    const ts = Date.parse(date) || 0;
+    return { src:f.name, fid:f.id, title:cleanText(g("title")), link, ts, by:cleanText(g("dc:creator") || g("author")), text:cleanText(g("description") || g("summary") || g("content:encoded")).slice(0, 230) };
+  }).filter((a) => a.title && a.link);
+}
+async function loadFeeds(force){
+  if(FEED.loaded && !force) return;
+  if(force) FEEDS.forEach((f) => cache.delete("feed" + f.id));
+  FEED.errors = [];
+  const res = await Promise.all(FEEDS.map((f) => memo("feed" + f.id, async () => parseFeed(await getText(f.url), f)).catch(() => { FEED.errors.push(f.name); return []; })));
+  FEED.items = res.flat().sort((a, b) => b.ts - a.ts); FEED.loaded = true;
+}
+function drawFeeds(){
+  const f = $("feedFilter").value.trim().toLowerCase();
+  const rows = FEED.items.filter((a) => FEED.on.has(a.fid) && (!f || (a.title + " " + a.text + " " + a.src).toLowerCase().indexOf(f) >= 0));
+  let h = "";
+  if(FEED.errors.length) h += '<div class="err">Couldn\'t load: ' + esc(FEED.errors.join(", ")) + '. Open them on the <b>Catholic Hub</b> page instead.</div>';
+  h += rows.length ? rows.slice(0, 60).map((a) => '<a class="acard" href="' + esc(a.link) + '" target="_blank" rel="noopener"><div class="tag">' + esc(a.src) + '</div><h3>' + esc(a.title) + '</h3><p>' + esc(a.text) + (a.text.length >= 230 ? "…" : "") + '</p><div class="by">' + esc([a.by, a.ts ? new Date(a.ts).toLocaleDateString(undefined, { month:"short", day:"numeric", year:"numeric" }) : ""].filter(Boolean).join(" · ")) + ' · Read at source ↗</div></a>').join("") : '<div class="empty">No articles to show yet. Try another source or clear the filter.</div>';
+  $("feedOut").innerHTML = h;
+}
+inits_("articles", async () => {
+  const w = $("feedChips");
+  const chips = () => { w.innerHTML = ""; FEEDS.forEach((fd) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = fd.name; b.setAttribute("aria-pressed", FEED.on.has(fd.id) ? "true" : "false"); b.onclick = () => { FEED.on.has(fd.id) ? FEED.on.delete(fd.id) : FEED.on.add(fd.id); chips(); drawFeeds(); }; w.append(b); }); };
+  chips();
+  $("feedFilter").oninput = drawFeeds;
+  $("feedReload").onclick = async () => { $("feedOut").innerHTML = '<div class="empty">Loading articles…</div>'; FEED.loaded = false; await loadFeeds(true); drawFeeds(); };
+  await loadFeeds(); drawFeeds();
+});
 
-function renderBooks(){
- const q=val("bookFilter").toLowerCase(),cat=val("bookCategory");
- const rows=books.filter(b=>(!cat||b.category===cat)&&[b.title,b.author,b.category,b.about,b.terms].join(" ").toLowerCase().includes(q));
- document.getElementById("bookGrid").innerHTML=rows.length?rows.map(b=>`<article class="bookcard"><div class="bookcover">${escapeHTML(b.title)}</div><div class="tag">${escapeHTML(b.category)}</div><h3>${escapeHTML(b.title)}</h3><div class="bookmeta">${escapeHTML(b.author)}</div><p>${escapeHTML(b.about)}</p><div class="offerlinks">${b.offers.map(o=>`<a href="${o[1]}" target="_blank" rel="noopener">${escapeHTML(o[0])} ↗</a>`).join("")}</div></article>`).join(""):'<div class="empty">No books match that search. Try another title, author, or topic.</div>';
+/* ============ My Articles ============ */
+const DEMO_MD = "---\ntitle: The Little Way: Finding Holiness in Ordinary Days\nauthor: Your Name\ndate: 2026-12-15\nsummary: A short demo article that shows every field the My Articles page understands. Copy this file to start your own.\ntags: demo, saints, prayer\ncover:\nsource:\n---\n\n## How this page works\n\nEverything above the second `---` line is the article's **info block** (title, author, date, summary, tags). Everything below it is the article itself, written in simple Markdown.\n\nThis demo is here so you can see the structure. Replace it, or delete it and add your own.\n\n> Block quotes are written with a greater-than sign.\n\n- Short paragraphs read best on a phone\n- Use ## for section headings\n";
+function parseArticle(file, raw){
+  const m = raw.replace(/\r/g, "").match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  const meta = {}; let body = raw;
+  if(m){ body = m[2]; m[1].split("\n").forEach((l) => { const i = l.indexOf(":"); if(i > 0) meta[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim().replace(/^["']|["']$/g, ""); }); }
+  return { file, title: meta.title || file.replace(/\.md$/, ""), author: meta.author || "", date: meta.date || "", summary: meta.summary || "", tags: (meta.tags || "").split(",").map((t) => t.trim()).filter(Boolean), cover: meta.cover || "", source: meta.source || "", body };
 }
-function renderPodcasts(){
- const q=val("podFilter").toLowerCase();
- const rows=podcasts.filter(p=>[p.title,p.host,p.topic,p.about,p.terms].join(" ").toLowerCase().includes(q));
- document.getElementById("podGrid").innerHTML=rows.length?rows.map(p=>`<article class="podcard"><div class="tileicon">♫</div><div class="tag">${escapeHTML(p.topic)}</div><h3>${escapeHTML(p.title)}</h3><div class="bookmeta">${escapeHTML(p.host)}</div><p>${escapeHTML(p.about)}</p><div class="offerlinks"><a href="${p.url}" target="_blank" rel="noopener">Listen / show page ↗</a></div></article>`).join(""):'<div class="empty">No podcasts match that search. Try a host, show, or topic.</div>';
+function md(src){
+  const inline = (t) => esc(t).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*])\*(?!\s)([^*]+?)\*/g, "$1<em>$2</em>").replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1">').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const lines = src.replace(/\r/g, "").split("\n"); let h = "", para = [], list = null;
+  const flush = () => { if(para.length){ h += "<p>" + inline(para.join(" ")) + "</p>"; para = []; } };
+  const endList = () => { if(list){ h += "</" + list + ">"; list = null; } };
+  lines.forEach((l) => {
+    let m;
+    if(!l.trim()){ flush(); endList(); return; }
+    if((m = l.match(/^(#{1,3})\s+(.*)$/))){ flush(); endList(); const lv = Math.max(2, m[1].length); h += "<h" + lv + ">" + inline(m[2]) + "</h" + lv + ">"; return; }
+    if((m = l.match(/^>\s?(.*)$/))){ flush(); endList(); h += "<blockquote>" + inline(m[1]) + "</blockquote>"; return; }
+    if((m = l.match(/^\s*[-*]\s+(.*)$/))){ flush(); if(list !== "ul"){ endList(); h += "<ul>"; list = "ul"; } h += "<li>" + inline(m[1]) + "</li>"; return; }
+    if((m = l.match(/^\s*\d+\.\s+(.*)$/))){ flush(); if(list !== "ol"){ endList(); h += "<ol>"; list = "ol"; } h += "<li>" + inline(m[1]) + "</li>"; return; }
+    endList(); para.push(l.trim());
+  });
+  flush(); endList(); return h;
 }
-function renderSaints(){
- const q=val("saintFilter").toLowerCase();
- const rows=saints.filter(x=>[x.name,x.dates,x.about,x.terms].join(" ").toLowerCase().includes(q));
- document.getElementById("saintGrid").innerHTML=rows.length?rows.map(x=>`<article class="bookcard"><div class="bookcover">✦<br>${escapeHTML(x.name)}</div><div class="tag">Saints & witnesses</div><h3>${escapeHTML(x.name)}</h3><div class="bookmeta">${escapeHTML(x.dates)}</div><p>${escapeHTML(x.about)}</p><div class="offerlinks"><a href="https://www.google.com/search?q=${encodeURIComponent('site:catholic.org/saints '+x.name)}" target="_blank" rel="noopener">Read biography ↗</a></div></article>`).join(""):'<div class="empty">No saints match that search. Try another name or topic.</div>';
+async function loadMine(){
+  return memo("mine", async () => {
+    let files = [];
+    try{
+      const idx = await getJSON("articles/index.json", { direct:true });
+      files = (Array.isArray(idx) ? idx : (idx.articles || [])).map((a) => typeof a === "string" ? a : a.file).filter(Boolean);
+    }catch(e){ files = []; }
+    let arts = (await Promise.all(files.map((f) => getText("articles/" + f, { direct:true }).then((r) => parseArticle(f, r)).catch(() => null)))).filter(Boolean);
+    if(!arts.length) arts = [parseArticle("demo-article.md", DEMO_MD)];
+    return arts.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  });
 }
-function renderSacraments(){
- const groups=[["initiation","initiationGrid"],["healing","healingGrid"],["service","serviceGrid"]];
- groups.forEach(([group,id])=>{
-  const rows=sacraments.filter(s=>s.group===group);
-  document.getElementById(id).innerHTML=rows.map(s=>`<article class="bookcard"><div class="bookcover">✧<br>${escapeHTML(s.name)}</div><div class="tag">${group==="initiation"?"Christian initiation":group==="healing"?"Healing":"Service of communion"}</div><h3>${escapeHTML(s.name)}</h3><div class="bookmeta">${escapeHTML(s.paragraphs)}</div><p>${escapeHTML(s.about)}</p><div class="offerlinks"><a href="https://www.google.com/search?q=${encodeURIComponent("site:vatican.va/content/catechism/en "+s.paragraphs+" "+s.name)}" target="_blank" rel="noopener">Read Catechism paragraphs ↗</a></div></article>`).join("");
- });
+function showArticle(a){
+  $("mineList").hidden = true; const v = $("mineView"); v.hidden = false;
+  v.innerHTML = '<p><button class="ghost" id="mineBack">← All articles</button></p><div class="reader md" style="font:17px/1.75 Georgia,serif">' + (a.cover ? '<img src="' + esc(a.cover) + '" alt="">' : '') + '<h2>' + esc(a.title) + '</h2><div class="meta">' + esc([a.author, a.date].filter(Boolean).join(" · ")) + (a.tags.length ? ' · ' + esc(a.tags.join(", ")) : '') + '</div>' + md(a.body) + (a.source ? '<p><a href="' + esc(a.source) + '" target="_blank" rel="noopener">Originally published here ↗</a></p>' : '') + '</div>';
+  $("mineBack").onclick = () => { v.hidden = true; $("mineList").hidden = false; };
+  window.scrollTo({ top:0 });
 }
-function siteSearch(raw){
- const q=String(raw||"").trim();if(!q)return;
- document.getElementById("catholicQuery").value=q;
- document.getElementById("globalQuery").value=q;
- showPage("search");
- const terms=q.toLowerCase().split(/\s+/).filter(Boolean);
- const score=item=>terms.reduce((n,t)=>n+([item.title,item.author||"",item.category||"",item.about||"",item.host||"",item.topic||"",item.terms||"",item.paragraphs||"",item.group||""].join(" ").toLowerCase().includes(t)?1:0),0);
- const bookHits=books.map(x=>({x,n:score(x)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,5);
- const podHits=podcasts.map(x=>({x,n:score(x)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,5);
- const cccHits=catechismTopics.map(x=>({x,n:score(x)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,5);
- const saintHits=saints.map(x=>({x,n:score({title:x.name,about:x.about,terms:x.terms})})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,5);
- const sacramentHits=sacraments.map(x=>({x,n:score({title:x.name,about:x.about,terms:x.terms,paragraphs:x.paragraphs})})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,7);
- const block=(label,items,render)=>items.length?`<div class="sectionhead"><div><h2>${label}</h2></div></div><div class="list">${items.map(render).join("")}</div>`:"";
- let output=block("Books",bookHits,({x})=>`<a class="resource" href="#books" onclick="showPage('books')"><span><b>${escapeHTML(x.title)}</b><small>${escapeHTML(x.author)} · ${escapeHTML(x.category)}</small></span><span class="arrow">View →</span></a>`);
- output+=block("Catechism",cccHits,({x})=>`<a class="resource" href="${x.url}" target="_blank" rel="noopener"><span><b>${escapeHTML(x.title)}</b><small>${escapeHTML(x.paragraphs)} · Official Vatican text</small></span><span class="arrow">↗</span></a>`);
- output+=block("Podcasts",podHits,({x})=>`<a class="resource" href="${x.url}" target="_blank" rel="noopener"><span><b>${escapeHTML(x.title)}</b><small>${escapeHTML(x.host)} · ${escapeHTML(x.topic)}</small></span><span class="arrow">↗</span></a>`);
- output+=block("Saints",saintHits,({x})=>`<a class="resource" href="#saints" onclick="showPage('saints')"><span><b>${escapeHTML(x.name)}</b><small>${escapeHTML(x.dates)}</small></span><span class="arrow">View →</span></a>`);
- output+=block("Sacraments",sacramentHits,({x})=>`<a class="resource" href="https://www.google.com/search?q=${encodeURIComponent("site:vatican.va/content/catechism/en "+x.paragraphs+" "+x.name)}" target="_blank" rel="noopener"><span><b>${escapeHTML(x.name)}</b><small>${escapeHTML(x.paragraphs)} · Catechism of the Catholic Church</small></span><span class="arrow">↗</span></a>`);
- const bibleTerms=["bible","scripture","gospel","psalm","genesis","exodus","reading","readings","verse","chapter","new testament","old testament"];
- if(terms.some(t=>bibleTerms.includes(t))){output+=`<div class="sectionhead"><div><h2>Bible resources</h2></div></div><div class="list"><a class="resource" href="https://bible.usccb.org/bible" target="_blank" rel="noopener"><span><b>USCCB Bible</b><small>Official Scripture reading resource</small></span><span class="arrow">↗</span></a><a class="resource" href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener"><span><b>Daily Mass Readings</b><small>Read the daily liturgical readings</small></span><span class="arrow">↗</span></a></div>`}
- if(!output)output='<div class="panel"><p>No exact match in the starter catalogue yet. Try a broader term or search the wider web.</p></div>';
- output+=`<div class="panel"><h3>Search the wider web</h3><p>Continue searching for “${escapeHTML(q)}” with DuckDuckGo.</p><div class="links"><a class="pill" href="https://duckduckgo.com/?q=${encodeURIComponent(q+" Catholic")}" target="_blank" rel="noopener">DuckDuckGo ↗</a><a class="pill" href="https://www.google.com/search?q=${encodeURIComponent("site:vatican.va/content/catechism/en "+q)}" target="_blank" rel="noopener">Search Vatican Catechism ↗</a></div></div>`;
- document.getElementById("siteSearchResults").innerHTML=output;
+inits_("mine", async () => {
+  const arts = await loadMine();
+  $("mineList").innerHTML = '<div class="list">' + arts.map((a, i) => '<button class="acard" data-i="' + i + '">' + (a.tags.length ? '<div class="tag">' + esc(a.tags.join(" · ")) + '</div>' : '') + '<h3>' + esc(a.title) + '</h3><p>' + esc(a.summary) + '</p><div class="by">' + esc([a.author, a.date].filter(Boolean).join(" · ")) + '</div></button>').join("") + '</div>';
+  $("mineList").querySelectorAll("[data-i]").forEach((b) => b.onclick = () => showArticle(arts[+b.dataset.i]));
+});
+
+/* ============ Catholic Hub ============ */
+const HUB = [
+  ["Holy See (Vatican)","https://www.vatican.va","Church","Encyclicals, the Catechism, councils and Church documents","search","vatican.va"],
+  ["Vatican News","https://www.vaticannews.va/en.html","News","Daily news from the Holy See","search","vaticannews.va"],
+  ["USCCB","https://www.usccb.org","Church","U.S. bishops: NABRE Bible, calendar, prayers","search","usccb.org"],
+  ["USCCB Daily Readings","https://bible.usccb.org/daily-bible-reading","Prayer","Full text of today's Mass readings","link"],
+  ["Catholic Hierarchy","https://www.catholic-hierarchy.org","Reference","Dioceses, bishops and statistics","search","catholic-hierarchy.org"],
+  ["Papal Encyclicals Online","https://www.papalencyclicals.net","Reference","Encyclicals and Church councils","search","papalencyclicals.net"],
+  ["Universalis","https://universalis.com","Prayer","Liturgy of the Hours and Mass readings","link"],
+  ["Divine Office","https://divineoffice.org","Prayer","Liturgy of the Hours, audio and text","link"],
+  ["Catholic News Agency","https://www.catholicnewsagency.com","News","Catholic news from around the world","search","catholicnewsagency.com"],
+  ["National Catholic Register","https://www.ncregister.com","News","News and commentary","search","ncregister.com"],
+  ["Catholic World Report","https://www.catholicworldreport.com","News","News, analysis and essays","live","catholicworldreport.com"],
+  ["The Pillar","https://www.pillarcatholic.com","News","Catholic news and analysis","search","pillarcatholic.com"],
+  ["Aleteia","https://aleteia.org","News","Faith, family and culture","live","aleteia.org"],
+  ["CatholicCulture.org","https://www.catholicculture.org","News","News, documents and the liturgical year","search","catholicculture.org"],
+  ["EWTN","https://www.ewtn.com","Media","TV, radio, news and library","search","ewtn.com"],
+  ["Crisis Magazine","https://crisismagazine.com","Articles","Essays on faith and culture","live","crisismagazine.com"],
+  ["America Magazine","https://www.americamagazine.org","News","Jesuit review of faith and culture","search","americamagazine.org"],
+  ["OSV News","https://www.osvnews.com","News","Our Sunday Visitor news service","search","osvnews.com"],
+  ["Fr. Z's Blog","https://wdtprs.com","Blogs","What Does the Prayer Really Say? Liturgy, Latin and Catholic life","live","wdtprs.com"],
+  ["The Catholic Gentleman","https://catholicgentleman.com","Blogs","Faith and virtue for Catholic men","live","catholicgentleman.com"],
+  ["Catholic Exchange","https://catholicexchange.com","Blogs","Daily articles on Catholic living","live","catholicexchange.com"],
+  ["Where Peter Is","https://wherepeteris.com","Blogs","Commentary on the Church and the papacy","live","wherepeteris.com"],
+  ["Strange Notions","https://strangenotions.com","Apologetics","Dialogue between Catholics and atheists","live","strangenotions.com"],
+  ["FishEaters","https://www.fisheaters.com","Traditional","Traditional Catholicism: prayers, customs, the liturgical year","search","fisheaters.com"],
+  ["Catholic Answers","https://www.catholic.com","Apologetics","Answers to questions about the faith","search","catholic.com"],
+  ["New Advent","https://www.newadvent.org","Reference","The Summa, Church Fathers and Catholic Encyclopedia","search","newadvent.org"],
+  ["Word on Fire","https://www.wordonfire.org","Apologetics","Bishop Robert Barron's media and resources","search","wordonfire.org"],
+  ["Ascension","https://ascensionpress.com","Formation","Bible in a Year, Catechism in a Year and more","live","ascensionpress.com"],
+  ["FORMED","https://formed.org","Formation","Catholic video, audio and e-books (subscription)","link"],
+  ["Dynamic Catholic","https://dynamiccatholic.com","Formation","Programs for parishes and families","link"],
+  ["Hallow","https://hallow.com","Prayer","Catholic prayer app","link"],
+  ["Catholic Education Resource Center","https://www.catholiceducation.org","Education","Articles on faith, family and education","search","catholiceducation.org"],
+  ["Opus Dei","https://opusdei.org","Formation","Ordinary life as a path to holiness","search","opusdei.org"],
+  ["St. Charles Borromeo Church (CCC)","https://www.scborromeo.org/ccc.htm","Catechism","The Catechism of the Catholic Church by paragraph","live"],
+  ["The Douay-Rheims","https://thedouayrheims.com","Scripture","Douay-Rheims Bible with notes","live"],
+  ["Bible API (helloao)","https://bible.helloao.org","Scripture","Many Bible translations","live"],
+  ["Douay-Rheims Bible Online","https://drbo.org","Scripture","Douay-Rheims with Haydock commentary","search","drbo.org"],
+  ["Bible Gateway","https://www.biblegateway.com","Scripture","Search and read many translations","search","biblegateway.com"],
+  ["CCEL","https://ccel.org","Reference","Christian Classics Ethereal Library","search","ccel.org"],
+  ["Project Gutenberg","https://www.gutenberg.org","Reference","Public-domain books, including the Baltimore Catechism","live"],
+  ["Wikipedia","https://en.wikipedia.org","Reference","Used for the saints search","live"],
+  ["Catholic Readings API","https://cpbjr.github.io/catholic-readings-api/","Prayer","Daily readings and calendar data used on Daily Readings","live"],
+  ["Saint of the Day (Franciscan Media)","https://www.franciscanmedia.org/saint-of-the-day/","Saints","A saint for every day","search","franciscanmedia.org"],
+  ["Catholic Online","https://www.catholic.org","Saints","Saints, prayers and news","search","catholic.org"],
+  ["SQPN Saints","https://saints.sqpn.com","Saints","Saint biographies","search","saints.sqpn.com"],
+  ["Catholic Saints Info","https://catholicsaints.info","Saints","Saints and blesseds","search","catholicsaints.info"],
+  ["Pray More Novenas","https://www.praymorenovenas.com","Prayer","Novenas by email and text","link"],
+  ["FSSP","https://fssp.org","Traditional","Priestly Fraternity of St. Peter","link"],
+  ["Institute of Christ the King","https://institute-christ-king.org","Traditional","Traditional Latin Mass apostolate","link"],
+  ["Latin Mass Directory","https://www.latinmassdir.org","Traditional","Find a Latin Mass near you","link"],
+  ["Church Music Association of America","https://musicasacra.com","Liturgy","Sacred music and chant resources","link"],
+  ["Ascension Podcasts","https://app.ascensionpress.com/podcasts","Podcasts","Bible, Catechism and Rosary in a Year","link"],
+  ["EWTN Podcasts","https://www.ewtn.com/radio/podcasts","Podcasts","Programs and conversations","link"],
+  ["Catholic Answers Audio","https://www.catholic.com/audio","Podcasts","Apologetics and Q&A","link"],
+  ["Pints With Aquinas","https://www.pintswithaquinas.com","Podcasts","Conversations on faith and philosophy","link"],
+  ["The Catholic Company","https://www.catholiccompany.com","Shopping","Books, rosaries, gifts and devotion","search","catholiccompany.com"],
+  ["EWTN Religious Catalogue","https://www.ewtnreligiouscatalogue.com","Shopping","Books, Bibles and sacramentals","live","ewtnreligiouscatalogue.com"],
+  ["Catholic Answers Shop","https://shop.catholic.com","Shopping","Apologetics and study resources","live","shop.catholic.com"],
+  ["TAN Books","https://tanbooks.com","Shopping","Traditional Catholic books","live","tanbooks.com"],
+  ["Ignatius Press","https://ignatius.com","Shopping","Theology, saints and fiction","link"],
+  ["Sophia Institute Press","https://sophiainstitute.com","Shopping","Catholic books and Bibles","link"],
+  ["CatholicShop.com","https://catholicshop.com","Shopping","Medals, crucifixes and gifts","link"],
+  ["Aquinas and More","https://www.aquinasandmore.com","Shopping","Books, statues and sacramentals","link"],
+  ["Catholic Supply","https://www.catholicsupply.com","Shopping","Church and home supplies","link"],
+  ["Knights of Columbus","https://www.kofc.org","Community","Catholic fraternal service organization","link"],
+  ["Catholic Relief Services","https://www.crs.org","Community","Overseas relief and development","link"],
+  ["FOCUS","https://www.focus.org","Community","Catholic campus missionaries","link"],
+  ["Catholic Charities USA","https://www.catholiccharitiesusa.org","Community","Help for people in need","link"]
+];
+function hubItems(){
+  const custom = jparse(load("sa_hub_custom"), []);
+  return HUB.map((x) => ({ n:x[0], u:x[1], c:x[2], d:x[3], use:x[4], dom:x[5] || "" })).concat(custom.map((x) => ({ n:x.n, u:x.u, c:"My sites", d:"Added by you", use:"search", dom:x.u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, ""), mine:true })));
+}
+function drawHub(){
+  const items = hubItems();
+  const cats = ["All"].concat([...new Set(items.map((i) => i.c))].sort());
+  const sel = $("hubCat"); const cur = sel.value || "All";
+  sel.innerHTML = cats.map((c) => '<option>' + esc(c) + '</option>').join(""); sel.value = cats.indexOf(cur) >= 0 ? cur : "All";
+  const q = $("hubq").value.trim().toLowerCase();
+  const rows = items.filter((i) => (sel.value === "All" || i.c === sel.value) && (!q || (i.n + " " + i.d + " " + i.c).toLowerCase().indexOf(q) >= 0));
+  $("hubOut").innerHTML = rows.length ? rows.map((i, k) => '<div class="hubcard"><span class="badge ' + (i.use === "live" ? "live" : "") + '">' + (i.use === "live" ? "LIVE" : i.use === "search" ? "SEARCH" : "LINK") + ' · ' + esc(i.c) + '</span><h3>' + esc(i.n) + '</h3><p>' + esc(i.d) + '</p><div class="row"><a class="chip" href="' + esc(i.u) + '" target="_blank" rel="noopener">Visit ↗</a>' + (i.dom ? '<button class="chip" data-dom="' + esc(i.dom) + '">Search this site</button>' : '') + '</div></div>').join("") : '<div class="empty">No sites match. Try a different word or category.</div>';
+  $("hubOut").querySelectorAll("[data-dom]").forEach((b) => b.onclick = () => { const q = $("hubterm").value.trim(); if(!q){ $("hubterm").focus(); $("hubterm").placeholder = "Type what to search for here first, then tap Search this site"; window.scrollTo({ top:0, behavior:"smooth" }); return; } siteSearch(b.dataset.dom, q); });
+}
+inits_("hub", () => {
+  $("hubq").oninput = drawHub; $("hubCat").onchange = drawHub;
+  $("hubAdd").onsubmit = (e) => {
+    e.preventDefault();
+    const n = $("hubName").value.trim(), u = $("hubUrl").value.trim(); if(!n || !/^https?:\/\//i.test(u)) return;
+    const c = jparse(load("sa_hub_custom"), []); c.push({ n, u }); store("sa_hub_custom", JSON.stringify(c));
+    $("hubName").value = ""; $("hubUrl").value = ""; drawHub();
+  };
+  drawHub();
+});
+
+/* ============ In-site Catholic Search ============ */
+async function runSiteSearch(q){
+  q = q.trim(); if(!q) return;
+  $("siteq").value = q;
+  const out = $("siteResults"); out.innerHTML = "";
+  const sec = (id, title) => { const d = document.createElement("div"); d.innerHTML = '<div class="sectionhead"><h2>' + title + '</h2></div><div class="list" id="' + id + '"><div class="empty">Searching…</div></div>'; out.append(d); return $(id); };
+  const row = (title, sub, cls) => '<button class="resource ' + (cls || "") + '"><span><b>' + title + '</b><small>' + sub + '</small></span><span class="arrow">Open →</span></button>';
+  const fill = (el, htmlRows, handlers, empty) => { if(!htmlRows.length){ el.innerHTML = '<div class="empty">' + empty + '</div>'; return; } el.innerHTML = htmlRows.join(""); el.querySelectorAll("button.resource").forEach((b, i) => b.onclick = handlers[i]); };
+
+  const bEl = sec("rs-bible", "Bible"), cEl = sec("rs-cat", "Catechisms"), sEl = sec("rs-saints", "Saints"), pEl = sec("rs-shop", "Shopping"), aEl = sec("rs-art", "Articles");
+
+  // Bible
+  (async () => {
+    const rows = [], hs = [];
+    const ref = parseRef(q);
+    if(ref && (DRB_LOOKUP[ref.nb] || ref.nb)){
+      rows.push(row(esc(q), "Open this reference in the Bible reader")); hs.push(() => openRef(q));
+    }
+    try{
+      const d = await getJSON(DRB + "/api/search?q=" + encodeURIComponent(q) + "&limit=6");
+      const arr = Array.isArray(d) ? d : (d.results || d.verses || d.hits || []);
+      arr.slice(0, 6).forEach((v) => { rows.push(row(esc((v.book_title || titleize(String(v.book))) + " " + v.chapter + ":" + v.verse), esc(cleanText(v.text).slice(0, 200)))); hs.push(async () => { showPage("bible"); await ensureBible(); $("bibleTr").value = "drb"; await setSource("drb"); loadChapter(v.book, +v.chapter, [+v.verse, +v.verse]); }); });
+    }catch(e){ if(!rows.length){ bEl.innerHTML = '<div class="empty">Bible search is unavailable right now. <button class="ghost" id="rsb">Search with ' + esc(engine().name) + '</button></div>'; $("rsb").onclick = () => siteSearch("drbo.org", q); return; } }
+    fill(bEl, rows, hs, "No verses found.");
+  })();
+
+  // Catechisms
+  (async () => {
+    const rows = [], hs = [];
+    if(/^\d{1,4}$/.test(q) && +q >= 1 && +q <= 2865){ rows.push(row("Catechism of the Catholic Church, paragraph " + esc(q), "Read this paragraph")); hs.push(() => { catState.para = +q; openCatechism("ccc", { para:+q }); }); }
+    for(const id of ["bal1", "bal2"]){
+      try{
+        const d = await loadBaltimore(id); const s = CATS_SRC.find((x) => x.id === id);
+        const lq = q.toLowerCase();
+        d.items.filter((x) => (x.q + " " + x.a).toLowerCase().indexOf(lq) >= 0).slice(0, 4).forEach((x) => { rows.push(row(esc(s.short + " · Q" + x.n + ": " + x.q.slice(0, 120)), esc(x.a.slice(0, 180)))); hs.push(() => openCatechism(id, { filter:q })); });
+      }catch(e){}
+    }
+    rows.push('<button class="resource"><span><b>Search the full Catechism of the Catholic Church</b><small>Opens with ' + esc(engine().name) + '</small></span><span class="arrow">↗</span></button>'); hs.push(() => siteSearch("vatican.va/content/catechism/en", q));
+    fill(cEl, rows, hs, "No matches.");
+  })();
+
+  // Saints
+  (async () => {
+    try{
+      const d = await getJSON(WIKI + "/w/api.php?action=query&list=search&srsearch=" + encodeURIComponent(q + " saint Catholic") + "&srlimit=5&format=json&origin=*", { direct:true });
+      const hits = (d.query && d.query.search) || [];
+      fill(sEl, hits.map((h) => row(esc(h.title), esc(cleanText(h.snippet)))), hits.map((h) => () => { showPage("saints"); $("saintq").value = h.title; searchSaints(h.title); }), "No saints found.");
+    }catch(e){ sEl.innerHTML = '<div class="empty">Saints search is unavailable right now.</div>'; }
+  })();
+
+  // Shopping
+  (async () => {
+    try{
+      await loadShop();
+      const lq = q.toLowerCase();
+      const hits = SHOP.items.filter((p) => p.name.toLowerCase().indexOf(lq) >= 0).slice(0, 8);
+      if(!hits.length){ pEl.innerHTML = '<div class="empty">No products matched' + (SHOP.errors.length ? ' (some stores didn\'t load)' : '') + '. <button class="ghost" id="rsp">Find “' + esc(q) + '” in the Shopping page</button></div>'; $("rsp").onclick = () => { showPage("shop"); }; return; }
+      pEl.className = "products"; pEl.innerHTML = hits.map(productCard).join("");
+    }catch(e){ pEl.innerHTML = '<div class="empty">Shopping is unavailable right now.</div>'; }
+  })();
+
+  // Articles
+  (async () => {
+    try{
+      await loadFeeds(); const mine = await loadMine(); const lq = q.toLowerCase();
+      const rows = [], hs = [];
+      mine.filter((a) => (a.title + " " + a.summary + " " + a.body).toLowerCase().indexOf(lq) >= 0).slice(0, 4).forEach((a) => { rows.push(row(esc(a.title), "My Articles · " + esc(a.summary.slice(0, 140)))); hs.push(() => { showPage("mine"); setTimeout(() => showArticle(a), 200); }); });
+      FEED.items.filter((a) => (a.title + " " + a.text).toLowerCase().indexOf(lq) >= 0).slice(0, 6).forEach((a) => { rows.push(row(esc(a.title), esc(a.src + " · " + a.text.slice(0, 140)))); hs.push(() => window.open(a.link, "_blank", "noopener")); });
+      fill(aEl, rows, hs, "No articles matched.");
+    }catch(e){ aEl.innerHTML = '<div class="empty">Articles are unavailable right now.</div>'; }
+  })();
 }
 
-function searchCCC(){const q=val("cccQuery");if(q)window.open("https://www.google.com/search?q="+encodeURIComponent("site:vatican.va/content/catechism/en "+q),"_blank","noopener")}
-function searchBookstores(){const q=val("bookStoreQuery");if(q)ddg("Catholic book "+q+" (site:ignatius.com OR site:catholiccompany.com OR site:ewtnreligiouscatalogue.com OR site:shop.catholic.com)")}
-function searchPodcastWeb(){const q=val("podWebQuery");if(q)ddg("Catholic podcast "+q)}
-function searchPrayer(){const q=val("prayerQuery");if(q)ddg("Catholic prayer "+q)}
-function searchBible(){const q=val("bibleQuery");if(q)window.open("https://www.google.com/search?q="+encodeURIComponent("site:bible.usccb.org/bible "+q),"_blank","noopener")}
+/* ============ Settings ============ */
+function applyTheme(){ document.documentElement.dataset.theme = S.theme; const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = S.theme === "dark" ? "#111c19" : "#183b36"; }
+inits_("settings", () => {
+  $("setEngine").innerHTML = Object.entries(ENGINES).map(([k, v]) => '<option value="' + k + '">' + esc(v.name) + '</option>').join("");
+  $("setEngine").value = S.engine; $("setCustom").value = S.custom; $("setTheme").value = S.theme; $("setProxy").checked = !!S.proxy;
+  $("customRow").hidden = S.engine !== "custom";
+  $("setEngine").onchange = () => { S.engine = $("setEngine").value; $("customRow").hidden = S.engine !== "custom"; saveS(); updateEngineUI(); };
+  $("setCustom").oninput = () => { S.custom = $("setCustom").value.trim(); saveS(); };
+  $("setTheme").onchange = () => { S.theme = $("setTheme").value; saveS(); applyTheme(); };
+  $("setProxy").onchange = () => { S.proxy = $("setProxy").checked; saveS(); };
+  $("setReset").onclick = async () => {
+    if(!confirm("Reset all settings and saved data on this device?")) return;
+    try{ localStorage.clear(); }catch(e){}
+    try{ const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); }catch(e){}
+    location.reload();
+  };
+});
 
-document.getElementById("webSearch").addEventListener("submit",e=>{e.preventDefault();siteSearch(val("globalQuery"))});
-document.querySelectorAll(".quick button").forEach(b=>b.onclick=()=>{document.getElementById("globalQuery").value=b.dataset.query;siteSearch(b.dataset.query)});
-document.getElementById("siteSearchForm").addEventListener("submit",e=>{e.preventDefault();siteSearch(val("catholicQuery"))});
-document.getElementById("bookFilter").addEventListener("input",renderBooks);
-document.getElementById("bookCategory").addEventListener("change",renderBooks);
-document.getElementById("podFilter").addEventListener("input",renderPodcasts);
-document.getElementById("saintFilter").addEventListener("input",renderSaints);
-document.getElementById("themeBtn").onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==="dark"?"light":"dark";localStorage.setItem("anthony-theme",d.dataset.theme)};
-document.documentElement.dataset.theme=localStorage.getItem("anthony-theme")||"light";
-document.getElementById("year").textContent=new Date().getFullYear();
-renderBooks();renderPodcasts();renderSaints();renderSacraments();
-const initial=location.hash.slice(1);if(pages.some(p=>p[0]===initial))showPage(initial);else showPage("home");
-if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+/* ============ boot ============ */
+$("themeBtn").onclick = () => { S.theme = S.theme === "dark" ? "light" : "dark"; saveS(); applyTheme(); if($("setTheme")) $("setTheme").value = S.theme; };
+$("homeLink").onclick = () => showPage("home");
+$("searchForm").addEventListener("submit", (e) => { e.preventDefault(); goSearch(); });
+$("siteForm").addEventListener("submit", (e) => { e.preventDefault(); runSiteSearch($("siteq").value); });
+$("year").textContent = new Date().getFullYear();
+applyTheme(); buildNav(); selectCat("all");
+const TILES = [["📖","The Bible","Read Scripture in the Douay-Rheims and other translations.","bible","OPEN THE BIBLE →"],["✝","Catechisms","The Catechism of the Catholic Church, Baltimore and more.","catechism","READ THE CATECHISMS →"],["☀","Daily Readings","Today's Mass readings and the Church calendar.","readings","SEE TODAY →"],["✦","Saints","Search holy men and women and their stories.","saints","MEET THE SAINTS →"],["🛍","Shopping","Catholic books, rosaries, gifts and more in one place.","shop","BROWSE THE SHOP →"],["📰","Articles","Fr. Z, The Catholic Gentleman and more.","articles","READ ARTICLES →"],["⌕","Catholic Search","Search the Bible, catechisms, saints and shops at once.","search","SEARCH THE SITE →"],["◎","Catholic Hub","A directory of Catholic websites you can search.","hub","OPEN THE HUB →"]];
+$("homeTiles").innerHTML = TILES.map(([i, t, d, p, c]) => '<button class="tile" data-go="' + p + '"><div class="tileicon">' + i + '</div><h3>' + esc(t) + '</h3><p>' + esc(d) + '</p><span class="cta">' + esc(c) + '</span></button>').join("");
+document.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => showPage(b.dataset.go));
+showToday();
+const start = location.hash.slice(1); showPage(PAGES.some((p) => p[0] === start) ? start : "home");
+
+/* PWA */
+let deferredPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredPrompt = e; $("installBtn").hidden = false; });
+$("installBtn").onclick = async () => { if(!deferredPrompt) return; deferredPrompt.prompt(); try{ await deferredPrompt.userChoice; }catch(e){} deferredPrompt = null; $("installBtn").hidden = true; };
+window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; });
+if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
-</body></html>
+</body>
+</html>
