@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183b36"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>St. Anthony's Catholic Search</title>
+<style>
+:root{color-scheme:light;--bg:#f5f3ed;--surface:#fffefa;--surface2:#ebe8df;--ink:#202a26;--muted:#69746d;--green:#183b36;--green2:#2d5a50;--gold:#bd9856;--line:#dedbd1;--shadow:0 14px 40px #24362b12}
+[data-theme="dark"]{color-scheme:dark;--bg:#111c19;--surface:#1b2924;--surface2:#263730;--ink:#f0eee6;--muted:#b1b9b1;--green:#d4e4d8;--green2:#b6d0c0;--gold:#d6b36e;--line:#35463e;--shadow:0 14px 40px #0004}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+a{color:inherit}button,input{font:inherit}.shell{max-width:1180px;margin:auto;padding:0 24px}
+header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--surface)}
+.head{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#f7f0df;font-family:Georgia,serif;font-size:23px}
+.brand{font-family:Georgia,serif;font-size:20px;font-weight:700;line-height:1.05}.brand small{display:block;font:700 9px/1.8 system-ui;letter-spacing:2px;color:var(--muted)}
+.actions{display:flex;gap:8px}.iconbtn,.menuBtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:9px 12px;cursor:pointer}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:34px;padding-top:30px;padding-bottom:70px}
+nav{position:sticky;top:20px;align-self:start;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px}
+.navlabel{font-size:10px;letter-spacing:1.8px;color:var(--muted);font-weight:800;padding:12px 10px 7px}
+.navitem{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;color:var(--muted);padding:11px 12px;text-align:left;border-radius:11px;cursor:pointer;font-weight:650}
+.navitem:hover,.navitem.active{background:var(--surface2);color:var(--ink)}.navitem.active{box-shadow:inset 3px 0 var(--gold)}
+main{min-width:0}.hero{background:var(--green);color:#f8f1e4;border-radius:24px;padding:clamp(25px,5vw,54px);position:relative;overflow:hidden}
+.hero:after{content:"✦";position:absolute;right:7%;top:8%;font-size:130px;color:#ffffff12;font-family:Georgia}
+.eyebrow{font-size:11px;letter-spacing:2.4px;font-weight:800;color:#d8c49b}.hero h1{font:500 clamp(34px,5vw,54px)/1.08 Georgia,serif;max-width:620px;margin:13px 0}.hero p{color:#e0e5dc;max-width:580px;margin:0 0 25px}
+.searchbox{display:flex;gap:10px;max-width:720px;background:#fffefa;padding:7px;border-radius:15px;position:relative;z-index:1}.searchbox input{border:0;outline:0;min-width:0;flex:1;padding:11px 13px;color:#202a26;background:transparent}.searchbox button,.primary{border:0;background:#bd9856;color:#1e2b25;border-radius:11px;padding:11px 18px;font-weight:800;cursor:pointer}
+.quick{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px;position:relative;z-index:1}.quick button{background:#ffffff16;border:1px solid #ffffff40;color:#fff8eb;border-radius:99px;padding:7px 12px;font-size:13px;cursor:pointer}
+.sectionhead{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:32px 0 15px}.sectionhead h2{font:500 27px Georgia,serif;margin:0}.sectionhead p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tile{background:var(--surface);border:1px solid var(--line);border-radius:17px;padding:20px;text-decoration:none;display:block;transition:.18s;box-shadow:var(--shadow)}.tile:hover{transform:translateY(-2px);border-color:var(--gold)}
+.tileicon{width:39px;height:39px;display:grid;place-items:center;background:var(--surface2);border-radius:12px;font-size:20px;margin-bottom:13px}.tile h3{font:600 20px Georgia,serif;margin:0 0 5px}.tile p{font-size:13px;color:var(--muted);margin:0 0 12px}.tile span{font-size:12px;font-weight:800;color:var(--green2)}
+.page{display:none}.page.active{display:block}.pageintro{padding:28px 0 20px}.pageintro h1{font:500 38px Georgia,serif;margin:0 0 8px}.pageintro p{color:var(--muted);margin:0;max-width:700px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;margin:14px 0}.panel h3{font:600 21px Georgia,serif;margin:0 0 8px}.panel p{color:var(--muted);margin:0 0 12px}
+.field{display:flex;gap:9px;flex-wrap:wrap}.field input{flex:1;min-width:180px;padding:12px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:11px;outline-color:var(--gold)}
+.links{display:flex;gap:9px;flex-wrap:wrap}.pill{display:inline-flex;text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:9px 13px;font-size:13px;font-weight:700;background:var(--surface2)}
+.list{display:grid;gap:10px}.resource{display:flex;justify-content:space-between;gap:15px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px;text-decoration:none}.resource b{display:block}.resource small{color:var(--muted)}.arrow{color:var(--gold);font-weight:900}
+.notice{font-size:12px;color:var(--muted);border-left:3px solid var(--gold);padding:9px 12px;margin-top:18px}
+footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:12px}
+.mobileNav{display:none}
+@media(max-width:760px){.shell{padding:0 15px}.layout{display:block;padding-top:18px}nav{display:none}.mobileNav{display:flex;overflow:auto;gap:6px;padding:9px 0 14px;position:sticky;top:0;background:var(--bg);z-index:5}.mobileNav .navitem{white-space:nowrap;width:auto;padding:9px 12px}.mobileNav .navitem.active{box-shadow:inset 0 -3px var(--gold)}.grid{grid-template-columns:1fr}.hero{border-radius:19px}.brand{font-size:18px}.sectionhead{margin-top:25px}.actions .menuBtn{display:none}}
+</style>
+</head>
+<body>
+<header><div class="shell" style="display:flex;align-items:center;justify-content:space-between;width:100%">
+  <div class="head"><div class="mark">✝</div><div class="brand">St. Anthony's<small>CATHOLIC SEARCH</small></div></div>
+  <div class="actions"><button class="iconbtn" id="themeBtn" aria-label="Toggle dark mode">◐</button><a class="iconbtn" href="https://duckduckgo.com/" target="_blank" rel="noopener">DuckDuckGo ↗</a></div>
+</div></header>
+<div class="shell">
+<div class="mobileNav" id="mobileNav"></div>
+<div class="layout">
+<nav id="sideNav"><div class="navlabel">EXPLORE</div></nav>
+<main>
+<section class="page active" id="home">
+ <div class="hero">
+  <div class="eyebrow">A CATHOLIC RESOURCE CENTER</div>
+  <h1>Discover the richness of the Catholic faith.</h1>
+  <p>One place to search, learn, read, and listen. Explore trusted Catholic resources from across the web.</p>
+  <form class="searchbox" id="webSearch"><input id="globalQuery" aria-label="Search the web" placeholder="What are you looking for?" autocomplete="off"><button type="submit">Search ↗</button></form>
+  <div class="quick"><button data-query="Catholic prayers">Prayers</button><button data-query="Catholic books">Books</button><button data-query="Catholic teachings">Teachings</button><button data-query="Catholic podcasts">Podcasts</button></div>
+ </div>
+ <div class="sectionhead"><div><h2>Explore the library</h2><p>Choose a section to get started.</p></div></div>
+ <div class="grid">
+  <a class="tile" href="#books" data-page="books"><div class="tileicon">📚</div><h3>Catholic Books</h3><p>Find books from Catholic publishers and bookstores.</p><span>EXPLORE BOOKS →</span></a>
+  <a class="tile" href="#catechism" data-page="catechism"><div class="tileicon">✝</div><h3>The Catechism</h3><p>Search the teachings of the Catholic Church.</p><span>OPEN CATECHISM →</span></a>
+  <a class="tile" href="#podcasts" data-page="podcasts"><div class="tileicon">🎧</div><h3>Podcasts</h3><p>Discover Catholic shows, series, and episodes.</p><span>LISTEN & DISCOVER →</span></a>
+  <a class="tile" href="#prayer" data-page="prayer"><div class="tileicon">🕯</div><h3>Prayer & Devotion</h3><p>Find traditional prayers and devotional resources.</p><span>EXPLORE PRAYER →</span></a>
+  <a class="tile" href="#bible" data-page="bible"><div class="tileicon">📖</div><h3>The Bible</h3><p>Read Scripture and find daily Mass readings.</p><span>OPEN SCRIPTURE →</span></a>
+  <a class="tile" href="#saints" data-page="saints"><div class="tileicon">✦</div><h3>Saints</h3><p>Discover holy men and women and their stories.</p><span>MEET THE SAINTS →</span></a>
+  <a class="tile" href="#calendar" data-page="calendar"><div class="tileicon">◷</div><h3>Liturgical Year</h3><p>Explore seasons, feasts, and the Church calendar.</p><span>EXPLORE THE YEAR →</span></a>
+  <a class="tile" href="#sacraments" data-page="sacraments"><div class="tileicon">✧</div><h3>The Seven Sacraments</h3><p>Explore the sacraments of initiation, healing, and service.</p><span>LEARN THE SACRAMENTS →</span></a>
+ </div>
+ <div class="notice">St. Anthony's is an independent directory. Resources open on their original websites; external sites have their own content, policies, and availability.</div>
+</section>
+<section class="page" id="books">
+ <div class="pageintro"><h1>Catholic Books</h1><p>Search for a title or author, then open the matching search at a Catholic bookstore. The full version can add individual book listings with direct product links.</p></div>
+ <div class="panel"><h3>Find a book</h3><div class="field"><input id="bookQuery" placeholder="Book title, author, or subject"><button class="primary" onclick="searchBooks()">Search bookstores ↗</button></div></div>
+ <div class="sectionhead"><div><h2>Browse Catholic bookstores</h2><p>Independent publishers and retailers.</p></div></div>
+ <div class="list">
+  <a class="resource" href="https://ignatius.com/books/" target="_blank" rel="noopener"><span><b>Ignatius Press</b><small>Theology, Scripture, saints, fiction, and more</small></span><span class="arrow">↗</span></a>
+  <a class="resource" href="https://www.catholiccompany.com/collections/catholic-books" target="_blank" rel="noopener"><span><b>The Catholic Company</b><small>Books, prayer, devotion, and gifts</small></span><span class="arrow">↗</span></a>
+  <a class="resource" href="https://www.ewtnreligiouscatalogue.com/collections/books" target="_blank" rel="noopener"><span><b>EWTN Religious Catalogue</b><small>Books, Bibles, and Catholic resources</small></span><span class="arrow">↗</span></a>
+  <a class="resource" href="https://shop.catholic.com/" target="_blank" rel="noopener"><span><b>Catholic Answers Shop</b><small>Apologetics, Catholic living, and study resources</small></span><span class="arrow">↗</span></a>
+ </div>
+</section>
+<section class="page" id="catechism">
+ <div class="pageintro"><h1>The Catechism</h1><p>A more approachable gateway to the Catechism of the Catholic Church, with search links and clear ways to read the official text.</p></div>
+ <div class="panel"><h3>Search the Catechism</h3><div class="field"><input id="cccQuery" placeholder="Try: Eucharist, grace, prayer, confession"><button class="primary" onclick="searchCCC()">Search paragraphs ↗</button></div><p style="font-size:12px;margin-top:10px">Searches the official USCCB Catechism pages. Search results open in a new tab.</p></div>
+ <div class="sectionhead"><div><h2>Read the official text</h2><p>Primary sources for the Catechism.</p></div></div>
+ <div class="list">
+  <a class="resource" href="https://www.usccb.org/catechism-of-the-catholic-church" target="_blank" rel="noopener"><span><b>United States Conference of Catholic Bishops</b><small>Read the Catechism online</small></span><span class="arrow">↗</span></a>
+  <a class="resource" href="https://www.vatican.va/content/catechism/en.html" target="_blank" rel="noopener"><span><b>The Holy See / Vatican</b><small>Official Catechism table of contents and text</small></span><span class="arrow">↗</span></a>
+ </div>
+ <div class="panel"><h3>Four parts of the Catechism</h3><div class="links">
+  <a class="pill" target="_blank" rel="noopener" href="https://www.google.com/search?q=site%3Avatican.va%2Fcontent%2Fcatechism%2Fen+Profession+of+Faith">I · Profession of Faith</a>
+  <a class="pill" target="_blank" rel="noopener" href="https://www.google.com/search?q=site%3Avatican.va%2Fcontent%2Fcatechism%2Fen+Celebration+Christian+Mystery">II · Celebration of the Mystery</a>
+  <a class="pill" target="_blank" rel="noopener" href="https://www.google.com/search?q=site%3Avatican.va%2Fcontent%2Fcatechism%2Fen+Life+in+Christ">III · Life in Christ</a>
+  <a class="pill" target="_blank" rel="noopener" href="https://www.google.com/search?q=site%3Avatican.va%2Fcontent%2Fcatechism%2Fen+Christian+Prayer">IV · Christian Prayer</a>
+ </div></div>
+</section>
+<section class="page" id="sacraments">
+ <div class="pageintro"><h1>The Seven Sacraments</h1><p>The sacraments are signs of grace entrusted to the Church. Explore how they accompany Christian life through initiation, healing, and service.</p></div>
+ <div class="panel"><div class="tag">The Catechism · Part II</div><h3>Three groups, seven sacraments</h3><p>The Church groups the seven sacraments according to the way they build up and sustain the Christian life.</p><div class="links"><a class="pill" href="https://www.vatican.va/content/catechism/en/part_two/section_two.html" target="_blank" rel="noopener">Official Catechism · Seven Sacraments ↗</a><a class="pill" href="https://www.vatican.va/content/catechism/en.html" target="_blank" rel="noopener">Catechism contents ↗</a></div></div>
+ <div class="sectionhead"><div><h2>Sacraments of Christian Initiation</h2><p>These sacraments lay the foundations of every Christian life.</p></div></div><div class="bookgrid" id="initiationGrid" aria-live="polite"></div>
+ <div class="sectionhead"><div><h2>Sacraments of Healing</h2><p>These sacraments continue Christ's healing work.</p></div></div><div class="bookgrid" id="healingGrid" aria-live="polite"></div>
+ <div class="sectionhead"><div><h2>Sacraments at the Service of Communion</h2><p>These sacraments are directed toward the salvation of others and the building up of the Church.</p></div></div><div class="bookgrid" id="serviceGrid" aria-live="polite"></div>
+ <div class="notice">These short descriptions are introductory. Consult the linked Catechism paragraphs for the Church's full teaching.</div>
+</section>
+<section class="page" id="podcasts">
+ <div class="pageintro"><h1>Catholic Podcasts</h1><p>Find Catholic conversations, Bible studies, daily reflections, and series from established Catholic organizations.</p></div>
+ <div class="panel"><h3>Search podcasts and episodes</h3><div class="field"><input id="podQuery" placeholder="Show, host, topic, or episode"><button class="primary" onclick="searchPodcasts()">Search podcasts ↗</button></div></div>
+ <div class="sectionhead"><div><h2>Featured podcast directory</h2><p>Start with these Catholic podcast collections.</p></div></div>
+ <div class="list">
+  <a class="resource" href="https://app.ascensionpress.com/podcasts" target="_blank" rel="noopener"><span><b>Ascension Podcasts</b><small>Bible in a Year, Catechism in a Year, Rosary in a Year, and more</small></span><span class="arrow">↗</span></a>
+  <a class="resource" href="https://www.ewtn.com/radio/podcasts" target="_blank" rel="noopener"><span><b>EWTN Podcasts</b><small>Programs and Catholic conversations</small></span><span class="arrow">↗</span></a>
+  <a class="resource" href="https://www.catholic.com/audio" target="_blank" rel="noopener"><span><b>Catholic Answers Audio</b><small>Apologetics and questions about the faith</small></span><span class="arrow">↗</span></a>
+ </div>
+</section>
+<section class="page" id="prayer">
+ <div class="pageintro"><h1>Prayer & Devotion</h1><p>A starting point for traditional Catholic prayers, the Rosary, novenas, and devotional learning.</p></div>
+ <div class="panel"><h3>Find a prayer or devotion</h3><div class="field"><input id="prayerQuery" placeholder="Rosary, Angelus, novena, Saint..."><button class="primary" onclick="searchPrayer()">Search resources ↗</button></div></div>
+ <div class="grid">
+  <a class="tile" href="https://www.usccb.org/prayers" target="_blank" rel="noopener"><div class="tileicon">🙏</div><h3>USCCB Prayers</h3><p>Prayer resources from the bishops of the United States.</p><span>OPEN PRAYERS →</span></a>
+  <a class="tile" href="https://www.vatican.va/" target="_blank" rel="noopener"><div class="tileicon">⛪</div><h3>The Vatican</h3><p>Church documents, papal resources, and official news.</p><span>VISIT THE HOLY SEE →</span></a>
+ </div>
+</section>
+<section class="page" id="bible">
+ <div class="pageintro"><h1>The Bible</h1><p>Read Scripture, find the daily readings, and explore Catholic Bible study resources.</p></div>
+ <div class="panel"><h3>Search Scripture</h3><div class="field"><input id="bibleQuery" placeholder="Book, chapter, verse, or topic" aria-label="Search Bible"><button class="primary" onclick="searchBible()">Search Bible ↗</button></div></div>
+ <div class="list">
+  <a class="resource" href="https://bible.usccb.org/bible" target="_blank" rel="noopener"><span><b>USCCB Bible</b><small>Read the New American Bible, Revised Edition</small></span><span class="arrow">↗</span></a>
+  <a class="resource" href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener"><span><b>Daily Mass Readings</b><small>Readings from the United States Conference of Catholic Bishops</small></span><span class="arrow">↗</span></a>
+  <a class="resource" href="https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19651118_dei-verbum_en.html" target="_blank" rel="noopener"><span><b>Dei Verbum</b><small>Vatican II's Dogmatic Constitution on Divine Revelation</small></span><span class="arrow">↗</span></a>
+ </div>
+ <div class="notice">Bible text translations have their own copyright and permissions. This directory links to the publishers' official reading pages.</div>
+</section>
+<section class="page" id="saints">
+ <div class="pageintro"><h1>Saints & Witnesses</h1><p>Meet the saints, learn from their lives, and explore the many paths to holiness.</p></div>
+ <div class="catalog-tools"><input id="saintFilter" type="search" placeholder="Search saints, names, or patronage..." aria-label="Search saints"></div>
+ <div class="bookgrid" id="saintGrid" aria-live="polite"></div>
+ <div class="panel"><h3>Explore the wider communion of saints</h3><div class="links"><a class="pill" href="https://www.catholic.org/saints/" target="_blank" rel="noopener">Catholic Online Saints ↗</a><a class="pill" href="https://www.vatican.va/" target="_blank" rel="noopener">Vatican ↗</a><a class="pill" href="https://www.franciscanmedia.org/saint-of-the-day/" target="_blank" rel="noopener">Saint of the Day ↗</a></div></div>
+ <div class="notice">Saint biographies in this starter directory are short introductions. Use the linked sources for fuller biographies, feast-day details, and historical references.</div>
+</section>
+<section class="page" id="calendar">
+ <div class="pageintro"><h1>The Liturgical Year</h1><p>Follow the rhythm of Catholic worship through seasons, solemnities, feasts, and ordinary time.</p></div>
+ <div class="panel"><div class="tag">The Church year</div><h3>Seasons of the liturgical year</h3><p>The liturgical year remembers the mysteries of Christ and shapes the Church's prayer throughout the year.</p></div>
+ <div class="topicgrid">
+  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year/advent" target="_blank" rel="noopener"><b>Advent</b><small>Preparation and joyful expectation</small></a>
+  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year" target="_blank" rel="noopener"><b>Christmas</b><small>The Nativity and manifestation of Christ</small></a>
+  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year" target="_blank" rel="noopener"><b>Lent</b><small>Prayer, fasting, and almsgiving</small></a>
+  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year" target="_blank" rel="noopener"><b>The Sacred Paschal Triduum</b><small>The celebration of Christ's Passion, Death, and Resurrection</small></a>
+  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year" target="_blank" rel="noopener"><b>Easter</b><small>Fifty days celebrating the Resurrection</small></a>
+  <a class="topic" href="https://www.usccb.org/prayer-worship/liturgical-year/ordinary-time" target="_blank" rel="noopener"><b>Ordinary Time</b><small>Growing in discipleship throughout the year</small></a>
+ </div>
+ <div class="sectionhead"><div><h2>Find dates and readings</h2><p>Use the official calendar for the current year's dates and local observances.</p></div></div>
+ <div class="list">
+  <a class="resource" href="https://www.usccb.org/committees/divine-worship/liturgical-calendar" target="_blank" rel="noopener"><span><b>Annual U.S. Liturgical Calendar</b><small>Choose the current year and upcoming calendars from the USCCB</small></span><span class="arrow">↗</span></a>
+  <a class="resource" href="https://www.usccb.org/prayer-worship/liturgical-year" target="_blank" rel="noopener"><span><b>USCCB Liturgical Year</b><small>Seasons and liturgical guidance</small></span><span class="arrow">↗</span></a>
+  <a class="resource" href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener"><span><b>Daily Mass Readings</b><small>Readings for the day</small></span><span class="arrow">↗</span></a>
+ </div>
+ <div class="notice">Calendar dates and local celebrations can vary by country and diocese. Always consult the calendar for your region.</div>
+</section>
+<section class="page" id="search">
+ <div class="pageintro"><h1>Catholic Search</h1><p>Search this resource center first, then continue to the wider web when you need more.</p></div>
+ <div class="panel"><h3>Search all resources</h3><form class="field" id="siteSearchForm"><input id="catholicQuery" placeholder="Books, saints, Eucharist, prayer, podcasts..." aria-label="Search all Catholic resources"><button class="primary" type="submit">Search ↗</button></form><div class="links" style="margin-top:14px"><a class="pill" href="https://www.vatican.va/" target="_blank" rel="noopener">Vatican</a><a class="pill" href="https://www.usccb.org/" target="_blank" rel="noopener">USCCB</a><a class="pill" href="https://www.ewtn.com/" target="_blank" rel="noopener">EWTN</a><a class="pill" href="https://www.catholic.com/" target="_blank" rel="noopener">Catholic Answers</a></div></div>
+ <div id="siteSearchResults" aria-live="polite"></div>
+</section>
+</main></div>
+<footer>© <span id="year"></span> St. Anthony's Catholic Search · An independent Catholic resource directory.</footer>
+</div>
+<script>
+const pages=[["home","⌂","Home"],["search","⌕","Catholic Search"],["books","▤","Books"],["catechism","✝","Catechism"],["podcasts","♫","Podcasts"],["bible","▣","Bible"],["saints","✦","Saints"],["calendar","◷","Liturgical Year"],["sacraments","✧","Sacraments"],["prayer","✧","Prayer"]];
+const side=document.getElementById("sideNav"),mobile=document.getElementById("mobileNav");
+function navButton([id,icon,label]){const b=document.createElement("button");b.className="navitem";b.dataset.page=id;b.innerHTML=`<span>${icon}</span><span>${label}</span>`;b.onclick=()=>showPage(id);return b}
+pages.forEach(p=>{side.append(navButton(p));mobile.append(navButton(p))});
+function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll(".navitem").forEach(b=>b.classList.toggle("active",b.dataset.page===id));history.replaceState(null,"","#"+id);window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",e=>{if(el.tagName==="A"){e.preventDefault();showPage(el.dataset.page)}}));
+function val(id){const el=document.getElementById(id);return el?el.value.trim():""}
+function ddg(q){if(!q.trim())return;window.open("https://duckduckgo.com/?q="+encodeURIComponent(q),"_blank","noopener")}
+function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+const books=[
+ {title:"An Introduction to the Devout Life",author:"St. Francis de Sales",category:"Spiritual classics",about:"A classic guide to growing in holiness while living an ordinary life.",terms:"catholic book books spirituality holiness devotion",offers:[["The Catholic Company","https://www.catholiccompany.com/products/an-introduction-to-the-devout-life"],["EWTN Religious Catalogue","https://www.ewtnreligiouscatalogue.com/products/an-introduction-to-the-devout-life"],["Catholic Answers Shop","https://shop.catholic.com/introduction-to-the-devout-life/"]]},
+ {title:"The Imitation of Christ",author:"Thomas à Kempis",category:"Spiritual classics",about:"A classic work of Christian spiritual reflection and discipleship.",terms:"catholic book books spirituality classic",offers:[["The Catholic Company","https://www.catholiccompany.com/products/imitation-of-christ"],["Catholic Answers Shop","https://shop.catholic.com/the-imitation-of-christ/"]]},
+ {title:"The Confessions of St. Augustine",author:"St. Augustine",category:"Spiritual classics",about:"An influential spiritual autobiography reflecting on conversion, grace, and the search for God.",terms:"catholic book books saint augustine conversion",offers:[["The Catholic Company","https://www.catholiccompany.com/products/confessions-of-st-augustine"],["Ascension Press","https://ascensionpress.com/products/the-confessions-of-st-augustine-catholic-classics"]]},
+ {title:"Ignatius Catholic Study Bible: The Book of Psalms",author:"Scott Hahn and Curtis Mitch",category:"Scripture",about:"A study resource for reading and understanding the Psalms.",terms:"catholic bible scripture study book psalms",offers:[["Catholic Answers Shop","https://shop.catholic.com/ignatius-catholic-study-bible-the-book-of-psalms/"],["The Catholic Company","https://www.catholiccompany.com/products/the-book-of-psalms-ignatius-catholic-study-bible"]]}
+];
+const podcasts=[
+ {title:"The Bible in a Year",host:"Fr. Mike Schmitz",topic:"Scripture · Daily listening",about:"A guided journey through the Bible with readings, reflection, and prayer.",url:"https://ascensionpress.com/pages/media-season/the-bible-in-a-year",terms:"catholic podcast podcasts bible scripture"},
+ {title:"The Catechism in a Year",host:"Fr. Mike Schmitz",topic:"Catechism · Church teaching",about:"A guided journey through the Catechism with explanation and reflection.",url:"https://ascensionpress.com/pages/media-season/the-catechism-in-a-year",terms:"catholic podcast podcasts catechism church teaching"},
+ {title:"The Rosary in a Year",host:"Fr. Mark-Mary Ames",topic:"Prayer · Marian devotion",about:"A guided way to learn and pray the Rosary.",url:"https://app.ascensionpress.com/podcasts",terms:"catholic podcast rosary prayer"},
+ {title:"Ask Father Josh",host:"Fr. Josh Johnson",topic:"Questions · Catholic life",about:"Conversations addressing questions about faith and daily life.",url:"https://app.ascensionpress.com/podcasts",terms:"catholic podcast questions faith"},
+ {title:"All Things Catholic",host:"Dr. Edward Sri",topic:"Formation · Catholic living",about:"Conversations on Catholic faith, culture, and spiritual growth.",url:"https://app.ascensionpress.com/podcasts",terms:"catholic podcast formation culture"},
+ {title:"Catholic Answers Audio",host:"Catholic Answers",topic:"Apologetics · Questions",about:"Audio discussions about Catholic teaching and common questions.",url:"https://www.catholic.com/audio",terms:"catholic podcast apologetics questions"}
+];
+const saints=[
+ {name:"St. Anthony of Padua",dates:"1195–1231 · Feast: June 13",about:"Franciscan friar and preacher remembered for his love of Scripture and care for the poor.",terms:"patron lost things poor franciscan preacher"},
+ {name:"St. Francis of Assisi",dates:"c. 1181–1226 · Feast: October 4",about:"Founder of the Franciscan movement, known for poverty, peace, and care for creation.",terms:"franciscan poverty peace animals creation"},
+ {name:"St. Thérèse of Lisieux",dates:"1873–1897 · Feast: October 1",about:"Carmelite nun whose Little Way teaches confidence in God through ordinary acts of love.",terms:"little way carmelite doctor of church"},
+ {name:"St. Augustine of Hippo",dates:"354–430 · Feast: August 28",about:"Bishop and Doctor of the Church whose writings shaped Christian theology and spirituality.",terms:"bishop doctor church confessions theology"},
+ {name:"St. Thomas Aquinas",dates:"1225–1274 · Feast: January 28",about:"Dominican priest and Doctor of the Church known for profound work in theology and philosophy.",terms:"dominic scholastic theology philosophy doctor"},
+ {name:"St. Teresa of Ávila",dates:"1515–1582 · Feast: October 15",about:"Carmelite reformer and Doctor of the Church, celebrated for her writings on prayer.",terms:"carmelite prayer interior castle doctor"},
+ {name:"St. Joseph",dates:"Solemnity: March 19",about:"The husband of Mary and foster father of Jesus, honored for faithful and humble service.",terms:"mary jesus family workers fathers"},
+ {name:"St. Monica",dates:"c. 332–387 · Feast: August 27",about:"Remembered for perseverance in prayer and her role in the life of St. Augustine.",terms:"prayer mother augustine"}
+];
+const catechismTopics=[
+ {title:"Our desire for God",paragraphs:"CCC 27–30",terms:"god desire faith seeking catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_one/section_one/chapter_one.html"},
+ {title:"God's revelation",paragraphs:"CCC 50–73",terms:"revelation scripture tradition god catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_one/section_one.html"},
+ {title:"The Eucharist",paragraphs:"CCC 1322–1419",terms:"eucharist mass communion sacrament catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_two/section_two.html"},
+ {title:"Reconciliation",paragraphs:"CCC 1422–1498",terms:"confession reconciliation forgiveness sin catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_two/section_two/chapter_two.html"},
+ {title:"Christian prayer",paragraphs:"CCC 2558 onward",terms:"prayer rosary our father contemplation catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_four.html"},
+ {title:"The virtues",paragraphs:"CCC 1803–1845",terms:"virtue virtues faith hope charity catholic catechism",url:"https://www.vatican.va/content/catechism/en/part_three/section_one/chapter_one.html"}
+];
+
+const sacraments=[
+ {name:"Baptism",group:"initiation",paragraphs:"CCC 1213–1284",about:"Baptism is the basis of the whole Christian life, the gateway to life in the Spirit, and the door to the other sacraments.",terms:"sacrament sacraments water rebirth original sin initiation infant adult"},
+ {name:"Confirmation",group:"initiation",paragraphs:"CCC 1285–1321",about:"Confirmation strengthens baptismal grace and seals the baptized with the gift of the Holy Spirit.",terms:"sacrament sacraments holy spirit gifts seal chrism anointing"},
+ {name:"The Eucharist",group:"initiation",paragraphs:"CCC 1322–1419",about:"The Eucharist is the source and summit of the Christian life, in which the Church celebrates Christ's Paschal Mystery.",terms:"sacrament sacraments mass communion real presence body blood transubstantiation"},
+ {name:"Penance & Reconciliation",group:"healing",paragraphs:"CCC 1422–1498",about:"Through confession and absolution, the faithful receive God's forgiveness for sins committed after Baptism and are reconciled with the Church.",terms:"sacrament sacraments confession forgiveness absolution contrition sin"},
+ {name:"Anointing of the Sick",group:"healing",paragraphs:"CCC 1499–1532",about:"This sacrament offers strength, peace, and courage to those seriously ill or weakened by old age.",terms:"sacrament sacraments illness sick healing oil priest"},
+ {name:"Holy Orders",group:"service",paragraphs:"CCC 1536–1600",about:"Through Holy Orders, men are ordained as bishops, priests, or deacons for service to the Church.",terms:"sacrament sacraments bishop priest deacon ordination ministry"},
+ {name:"Matrimony",group:"service",paragraphs:"CCC 1601–1666",about:"The marriage covenant is ordered toward the good of the spouses and the generation and education of children.",terms:"sacrament sacraments marriage husband wife covenant family"}
+];
+
+
+function renderBooks(){
+ const q=val("bookFilter").toLowerCase(),cat=val("bookCategory");
+ const rows=books.filter(b=>(!cat||b.category===cat)&&[b.title,b.author,b.category,b.about,b.terms].join(" ").toLowerCase().includes(q));
+ document.getElementById("bookGrid").innerHTML=rows.length?rows.map(b=>`<article class="bookcard"><div class="bookcover">${escapeHTML(b.title)}</div><div class="tag">${escapeHTML(b.category)}</div><h3>${escapeHTML(b.title)}</h3><div class="bookmeta">${escapeHTML(b.author)}</div><p>${escapeHTML(b.about)}</p><div class="offerlinks">${b.offers.map(o=>`<a href="${o[1]}" target="_blank" rel="noopener">${escapeHTML(o[0])} ↗</a>`).join("")}</div></article>`).join(""):'<div class="empty">No books match that search. Try another title, author, or topic.</div>';
+}
+function renderPodcasts(){
+ const q=val("podFilter").toLowerCase();
+ const rows=podcasts.filter(p=>[p.title,p.host,p.topic,p.about,p.terms].join(" ").toLowerCase().includes(q));
+ document.getElementById("podGrid").innerHTML=rows.length?rows.map(p=>`<article class="podcard"><div class="tileicon">♫</div><div class="tag">${escapeHTML(p.topic)}</div><h3>${escapeHTML(p.title)}</h3><div class="bookmeta">${escapeHTML(p.host)}</div><p>${escapeHTML(p.about)}</p><div class="offerlinks"><a href="${p.url}" target="_blank" rel="noopener">Listen / show page ↗</a></div></article>`).join(""):'<div class="empty">No podcasts match that search. Try a host, show, or topic.</div>';
+}
+function renderSaints(){
+ const q=val("saintFilter").toLowerCase();
+ const rows=saints.filter(x=>[x.name,x.dates,x.about,x.terms].join(" ").toLowerCase().includes(q));
+ document.getElementById("saintGrid").innerHTML=rows.length?rows.map(x=>`<article class="bookcard"><div class="bookcover">✦<br>${escapeHTML(x.name)}</div><div class="tag">Saints & witnesses</div><h3>${escapeHTML(x.name)}</h3><div class="bookmeta">${escapeHTML(x.dates)}</div><p>${escapeHTML(x.about)}</p><div class="offerlinks"><a href="https://www.google.com/search?q=${encodeURIComponent('site:catholic.org/saints '+x.name)}" target="_blank" rel="noopener">Read biography ↗</a></div></article>`).join(""):'<div class="empty">No saints match that search. Try another name or topic.</div>';
+}
+function renderSacraments(){
+ const groups=[["initiation","initiationGrid"],["healing","healingGrid"],["service","serviceGrid"]];
+ groups.forEach(([group,id])=>{
+  const rows=sacraments.filter(s=>s.group===group);
+  document.getElementById(id).innerHTML=rows.map(s=>`<article class="bookcard"><div class="bookcover">✧<br>${escapeHTML(s.name)}</div><div class="tag">${group==="initiation"?"Christian initiation":group==="healing"?"Healing":"Service of communion"}</div><h3>${escapeHTML(s.name)}</h3><div class="bookmeta">${escapeHTML(s.paragraphs)}</div><p>${escapeHTML(s.about)}</p><div class="offerlinks"><a href="https://www.google.com/search?q=${encodeURIComponent("site:vatican.va/content/catechism/en "+s.paragraphs+" "+s.name)}" target="_blank" rel="noopener">Read Catechism paragraphs ↗</a></div></article>`).join("");
+ });
+}
+function siteSearch(raw){
+ const q=String(raw||"").trim();if(!q)return;
+ document.getElementById("catholicQuery").value=q;
+ document.getElementById("globalQuery").value=q;
+ showPage("search");
+ const terms=q.toLowerCase().split(/\s+/).filter(Boolean);
+ const score=item=>terms.reduce((n,t)=>n+([item.title,item.author||"",item.category||"",item.about||"",item.host||"",item.topic||"",item.terms||"",item.paragraphs||"",item.group||""].join(" ").toLowerCase().includes(t)?1:0),0);
+ const bookHits=books.map(x=>({x,n:score(x)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,5);
+ const podHits=podcasts.map(x=>({x,n:score(x)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,5);
+ const cccHits=catechismTopics.map(x=>({x,n:score(x)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,5);
+ const saintHits=saints.map(x=>({x,n:score({title:x.name,about:x.about,terms:x.terms})})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,5);
+ const sacramentHits=sacraments.map(x=>({x,n:score({title:x.name,about:x.about,terms:x.terms,paragraphs:x.paragraphs})})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,7);
+ const block=(label,items,render)=>items.length?`<div class="sectionhead"><div><h2>${label}</h2></div></div><div class="list">${items.map(render).join("")}</div>`:"";
+ let output=block("Books",bookHits,({x})=>`<a class="resource" href="#books" onclick="showPage('books')"><span><b>${escapeHTML(x.title)}</b><small>${escapeHTML(x.author)} · ${escapeHTML(x.category)}</small></span><span class="arrow">View →</span></a>`);
+ output+=block("Catechism",cccHits,({x})=>`<a class="resource" href="${x.url}" target="_blank" rel="noopener"><span><b>${escapeHTML(x.title)}</b><small>${escapeHTML(x.paragraphs)} · Official Vatican text</small></span><span class="arrow">↗</span></a>`);
+ output+=block("Podcasts",podHits,({x})=>`<a class="resource" href="${x.url}" target="_blank" rel="noopener"><span><b>${escapeHTML(x.title)}</b><small>${escapeHTML(x.host)} · ${escapeHTML(x.topic)}</small></span><span class="arrow">↗</span></a>`);
+ output+=block("Saints",saintHits,({x})=>`<a class="resource" href="#saints" onclick="showPage('saints')"><span><b>${escapeHTML(x.name)}</b><small>${escapeHTML(x.dates)}</small></span><span class="arrow">View →</span></a>`);
+ output+=block("Sacraments",sacramentHits,({x})=>`<a class="resource" href="https://www.google.com/search?q=${encodeURIComponent("site:vatican.va/content/catechism/en "+x.paragraphs+" "+x.name)}" target="_blank" rel="noopener"><span><b>${escapeHTML(x.name)}</b><small>${escapeHTML(x.paragraphs)} · Catechism of the Catholic Church</small></span><span class="arrow">↗</span></a>`);
+ const bibleTerms=["bible","scripture","gospel","psalm","genesis","exodus","reading","readings","verse","chapter","new testament","old testament"];
+ if(terms.some(t=>bibleTerms.includes(t))){output+=`<div class="sectionhead"><div><h2>Bible resources</h2></div></div><div class="list"><a class="resource" href="https://bible.usccb.org/bible" target="_blank" rel="noopener"><span><b>USCCB Bible</b><small>Official Scripture reading resource</small></span><span class="arrow">↗</span></a><a class="resource" href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener"><span><b>Daily Mass Readings</b><small>Read the daily liturgical readings</small></span><span class="arrow">↗</span></a></div>`}
+ if(!output)output='<div class="panel"><p>No exact match in the starter catalogue yet. Try a broader term or search the wider web.</p></div>';
+ output+=`<div class="panel"><h3>Search the wider web</h3><p>Continue searching for “${escapeHTML(q)}” with DuckDuckGo.</p><div class="links"><a class="pill" href="https://duckduckgo.com/?q=${encodeURIComponent(q+" Catholic")}" target="_blank" rel="noopener">DuckDuckGo ↗</a><a class="pill" href="https://www.google.com/search?q=${encodeURIComponent("site:vatican.va/content/catechism/en "+q)}" target="_blank" rel="noopener">Search Vatican Catechism ↗</a></div></div>`;
+ document.getElementById("siteSearchResults").innerHTML=output;
+}
+
+function searchCCC(){const q=val("cccQuery");if(q)window.open("https://www.google.com/search?q="+encodeURIComponent("site:vatican.va/content/catechism/en "+q),"_blank","noopener")}
+function searchBookstores(){const q=val("bookStoreQuery");if(q)ddg("Catholic book "+q+" (site:ignatius.com OR site:catholiccompany.com OR site:ewtnreligiouscatalogue.com OR site:shop.catholic.com)")}
+function searchPodcastWeb(){const q=val("podWebQuery");if(q)ddg("Catholic podcast "+q)}
+function searchPrayer(){const q=val("prayerQuery");if(q)ddg("Catholic prayer "+q)}
+function searchBible(){const q=val("bibleQuery");if(q)window.open("https://www.google.com/search?q="+encodeURIComponent("site:bible.usccb.org/bible "+q),"_blank","noopener")}
+
+document.getElementById("webSearch").addEventListener("submit",e=>{e.preventDefault();siteSearch(val("globalQuery"))});
+document.querySelectorAll(".quick button").forEach(b=>b.onclick=()=>{document.getElementById("globalQuery").value=b.dataset.query;siteSearch(b.dataset.query)});
+document.getElementById("siteSearchForm").addEventListener("submit",e=>{e.preventDefault();siteSearch(val("catholicQuery"))});
+document.getElementById("bookFilter").addEventListener("input",renderBooks);
+document.getElementById("bookCategory").addEventListener("change",renderBooks);
+document.getElementById("podFilter").addEventListener("input",renderPodcasts);
+document.getElementById("saintFilter").addEventListener("input",renderSaints);
+document.getElementById("themeBtn").onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==="dark"?"light":"dark";localStorage.setItem("anthony-theme",d.dataset.theme)};
+document.documentElement.dataset.theme=localStorage.getItem("anthony-theme")||"light";
+document.getElementById("year").textContent=new Date().getFullYear();
+renderBooks();renderPodcasts();renderSaints();renderSacraments();
+const initial=location.hash.slice(1);if(pages.some(p=>p[0]===initial))showPage(initial);else showPage("home");
+if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>
