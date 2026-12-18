@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183b36">
+<title>St. Anthony's Catholic Search</title>
+<meta name="description" content="A Catholic start page: search the web or this site — Bible, catechisms, prayers, saints, daily readings, calendar, articles and shops.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Anthony's">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<!--SPRITE-->
+<header class="top"><div class="shell">
+  <button class="brand" id="brand" aria-label="Home"><img src="icon-192.png" alt="" width="38" height="38"><span>St. Anthony’s<small>Catholic Search</small></span></button>
+  <span class="sp"></span>
+  <button class="pill" id="formBtn" aria-pressed="false"></button>
+  <button class="pill" id="litBtn" aria-label="Liturgical color of today"></button>
+  <button class="pill" id="themeBtn" aria-label="Toggle dark mode"><svg class="i"><use href="#i-night"/></svg></button>
+</div></header>
+<div class="shell layout">
+  <nav id="side" aria-label="Sections"></nav>
+  <main>
+    <section class="page" id="p-home"></section><section class="page" id="p-calendar"></section><section class="page" id="p-readings"></section>
+    <section class="page" id="p-prayers"></section><section class="page" id="p-bible"></section><section class="page" id="p-catechism"></section>
+    <section class="page" id="p-saints"></section><section class="page" id="p-shopping"></section><section class="page" id="p-articles"></section>
+    <section class="page" id="p-mine"></section><section class="page" id="p-hub"></section><section class="page" id="p-settings"></section>
+    <footer class="foot">St. Anthony’s Catholic Search · Ad majorem Dei gloriam. Third-party text is shown for reading with a link to the original. Icons: GNOME Adwaita (CC-BY-SA 3.0).</footer>
+  </main>
+</div>
+<script>
+/*JS*/
+boot();
+</script>
+</body>
+</html>

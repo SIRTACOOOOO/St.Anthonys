@@ -1,0 +1,146 @@
+/* ===================== core: helpers, settings, network, router ===================== */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const ic = (n, c) => '<svg class="i ' + (c || "") + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+const store = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
+const load = (k) => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const jparse = (s, d) => { try{ const v = JSON.parse(s); return v == null ? d : v; }catch(e){ return d; } };
+const S = Object.assign({ engine:"google", custom:"", proxy:true, theme:"auto", seasonal:true, defForm:"of", show:"both" }, jparse(load("sa_settings"), {}));
+const saveS = () => store("sa_settings", JSON.stringify(S));
+let MUTED = new Set(jparse(load("sa_muted"), []));
+const saveMuted = () => store("sa_muted", JSON.stringify([...MUTED]));
+const hostOf = (u) => { try{ return new URL(u).hostname.replace(/^www\./, ""); }catch(e){ return ""; } };
+const isMuted = (u) => MUTED.has(hostOf(u));
+const pad = (n) => String(n).padStart(2, "0");
+const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
+function toast(t){ const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2600); }
+function cleanText(html){ return (new DOMParser().parseFromString(String(html || ""), "text/html").body.textContent || "").replace(/\s+/g, " ").trim(); }
+
+/* ---- liturgical form (new / traditional) ---- */
+let curForm = load("sa_form") || S.defForm;
+function form(){ return S.show === "ef" ? "ef" : S.show === "of" ? "of" : (curForm === "ef" ? "ef" : "of"); }
+function setForm(f){ curForm = f; store("sa_form", f); applyLit(); renderChrome(); route(true); }
+const formName = (f) => f === "ef" ? "Traditional (1962)" : "Ordinary Form";
+const todayUTC = () => { const n = new Date(); return Liturgy.U(n.getFullYear(), n.getMonth() + 1, n.getDate()); };
+const dayInfo = (d, f) => Liturgy.compute(d, f || form());
+const dotc = (c) => '<span class="dot c-' + c + '" title="' + c + '"></span>';
+
+/* ---- theme ---- */
+function applyLit(){
+  const h = document.documentElement;
+  const dark = S.theme === "dark" || (S.theme === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  h.dataset.theme = dark ? "dark" : "light";
+  if(S.seasonal){ h.dataset.lit = dayInfo(todayUTC()).color; } else delete h.dataset.lit;
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = getComputedStyle(h).getPropertyValue("--brand").trim() || "#183b36";
+}
+
+/* ---- network ---- */
+const PROXIES = [
+  (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+  (u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u),
+  (u) => "https://corsproxy.io/?url=" + encodeURIComponent(u)
+];
+async function tfetch(url, ms){
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000);
+  try{ const r = await fetch(url, { signal: ctl.signal }); if(!r.ok) throw new Error("HTTP " + r.status); return await r.text(); }
+  finally{ clearTimeout(t); }
+}
+async function getText(url, opt){
+  opt = opt || {};
+  try{ return await tfetch(url, opt.ms); }
+  catch(e){
+    if(opt.direct || !S.proxy) throw e;
+    for(const p of PROXIES){ try{ const t = await tfetch(p(url), opt.ms || 15000); if(t && t.length > 20) return t; }catch(_){} }
+    throw e;
+  }
+}
+const getJSON = async (u, o) => JSON.parse(await getText(u, o));
+const cache = new Map();
+function memo(key, fn){ if(!cache.has(key)) cache.set(key, fn().catch((e) => { cache.delete(key); throw e; })); return cache.get(key); }
+const snap = (name) => memo("snap" + name, () => getJSON("data/" + name + ".json", { direct:true, ms:6000 })).catch(() => null);
+
+/* ---- sanitizer for reader views (third-party text is shown only in the visitor's browser) ---- */
+const OKTAG = new Set("P A STRONG B EM I U UL OL LI BLOCKQUOTE H1 H2 H3 H4 IMG FIGURE FIGCAPTION BR SUP SUB TABLE THEAD TBODY TR TD TH HR PRE CODE SPAN DIV".split(" "));
+function clean(html, base){
+  const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+  doc.querySelectorAll("script,style,iframe,object,embed,form,nav,header,footer,aside,noscript,svg,button,select,input,textarea,link,meta,[class*=share],[class*=social],[class*=related],[class*=comment],[id*=comment],[class*=newsletter],[class*=advert],[id*=advert],[class*=sidebar]").forEach((e) => e.remove());
+  const abs = (u) => { try{ return new URL(u, base || location.href).href; }catch(e){ return ""; } };
+  const walk = (n) => {
+    let out = "";
+    n.childNodes.forEach((c) => {
+      if(c.nodeType === 3){ out += esc(c.nodeValue); return; }
+      if(c.nodeType !== 1) return;
+      let t = c.tagName; const inner = walk(c);
+      if(!OKTAG.has(t)) { out += inner; return; }
+      if(t === "SPAN" || t === "DIV") { out += (t === "DIV" && inner.trim() ? "<p>" + inner + "</p>" : inner); return; }
+      if(t === "H1") t = "H2"; else if(t === "H2") t = "H3";
+      const tag = t.toLowerCase();
+      if(tag === "br" || tag === "hr") { out += "<" + tag + ">"; return; }
+      if(tag === "img"){ const s = abs(c.getAttribute("src") || c.getAttribute("data-src") || ""); if(/^https:/.test(s)) out += '<img src="' + esc(s) + '" alt="' + esc(c.getAttribute("alt") || "") + '" loading="lazy" referrerpolicy="no-referrer">'; return; }
+      if(tag === "a"){ const h = abs(c.getAttribute("href") || ""); if(/^(https?:|mailto:)/.test(h)) out += '<a href="' + esc(h) + '" target="_blank" rel="noopener noreferrer">' + inner + "</a>"; else out += inner; return; }
+      if(!inner.trim() && tag !== "td") return;
+      out += "<" + tag + ">" + inner + "</" + tag + ">";
+    });
+    return out;
+  };
+  return walk(doc.body);
+}
+function mainOf(html, sel){
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  for(const s of sel || []){ const e = doc.querySelector(s); if(e && e.textContent.trim().length > 200) return e.innerHTML; }
+  // heuristic: the element with the most paragraph text
+  let best = null, bl = 0;
+  doc.querySelectorAll("article,main,div,section,td").forEach((e) => { const l = [...e.children].filter((x) => x.tagName === "P").reduce((a, p) => a + p.textContent.length, 0); if(l > bl){ bl = l; best = e; } });
+  return best ? best.innerHTML : (doc.body ? doc.body.innerHTML : "");
+}
+
+/* ---- search engines ---- */
+const ENGINES = {
+  google:{ name:"Google", url:"https://www.google.com/search?q=%s" }, ddg:{ name:"DuckDuckGo", url:"https://duckduckgo.com/?q=%s" },
+  bing:{ name:"Bing", url:"https://www.bing.com/search?q=%s" }, brave:{ name:"Brave Search", url:"https://search.brave.com/search?q=%s" },
+  startpage:{ name:"Startpage", url:"https://www.startpage.com/do/search?q=%s" }, ecosia:{ name:"Ecosia", url:"https://www.ecosia.org/search?q=%s" },
+  yahoo:{ name:"Yahoo", url:"https://search.yahoo.com/search?p=%s" }, custom:{ name:"Custom", url:"" }
+};
+function engine(){ const e = ENGINES[S.engine] || ENGINES.google; if(S.engine === "custom"){ let n = "Custom"; try{ n = new URL(S.custom.replace("%s", "x")).hostname.replace(/^www\./, ""); }catch(_){} return { name:n, url:S.custom || ENGINES.google.url }; } return e; }
+const searchUrl = (q) => engine().url.replace("%s", encodeURIComponent(q));
+const webSearch = (q) => window.open(searchUrl(q), "_blank", "noopener");
+const siteSearchWeb = (domain, q) => webSearch("site:" + domain + " " + q);
+
+/* ---- share ---- */
+async function share(title, text, hash){
+  const url = location.origin + location.pathname + (hash ? "#" + hash : "");
+  try{ if(navigator.share){ await navigator.share({ title, text, url }); return; } }catch(e){ if(e && e.name === "AbortError") return; }
+  try{ await navigator.clipboard.writeText(text + "\n" + url); toast("Copied to clipboard"); }catch(e){ prompt("Copy this:", text + "\n" + url); }
+}
+
+/* ---- router ---- */
+const PAGES = [
+  ["home","Home","home",""],["calendar","Calendar","calendar","Today"],["readings","Daily Readings","book","Today"],["prayers","Prayers","heart","Pray & Read"],["bible","Bible","book","Pray & Read"],
+  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],
+  ["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
+];
+const inits = {};
+function buildNav(){
+  const n = $("side"); let g = null, h = "";
+  PAGES.forEach((p) => { if(p[3] !== g){ g = p[3]; if(g) h += '<div class="grp">' + g + "</div>"; } h += '<button data-p="' + p[0] + '">' + ic(p[2]) + "<span>" + p[1] + "</span></button>"; });
+  n.innerHTML = h; n.querySelectorAll("button").forEach((b) => b.onclick = () => go(b.dataset.p));
+}
+function go(id, arg){ location.hash = arg ? id + ":" + arg : id; }
+function route(force){
+  const raw = decodeURIComponent((location.hash || "#home").slice(1)); const i = raw.indexOf(":");
+  const id = i > 0 ? raw.slice(0, i) : raw, arg = i > 0 ? raw.slice(i + 1) : "";
+  let page = id; if(id === "ccc") page = "catechism"; else if(id === "saint") page = "saints"; else if(id === "prayer") page = "prayers";
+  if(!PAGES.some((p) => p[0] === page)) page = "home";
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("on", p.id === "p-" + page));
+  document.querySelectorAll("#side button").forEach((b) => { if(b.dataset.p === page) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  if(inits[page]) inits[page](force, id, arg);
+  if(!force) window.scrollTo(0, 0);
+}
+function renderChrome(){
+  const f = form(), both = S.show === "both";
+  $("formBtn").hidden = !both; $("formBtn").innerHTML = ic("church") + "<span>" + (f === "ef" ? "Traditional" : "New") + "</span>";
+  $("formBtn").setAttribute("aria-pressed", f === "ef" ? "true" : "false");
+  $("formBtn").title = "Switching between the Ordinary Form (new) and the Traditional 1962 calendar and readings";
+  const t = dayInfo(todayUTC());
+  $("litBtn").innerHTML = dotc(t.color) + "<span>" + cap(t.color) + "</span>"; $("litBtn").title = t.name;
+}

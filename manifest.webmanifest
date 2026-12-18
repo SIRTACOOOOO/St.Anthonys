@@ -1,18 +1,24 @@
 {
   "name": "St. Anthony's Catholic Search",
   "short_name": "St. Anthony's",
-  "description": "A Catholic resource center for books, the Catechism, podcasts, prayer, and discovery.",
+  "description": "A Catholic start page: search the web or this site — Bible, catechisms, prayers, saints, readings, calendar, articles and shops.",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#f5f3ed",
   "theme_color": "#183b36",
+  "categories": ["lifestyle", "education", "books"],
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Today's calendar", "url": "./#calendar" },
+    { "name": "Daily readings", "url": "./#readings" },
+    { "name": "Prayers", "url": "./#prayers" }
   ]
 }

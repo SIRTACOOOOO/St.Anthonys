@@ -1,0 +1,177 @@
+/* ===================== Home, Calendar, Readings ===================== */
+const dayOfYear = (d) => Math.floor((d - Liturgy.U(d.getUTCFullYear(), 1, 1)) / 864e5);
+const quoteOfDay = (d) => QUOTES[(dayOfYear(d) + d.getUTCFullYear() * 7) % QUOTES.length];
+const longDate = (d) => Liturgy.DOWN[d.getUTCDay()] + ", " + Liturgy.MON[d.getUTCMonth()] + " " + d.getUTCDate() + ", " + d.getUTCFullYear();
+
+/* the "saint of the day": first saint-type entry for that date in the chosen form */
+function saintOfDay(d, f){
+  const r = dayInfo(d, f); const md = (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+  const list = Liturgy.DATA[f].map[md] || [];
+  const saints = list.filter((e) => /^(St|Ss|Bl)\./.test(e.name) && (f === "ef" ? e.cls > 0 : true));
+  const e = saints[0] || list.filter((e) => /^(St|Ss|Bl)\./.test(e.name))[0];
+  return { r, e, name: e ? e.name : (/^(St|Ss|Bl)\./.test(r.name) ? r.name : "") };
+}
+
+/* ---------- Home ---------- */
+function formToggleChips(fn){
+  if(S.show !== "both") return "";
+  return '<div class="chips" role="group" aria-label="Form"><button class="chip" data-f="of" aria-pressed="' + (form() === "of") + '">Ordinary Form</button><button class="chip" data-f="ef" aria-pressed="' + (form() === "ef") + '">Traditional 1962</button></div>';
+}
+function bindFormChips(root){ root.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => setForm(b.dataset.f)); }
+
+async function homeInit(){
+  const root = $("p-home"); const d = todayUTC(); const f = form(); const r = dayInfo(d, f); const q = quoteOfDay(d); const sd = saintOfDay(d, f);
+  root.innerHTML =
+    '<section class="hero"><h1>St. Anthony’s Catholic Search</h1><p>Search the web, or search everything on this site — Scripture, catechisms, prayers, saints, articles and shops.</p>' +
+    '<form class="sbox" id="homeForm" role="search"><span class="badge">' + ic("search") + '<span id="engBadge">' + esc(engine().name) + '</span></span><input id="homeQ" type="search" autocomplete="off" placeholder="Search…" aria-label="Search">' +
+    '<button class="primary" type="submit" id="goWeb">' + ic("external") + '<span>Search ' + esc(engine().name) + '</span></button><button class="primary" type="button" id="goSite" style="background:var(--brand2);color:var(--onbrand)">' + ic("church") + '<span>Search this site</span></button></form>' +
+    '<div class="row" style="margin-top:10px;font-size:13px;opacity:.85">Try: <button class="ghost" data-try="John 3:16">John 3:16</button><button class="ghost" data-try="CCC 1324">CCC 1324</button><button class="ghost" data-try="Memorare">Memorare</button><button class="ghost" data-try="Aquinas">Aquinas</button></div></section>' +
+    '<div id="siteRes"></div>' +
+    '<h2>Today</h2><div class="grid g2" id="dash">' +
+      '<div class="card" id="cToday"></div><div class="card" id="cRead"></div><div class="card" id="cSaint"></div>' +
+      '<div class="card"><div class="kicker">' + ic("quote") + 'Quote of the day</div><p class="quote">“' + esc(q[0]) + '”</p><div class="meta">— ' + esc(q[1]) + ' · ' + esc(q[2]) + '</div><div class="row" style="margin-top:10px"><button class="ghost" id="shQ">' + ic("share") + ' Share</button><button class="ghost" id="nxQ">' + ic("refresh") + ' Another</button></div></div>' +
+    '</div>' +
+    '<h2 style="margin-top:26px">Latest articles</h2><div id="homeArts"><div class="empty">Loading articles…</div></div><p><button class="ghost" data-go="articles">All articles ' + ic("next") + '</button></p>' +
+    '<h2 style="margin-top:26px">Explore the library</h2><div class="grid g3">' +
+    [["book","Daily Readings","Mass readings, new and traditional","readings"],["heart","Prayers","Classic prayers, FishEaters and more","prayers"],["book","The Bible","Douay-Rheims and other translations","bible"],["docs","Catechisms","CCC, Baltimore and more","catechism"],["star","Saints","Search saints with feast days","saints"],["box","Shopping","Catholic shops in one place","shopping"],["network","Catholic Hub","Every Catholic site, searchable","hub"],["calendar","Calendar","Feasts and colors — subscribable","calendar"]]
+      .map((t) => '<button class="tile" data-go="' + t[3] + '">' + ic(t[0]) + "<b>" + t[1] + "</b><span>" + t[2] + "</span></button>").join("") + "</div>";
+  $("homeForm").onsubmit = (e) => { e.preventDefault(); const v = $("homeQ").value.trim(); if(v) webSearch(v); };
+  $("goSite").onclick = () => runSiteSearch($("homeQ").value.trim());
+  root.querySelectorAll("[data-try]").forEach((b) => b.onclick = () => { $("homeQ").value = b.dataset.try; runSiteSearch(b.dataset.try); });
+  root.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go(b.dataset.go));
+  $("shQ").onclick = () => share("Quote of the day", "“" + q[0] + "” — " + q[1] + " (" + q[2] + ")");
+  let qi = 0; $("nxQ").onclick = () => { qi++; const x = QUOTES[(dayOfYear(d) + qi * 5) % QUOTES.length]; root.querySelector(".quote").textContent = "“" + x[0] + "”"; root.querySelector(".quote + .meta").textContent = "— " + x[1] + " · " + x[2]; };
+  // Today card
+  $("cToday").innerHTML = '<div class="kicker">' + ic("calendar") + longDate(d) + '</div><h3>' + dotc(r.color) + " " + esc(r.name) + '</h3><div class="meta">' + esc(cap(r.color)) + (r.label ? " · " + esc(r.label) : "") + " · " + esc(r.season) + " · " + formName(f) + "</div>" +
+    (r.also.length ? '<p class="meta">Also: ' + esc(r.also.slice(0, 3).join("; ")) + "</p>" : "") + (r.optional.length ? '<p class="meta">Optional: ' + esc(r.optional.slice(0, 3).join("; ")) + "</p>" : "") + formToggleChips() +
+    '<button class="ghost" data-go="calendar">' + ic("calendar") + " Open calendar</button>";
+  bindFormChips($("cToday")); $("cToday").querySelector("[data-go]").onclick = () => go("calendar");
+  // Saint card
+  $("cSaint").innerHTML = '<div class="kicker">' + ic("star") + "Saint of the day</div>" + (sd.name ? "<h3>" + esc(sd.name) + '</h3><div class="row"><button class="ghost" id="rdSaint">' + ic("docs") + ' Read here</button><button class="ghost" data-go="saints">' + ic("star") + " Saints</button></div>" : '<p class="meta">No saint is assigned to today in this calendar — see the Saints page.</p><button class="ghost" data-go="saints">Browse saints</button>');
+  $("cSaint").querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go("saints"));
+  if($("rdSaint")) $("rdSaint").onclick = () => go("saint", sd.name.replace(/\s*\(.*$/, ""));
+  // Readings card
+  homeReadings(d, f, r);
+  // Articles
+  loadAllArticles().then((items) => { $("homeArts").innerHTML = items.length ? '<div class="list">' + items.slice(0, 5).map(articleRow).join("") + "</div>" : '<div class="empty">No articles could be loaded right now. Open the Articles page to retry.</div>'; bindArticleRows($("homeArts"), items.slice(0, 5)); });
+}
+async function homeReadings(d, f, r){
+  const c = $("cRead"); c.innerHTML = '<div class="kicker">' + ic("book") + "Today’s Mass readings</div>";
+  if(f === "ef"){
+    c.innerHTML += "<h3>" + esc(r.name) + '</h3><p class="meta">Traditional Latin Mass (1962) — Epistle and Gospel</p><div class="row"><button class="primary" id="rdTlm">' + ic("book") + ' Read the propers</button><a class="ghost" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + " Divinum Officium</a></div>";
+    $("rdTlm").onclick = () => go("readings");
+  } else {
+    c.innerHTML += '<div id="rdBody" class="meta">Loading…</div><div class="row" style="margin-top:10px"><button class="primary" id="rdAll">' + ic("book") + " All readings</button></div>";
+    $("rdAll").onclick = () => go("readings");
+    const res = await loadDayOF(d);
+    $("rdBody").innerHTML = res ? readingRefs(res).map((x) => '<div><b>' + esc(x[0]) + ':</b> <button class="ghost" data-ref="' + esc(x[1]) + '">' + esc(x[1]) + "</button></div>").join("") || '<span class="meta">Open “All readings” to see today’s readings.</span>' : '<span class="meta">Today’s readings could not be loaded. <a href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener">Read them on USCCB ↗</a></span>';
+    $("rdBody").querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => go("bible", b.dataset.ref));
+  }
+}
+
+/* ---------- Site search (everything on this site) ---------- */
+async function runSiteSearch(q){
+  const out = $("siteRes"); if(!q){ out.innerHTML = '<div class="empty">Type something to search this site.</div>'; return; }
+  const ql = q.toLowerCase(), res = []; const add = (kind, ic_, title, sub, fn) => res.push({ kind, ic_, title, sub, fn });
+  const ref = parseRef(q); const cc = q.match(/^(?:ccc|catechism|cat\.?)\s*#?\s*(\d{1,4})$/i) || (/^\d{1,4}$/.test(q) ? [0, q] : null);
+  if(ref && !cc) add("Scripture", "book", q, "Open in the Bible", () => go("bible", q));
+  if(cc && +cc[1] >= 1 && +cc[1] <= 2865) add("Catechism", "docs", "Catechism of the Catholic Church §" + cc[1], "Open paragraph", () => go("ccc", cc[1]));
+  add("Scripture", "book", "Search the Bible for “" + q + "”", "Douay-Rheims keyword search", () => { BIBLE_Q = q; go("bible"); });
+  add("Catechism", "docs", "Search the Baltimore Catechisms for “" + q + "”", "Question-and-answer search", () => { CAT_Q = q; go("catechism"); });
+  PRAYERS.filter((p) => (p.t + " " + p.en + " " + (p.tags || "")).toLowerCase().includes(ql)).slice(0, 5).forEach((p) => add("Prayer", "heart", p.t, p.en.slice(0, 90) + "…", () => go("prayer", p.id)));
+  const seen = new Set();
+  SAINTS.filter((s) => (s[0] + " " + s[1]).toLowerCase().includes(ql)).slice(0, 6).forEach((s) => { seen.add(s[0]); add("Saint", "star", "St. " + s[0], s[1] + feastLine(s[0]), () => go("saint", s[0])); });
+  Liturgy.feastsFor(q, 6).filter((x) => x.form === form()).forEach((x) => { if(!seen.has(x.name)) { seen.add(x.name); add("Feast", "calendar", x.name, x.date + " · " + formName(x.form), () => { calSel = Liturgy.U(todayUTC().getUTCFullYear(), x.m, x.d); go("calendar"); }); } });
+  hubItems().filter((h) => (h.n + " " + h.d + " " + h.c).toLowerCase().includes(ql)).slice(0, 6).forEach((h) => add("Site", "network", h.n, h.d, () => h.u ? window.open(h.u, "_blank", "noopener") : webSearch(h.find)));
+  QUOTES.filter((x) => (x[0] + " " + x[1]).toLowerCase().includes(ql)).slice(0, 3).forEach((x) => add("Quote", "quote", "“" + x[0].slice(0, 110) + (x[0].length > 110 ? "…" : "") + "”", x[1] + " · " + x[2], () => share("Quote", "“" + x[0] + "” — " + x[1])));
+  STORES.filter((s) => (s.name + " " + s.blurb + " " + s.cat).toLowerCase().includes(ql)).slice(0, 4).forEach((s) => add("Shop", "box", s.name, s.blurb, () => { SHOP.q = q; go("shopping"); }));
+  const arts = (ART.items || []).filter((a) => (a.title + " " + a.excerpt).toLowerCase().includes(ql)).slice(0, 5);
+  arts.forEach((a) => add("Article", "article", a.title, a.source, () => openArticle(a)));
+  out.innerHTML = '<div class="card" style="margin-bottom:22px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Results on this site for “' + esc(q) + '”</h2><button class="ghost" id="clrRes">' + ic("close") + ' Clear</button></div><div class="list" style="margin-top:12px">' +
+    res.map((x, i) => '<button class="item" data-i="' + i + '">' + ic(x.ic_) + "<span><small>" + x.kind + "</small><b>" + esc(x.title) + "</b><small>" + esc(x.sub) + '</small></span><span class="go">Open ' + ic("next") + "</span></button>").join("") + "</div>" +
+    (ART.loaded ? "" : '<p class="meta">Articles are still loading, so they may not be included yet. Search again in a moment.</p>') + "</div>";
+  out.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => res[+b.dataset.i].fn());
+  $("clrRes").onclick = () => { out.innerHTML = ""; };
+  out.scrollIntoView({ block:"nearest" });
+}
+function feastLine(name){ const f = Liturgy.feastsFor(name, 4); if(!f.length) return ""; const of = f.find((x) => x.form === "of"), ef = f.find((x) => x.form === "ef"); return " · " + (of ? "New: " + of.date : "") + (of && ef ? " · " : "") + (ef ? "TLM: " + ef.date : ""); }
+let BIBLE_Q = "", CAT_Q = "";
+
+/* ---------- Calendar ---------- */
+let calSel = null, calMon = null;
+const COLORS = ["white","red","green","violet","rose","black"];
+inits.calendar = (force) => {
+  const root = $("p-calendar"); if(!calSel) calSel = todayUTC(); if(!calMon) calMon = Liturgy.U(calSel.getUTCFullYear(), calSel.getUTCMonth() + 1, 1);
+  drawCal(root);
+};
+function drawCal(root){
+  const f = form(); const y = calMon.getUTCFullYear(), m = calMon.getUTCMonth(); const first = Liturgy.U(y, m + 1, 1); const start = Liturgy.add(first, -first.getUTCDay());
+  let cells = "";
+  for(let i = 0; i < 42; i++){ const d = Liturgy.add(start, i); const r = dayInfo(d, f); const isT = +d === +todayUTC();
+    cells += '<button data-d="' + Liturgy.ymd(d) + '" class="' + (d.getUTCMonth() !== m ? "o " : "") + (+d === +calSel ? "sel" : "") + '"' + (isT ? ' aria-current="date"' : "") + '><b>' + d.getUTCDate() + dotc(r.color) + '</b><span class="n">' + esc(r.name.replace(/^The /, "")) + "</span></button>"; }
+  const sel = dayInfo(calSel, f);
+  root.innerHTML = '<h1>Calendar</h1><p class="lead">The feast of the day and its liturgical color, for the Ordinary Form (US) and the Traditional 1962 calendar.</p>' + formToggleChips() +
+    '<div class="row" style="justify-content:space-between;margin:10px 0"><div class="row"><button class="ghost" id="cPrev" aria-label="Previous month">' + ic("prev") + '</button><h2 style="margin:0;min-width:11ch;text-align:center">' + Liturgy.MON[m] + " " + y + '</h2><button class="ghost" id="cNext" aria-label="Next month">' + ic("next") + '</button></div><button class="ghost" id="cToday">Today</button></div>' +
+    '<div class="cal">' + Liturgy.DOWN.map((x) => '<div class="h">' + x.slice(0, 3) + "</div>").join("") + cells + "</div>" +
+    '<div class="card" style="margin-top:16px"><div class="kicker">' + longDate(calSel) + " · " + formName(f) + "</div><h2>" + dotc(sel.color) + " " + esc(sel.name) + '</h2><div class="meta">' + esc(cap(sel.color)) + (sel.label ? " · " + esc(sel.label) : "") + " · " + esc(sel.season) + "</div>" +
+    (sel.also.length ? "<p>" + sel.also.map(esc).join("<br>") + "</p>" : "") + (sel.optional.length ? '<p class="meta">Optional memorials: ' + esc(sel.optional.join("; ")) + "</p>" : "") + '<div class="row"><button class="ghost" id="cRead">' + ic("book") + ' Readings for this day</button></div></div>' +
+    subscribeHTML();
+  root.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { const [yy, mm, dd] = b.dataset.d.split("-").map(Number); calSel = Liturgy.U(yy, mm, dd); if(calSel.getUTCMonth() !== calMon.getUTCMonth()) calMon = Liturgy.U(yy, mm, 1); drawCal(root); });
+  $("cPrev").onclick = () => { calMon = Liturgy.U(y, m, 1); drawCal(root); }; $("cNext").onclick = () => { calMon = Liturgy.U(y, m + 2, 1); drawCal(root); };
+  $("cToday").onclick = () => { calSel = todayUTC(); calMon = Liturgy.U(calSel.getUTCFullYear(), calSel.getUTCMonth() + 1, 1); drawCal(root); };
+  $("cRead").onclick = () => { RD_DATE = Liturgy.ymd(calSel); go("readings"); };
+  bindFormChips(root);
+}
+function calUrl(fm, col){ return new URL("calendar/" + fm + "-" + col + ".ics", location.href).href; }
+function subscribeHTML(){
+  const forms = S.show === "both" ? ["of", "ef"] : [S.show]; const local = /^(file:|http:\/\/(localhost|127\.))/.test(location.href);
+  let h = '<h2 style="margin-top:26px">' + ic("calsub") + ' Subscribe</h2><p class="lead">Add the calendar to Google Calendar, Apple Calendar or Outlook — it stays up to date by itself. Color-specific feeds only contain the days of that liturgical color.</p>' +
+    (local ? '<div class="note">These links only work once the site is on GitHub Pages (they need a public web address).</div>' : "");
+  forms.forEach((fm) => {
+    h += '<div class="card" style="margin-top:12px"><h3>' + formName(fm) + '</h3><div class="list">';
+    ["all"].concat(COLORS).forEach((c) => { const u = calUrl(fm, c), w = u.replace(/^https?:/, "webcal:"); h += '<div class="item" style="cursor:default">' + (c === "all" ? ic("calendar") : dotc(c)) + "<span><b>" + (c === "all" ? "Every day (all colors)" : cap(c) + " days only") + '</b></span><span class="go row"><a class="ghost" href="' + esc(w) + '">Subscribe</a><a class="ghost" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(w) + '">Google</a><button class="ghost" data-copy="' + esc(u) + '" aria-label="Copy link">' + ic("copy") + "</button></span></div>"; });
+    h += "</div></div>";
+  });
+  if(forms.includes("ef")) h += '<div class="card" style="margin-top:12px"><h3>Also: Joe Antognini’s Tridentine calendar</h3><p class="meta">The 1962 calendar this one is based on. The first feed is best for Google Calendar; the second for Apple/native calendars.</p><div class="row"><a class="ghost" href="webcal://joe-antognini.github.io/assets/ical/html_tridentine_calendar.ics">Subscribe (HTML links)</a><a class="ghost" href="webcal://joe-antognini.github.io/assets/ical/tridentine_calendar.ics">Subscribe (Apple/native)</a><a class="ghost" target="_blank" rel="noopener" href="https://joe-antognini.github.io/tridentine-calendar">About ' + ic("external") + "</a></div></div>";
+  setTimeout(() => document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = async () => { try{ await navigator.clipboard.writeText(b.dataset.copy); toast("Link copied"); }catch(e){ prompt("Copy this link:", b.dataset.copy); } }), 0);
+  return h;
+}
+
+/* ---------- Daily readings ---------- */
+const RAPI = "https://cpbjr.github.io/catholic-readings-api";
+let RD_DATE = null;
+const doUrl = (d) => "https://www.divinumofficium.com/cgi-bin/missa/missa.pl?date=" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + "-" + d.getUTCFullYear() + "&lang2=English&version=Rubrics%201960%20-%201960";
+function loadDayOF(d){ const y = d.getUTCFullYear(), md = pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); return memo("rd" + y + md, () => getJSON(RAPI + "/readings/" + y + "/" + md + ".json")).catch(() => null); }
+const RLAB = [["firstReading","First Reading"],["psalm","Responsorial Psalm"],["secondReading","Second Reading"],["gospelAcclamation","Gospel Acclamation"],["gospel","Gospel"]];
+function readingRefs(res){ return RLAB.map(([k, l]) => { const v = res[k] || (res.readings && res.readings[k]); if(!v) return null; const ref = typeof v === "string" ? v : (v.reference || v.citation || v.ref || ""); return ref && /\d/.test(ref) ? [l, ref] : null; }).filter(Boolean); }
+function readingBlock(label, v){
+  if(!v) return ""; const ref = typeof v === "string" ? "" : (v.reference || v.citation || v.ref || v.title || ""); const text = typeof v === "string" ? v : (v.text || v.content || v.body || "");
+  return '<div class="reader" style="margin-bottom:14px"><div class="kicker">' + label + "</div>" + (ref ? "<h3>" + esc(ref) + "</h3>" : "") + (text ? '<div class="para">' + esc(text) + "</div>" : "") + (ref && /\d/.test(ref) ? '<p><button class="ghost" data-ref="' + esc(ref) + '">' + ic("book") + " Read in the Bible</button></p>" : "") + "</div>";
+}
+inits.readings = async () => {
+  const root = $("p-readings"); const dt = RD_DATE ? RD_DATE : Liturgy.ymd(todayUTC()); RD_DATE = null; const [yy, mm, dd] = dt.split("-").map(Number); const d = Liturgy.U(yy, mm, dd); const f = form(); const r = dayInfo(d, f);
+  root.innerHTML = '<h1>Daily Readings</h1><p class="lead">The Mass of the day — in the Ordinary Form, or the Traditional Latin Mass (1962).</p>' + formToggleChips() +
+    '<div class="field"><input class="f" type="date" id="rdDate" value="' + dt + '" style="max-width:200px" aria-label="Date"><button class="ghost" id="rdToday">Today</button></div>' +
+    '<div class="card" style="margin-bottom:16px"><div class="kicker">' + longDate(d) + " · " + formName(f) + "</div><h2>" + dotc(r.color) + " " + esc(r.name) + '</h2><div class="meta">' + esc(cap(r.color)) + (r.label ? " · " + esc(r.label) : "") + "</div></div><div id=\"rdOut\"><div class=\"empty\">Loading…</div></div>";
+  bindFormChips(root);
+  $("rdDate").onchange = () => { RD_DATE = $("rdDate").value; inits.readings(); }; $("rdToday").onclick = () => { RD_DATE = Liturgy.ymd(todayUTC()); inits.readings(); };
+  const out = $("rdOut");
+  if(f === "of"){
+    const res = await loadDayOF(d);
+    if(!res){ out.innerHTML = '<div class="err">The readings feed isn’t reachable right now. <a href="https://bible.usccb.org/bible/readings/' + pad(mm) + pad(dd) + String(yy).slice(2) + '.cfm" target="_blank" rel="noopener">Read today’s readings on USCCB ↗</a></div>'; return; }
+    out.innerHTML = RLAB.map(([k, l]) => readingBlock(l, res[k] || (res.readings && res.readings[k]))).join("") || '<div class="err">No readings found for this date.</div>';
+    out.insertAdjacentHTML("beforeend", '<p class="meta">Readings feed: catholic-readings-api. Scripture text copyright belongs to its translators; tap “Read in the Bible” for public-domain translations.</p>');
+  } else {
+    out.innerHTML = '<div class="empty">Loading the Mass propers from Divinum Officium…</div>';
+    let html = null; try{ html = await memo("do" + dt, () => getText(doUrl(d), { ms:20000 })); }catch(e){}
+    const link = '<p class="row"><a class="primary" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + ' Open the full Mass on Divinum Officium</a></p>';
+    if(!html){ out.innerHTML = '<div class="err">The Traditional Mass propers couldn’t be loaded here right now.</div>' + link; return; }
+    const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("form,script,style,select,input,a[href^='#']").forEach((e) => e.remove());
+    const text = (doc.body.innerText || doc.body.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
+    const pick = (a, b) => { const i = text.indexOf(a); if(i < 0) return ""; const j = b ? text.indexOf(b, i + a.length) : -1; return text.slice(i, j > i ? j : i + 2500).trim(); };
+    const ep = pick("Lectio", "Graduale") || pick("Epistola", "Graduale"), go_ = pick("Evangelium", "Offertorium");
+    out.innerHTML = (ep || go_ ? [["Epistle", ep], ["Gospel", go_]].filter((x) => x[1]).map((x) => '<div class="reader" style="margin-bottom:14px"><div class="kicker">' + x[0] + '</div><div class="para">' + esc(x[1].slice(0, 5000)) + "</div></div>").join("") : '<div class="reader"><div class="para">' + esc(text.slice(0, 6000)) + "</div></div>") + link + '<p class="meta">Texts come from Divinum Officium (Rubrics 1960). If something looks cut off, open the full page.</p>';
+  }
+  out.querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => go("bible", b.dataset.ref));
+};
+inits.home = (force) => { if(!$("p-home").dataset.f || force || $("p-home").dataset.f !== form() + S.engine){ $("p-home").dataset.f = form() + S.engine; homeInit(); } };
