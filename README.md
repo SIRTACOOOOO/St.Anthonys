@@ -8,7 +8,7 @@
 
 Bible · Catechisms · Prayers · Saints · Daily Readings · Liturgical Calendar · Articles · Shops · Catholic Hub
 
-[Live site](https://sirtacooooo.github.io/St.Anthonys/) · [Install as an app](#install-as-an-app) · [Add an article](#add-an-article) · [Subscribe to the calendar](#the-calendar)
+[Live site](https://sirtacooooo.github.io/St.Anthonys/) · [Subscribe to the calendar](#the-calendar)
 
 </div>
 
