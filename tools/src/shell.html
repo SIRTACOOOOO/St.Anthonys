@@ -19,12 +19,14 @@
 <body>
 <!--SPRITE-->
 <header class="top"><div class="shell">
-  <button class="brand" id="brand" aria-label="Home"><img src="icon-192.png" alt="" width="38" height="38"><span>St. Anthony’s<small>Catholic Search</small></span></button>
+  <button class="brand" id="brand" aria-label="Home"><img id="brandIcon" src="icon-192.png" alt="" width="40" height="40"><span>St. Anthony’s<small>Catholic Search</small></span></button>
   <span class="sp"></span>
   <button class="pill" id="formBtn" aria-pressed="false"></button>
   <button class="pill" id="litBtn" aria-label="Liturgical color of today"></button>
   <button class="pill" id="themeBtn" aria-label="Toggle dark mode"><svg class="i"><use href="#i-night"/></svg></button>
+  <button class="pill" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="side"><svg class="i"><use href="#i-menu"/></svg></button>
 </div></header>
+<div id="navBack"></div>
 <div class="shell layout">
   <nav id="side" aria-label="Sections"></nav>
   <main>

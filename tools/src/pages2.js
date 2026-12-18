@@ -229,17 +229,18 @@ function drawSettings(){
   root.innerHTML = '<h1>Settings</h1><p class="lead">Saved only in this browser.</p><div class="card"><div class="sw"><div class="sub"><b>Search engine</b><small>Used by the Home search and every “search the web” button</small></div><select class="f" id="stEng" style="max-width:220px">' + Object.keys(ENGINES).map((k) => '<option value="' + k + '"' + (S.engine === k ? " selected" : "") + ">" + ENGINES[k].name + "</option>").join("") + "</select></div>" +
     '<div class="field" id="stCustomRow"' + (S.engine === "custom" ? "" : " hidden") + '><input class="f" id="stCustom" placeholder="https://search.example.com/?q=%s" value="' + esc(S.custom) + '"></div>' +
     '<div class="sw"><div class="sub"><b>Appearance</b><small>Light, dark or follow your device</small></div><select class="f" id="stTheme" style="max-width:220px"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></div>' +
-    sw("stSeason", "Liturgical-season theme", "The site’s colors follow the liturgical color of the day (violet in Advent and Lent, white at Christmas and Easter, and so on)", S.seasonal) + "</div>" +
+    '<div class="sw"><div class="sub"><b>App icon</b><small>Shown in the header and browser tab, always in the color of the day</small></div><select class="f" id="stIcon" style="max-width:220px"><option value="medal">Benedict medal</option><option value="anthony">St. Anthony cross</option></select></div>' + sw("stSeason", "Liturgical-season theme", "The site’s colors follow the liturgical color of the day (violet in Advent and Lent, white at Christmas and Easter, and so on)", S.seasonal) + "</div>" +
     '<h2 style="margin-top:24px">New or Traditional</h2><div class="card"><div class="sw"><div class="sub"><b>Default form</b><small>Calendar, readings and saint of the day open in this form</small></div><select class="f" id="stDef" style="max-width:220px"><option value="of">Ordinary Form (new)</option><option value="ef">Traditional (1962)</option></select></div>' +
     '<div class="sw"><div class="sub"><b>Show options for</b><small>Hide the other form’s toggles, calendar subscriptions and feast dates everywhere</small></div><select class="f" id="stShow" style="max-width:220px"><option value="both">Both forms</option><option value="ef">Traditional only</option><option value="of">New only</option></select></div></div>' +
     '<h2 style="margin-top:24px">Loading content</h2><div class="card">' + sw("stProxy", "Use helper services when a site blocks direct reading", "Lets the reader view fetch articles, prayers and saints through public CORS helpers. Turn off if you prefer direct connections only.", S.proxy) + "</div>" +
     '<h2 style="margin-top:24px">Hidden sources</h2><div class="card">' + (muted.length ? '<div class="chips">' + muted.map((h) => '<button class="chip" data-un="' + esc(h) + '">' + ic("eyeoff") + " " + esc(h) + " " + ic("close") + "</button>").join("") + '</div><p class="meta">Tap one to show it again. You can also hide sources in the Catholic Hub.</p>' : '<p class="meta">Nothing is hidden. Use the eye icon in the Catholic Hub to hide a source.</p>') + "</div>" +
     '<h2 style="margin-top:24px">About</h2><div class="card"><p class="meta">St. Anthony’s Catholic Search is a free static website. Icons: GNOME Adwaita symbolic icons (CC-BY-SA 3.0 / LGPL 3.0). Calendar data: General Roman Calendar (Ordinary Form, USA) and the 1960 General Roman Calendar (1962 Missal). Third-party articles and prayers are shown for reading with a link to the original.</p><button class="ghost" id="stReset">' + ic("refresh") + " Reset all settings</button></div>";
-  $("stTheme").value = S.theme; $("stDef").value = S.defForm; $("stShow").value = S.show;
+  $("stTheme").value = S.theme; $("stIcon").value = S.icon; $("stDef").value = S.defForm; $("stShow").value = S.show;
   const save = () => { saveS(); applyLit(); renderChrome(); homeDirty(); };
   $("stEng").onchange = () => { S.engine = $("stEng").value; $("stCustomRow").hidden = S.engine !== "custom"; save(); };
   $("stCustom").oninput = () => { S.custom = $("stCustom").value; save(); };
   $("stTheme").onchange = () => { S.theme = $("stTheme").value; save(); };
+  $("stIcon").onchange = () => { S.icon = $("stIcon").value; save(); };
   $("stSeason").onchange = () => { S.seasonal = $("stSeason").checked; save(); };
   $("stDef").onchange = () => { S.defForm = $("stDef").value; curForm = S.defForm; store("sa_form", curForm); save(); };
   $("stShow").onchange = () => { S.show = $("stShow").value; save(); };
@@ -252,7 +253,7 @@ inits.settings = () => drawSettings();
 
 /* ---------- boot ---------- */
 function boot(){
-  buildNav(); applyLit(); renderChrome();
+  buildNav(); initMenu(); applyLit(); renderChrome();
   $("formBtn").onclick = () => setForm(form() === "ef" ? "of" : "ef");
   $("litBtn").onclick = () => go("calendar"); $("brand").onclick = () => go("home");
   $("themeBtn").onclick = () => { const dark = document.documentElement.dataset.theme === "dark"; S.theme = dark ? "light" : "dark"; saveS(); applyLit(); };

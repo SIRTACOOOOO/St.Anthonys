@@ -5,7 +5,7 @@ const ic = (n, c) => '<svg class="i ' + (c || "") + '" aria-hidden="true"><use h
 const store = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 const load = (k) => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const jparse = (s, d) => { try{ const v = JSON.parse(s); return v == null ? d : v; }catch(e){ return d; } };
-const S = Object.assign({ engine:"google", custom:"", proxy:true, theme:"auto", seasonal:true, defForm:"of", show:"both" }, jparse(load("sa_settings"), {}));
+const S = Object.assign({ icon:"medal", engine:"google", custom:"", proxy:true, theme:"auto", seasonal:true, defForm:"of", show:"both" }, jparse(load("sa_settings"), {}));
 const saveS = () => store("sa_settings", JSON.stringify(S));
 let MUTED = new Set(jparse(load("sa_muted"), []));
 const saveMuted = () => store("sa_muted", JSON.stringify([...MUTED]));
@@ -32,6 +32,7 @@ function applyLit(){
   h.dataset.theme = dark ? "dark" : "light";
   if(S.seasonal){ h.dataset.lit = dayInfo(todayUTC()).color; } else delete h.dataset.lit;
   const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = getComputedStyle(h).getPropertyValue("--brand").trim() || "#183b36";
+  if(typeof applyIcon === "function") applyIcon();
 }
 
 /* ---- network ---- */
@@ -113,6 +114,50 @@ async function share(title, text, hash){
   try{ await navigator.clipboard.writeText(text + "\n" + url); toast("Copied to clipboard"); }catch(e){ prompt("Copy this:", text + "\n" + url); }
 }
 
+/* ---- app icons: Benedict medal or St. Anthony cross, in the color of the day (all inside this file) ---- */
+const ICON_COL = {
+  green:{ tile:"#183b36", ink:"#14302b", disc:"#d9b76c", ring:"#c9a45c", cross:"#f5eedf", dot:"#d6b36e" }, violet:{ tile:"#40285f", ink:"#2e1c47", disc:"#d9b76c", ring:"#c9a45c", cross:"#f5eedf", dot:"#d6b36e" },
+  rose:{ tile:"#8a3f63", ink:"#5f2644", disc:"#e2c27a", ring:"#d2ae66", cross:"#f8eee4", dot:"#e2c27a" }, red:{ tile:"#7a1f24", ink:"#52141a", disc:"#d9b76c", ring:"#c9a45c", cross:"#f5eedf", dot:"#d6b36e" },
+  white:{ tile:"#efe6cf", ink:"#5b4417", disc:"#d9b76c", ring:"#b8913f", cross:"#5b4417", dot:"#b8913f" }, black:{ tile:"#1c1c1f", ink:"#18181a", disc:"#cfae66", ring:"#b8913f", cross:"#f0e8d6", dot:"#cfae66" }
+};
+const MEDAL_MASK = "data:image/png;base64,/*MASK*/";
+let maskImg = null;
+const maskReady = new Promise((res) => { const i = new Image(); i.onload = () => { maskImg = i; res(); }; i.onerror = res; i.src = MEDAL_MASK; });
+const hx2 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+function anthonyIcon(col){ const c = ICON_COL[col] || ICON_COL.green; return "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="' + c.tile + '"/><circle cx="256" cy="256" r="184" fill="none" stroke="' + c.ring + '" stroke-width="12"/><path d="M232 112h48v112h112v48H280v128h-48V272H120v-48h112z" fill="' + c.cross + '"/><circle cx="256" cy="256" r="12" fill="' + c.dot + '"/></svg>'); }
+function medalIcon(col, size){
+  const c = ICON_COL[col] || ICON_COL.green; const S = size || 128, cv = document.createElement("canvas"); cv.width = cv.height = S; const x = cv.getContext("2d");
+  const rr = S * .22; x.fillStyle = c.tile; x.beginPath(); x.roundRect ? x.roundRect(0, 0, S, S, rr) : x.rect(0, 0, S, S); x.fill();
+  const dm = S * .8; x.strokeStyle = c.ring; x.lineWidth = Math.max(1, S * .012); x.beginPath(); x.arc(S / 2, S / 2, dm * .53, 0, 7); x.stroke();
+  if(!maskImg) return cv.toDataURL();
+  const m = document.createElement("canvas"); m.width = m.height = 176; const mx = m.getContext("2d"); mx.drawImage(maskImg, 0, 0, 176, 176);
+  const d = mx.getImageData(0, 0, 176, 176), ink = hx2(c.ink), pap = hx2(c.disc);
+  for(let i = 0; i < d.data.length; i += 4){ let a = d.data[i] / 255; a = Math.min(1, Math.max(0, (a - .12) / .76)); for(let k = 0; k < 3; k++) d.data[i + k] = ink[k] * (1 - a) + pap[k] * a; d.data[i + 3] = 255; }
+  mx.putImageData(d, 0, 0); x.save(); x.beginPath(); x.arc(S / 2, S / 2, dm * .5 * .985, 0, 7); x.clip(); x.imageSmoothingQuality = "high"; x.drawImage(m, (S - dm) / 2, (S - dm) / 2, dm, dm); x.restore();
+  return cv.toDataURL("image/png");
+}
+async function applyIcon(){
+  const col = document.documentElement.dataset.lit || "green"; await maskReady;
+  const url = S.icon === "anthony" ? anthonyIcon(col) : medalIcon(col, 128);
+  const b = $("brandIcon"); if(b) b.src = url;
+  let l = document.querySelector('link[rel="icon"]'); if(l){ l.type = S.icon === "anthony" ? "image/svg+xml" : "image/png"; l.href = S.icon === "anthony" ? url : medalIcon(col, 64); }
+  const a = document.querySelector('link[rel="apple-touch-icon"]'); if(a && S.icon !== "anthony") a.href = medalIcon(col, 180);
+}
+/* ---- menu (hamburger): drawer on phones, collapsible side bar on computers ---- */
+const isNarrow = () => window.matchMedia("(max-width: 860px)").matches;
+function setMenu(open){
+  if(isNarrow()){ document.body.classList.toggle("nav-open", open); } else { document.body.classList.toggle("nav-collapsed", !open); store("sa_nav", open ? "open" : "closed"); }
+  const b = $("menuBtn"); if(b) b.setAttribute("aria-expanded", String(open));
+}
+const menuIsOpen = () => isNarrow() ? document.body.classList.contains("nav-open") : !document.body.classList.contains("nav-collapsed");
+function initMenu(){
+  if(!isNarrow() && load("sa_nav") === "closed") document.body.classList.add("nav-collapsed");
+  $("menuBtn").setAttribute("aria-expanded", String(menuIsOpen()));
+  $("menuBtn").onclick = () => setMenu(!menuIsOpen()); $("navBack").onclick = () => setMenu(false);
+  document.addEventListener("keydown", (e) => { if(e.key === "Escape" && isNarrow()) setMenu(false); });
+  window.addEventListener("resize", () => { if(!isNarrow()) document.body.classList.remove("nav-open"); $("menuBtn").setAttribute("aria-expanded", String(menuIsOpen())); });
+}
+
 /* ---- router ---- */
 const PAGES = [
   ["home","Home","home",""],["calendar","Calendar","calendar","Today"],["readings","Daily Readings","book","Today"],["prayers","Prayers","heart","Pray & Read"],["bible","Bible","book","Pray & Read"],
@@ -123,7 +168,7 @@ const inits = {};
 function buildNav(){
   const n = $("side"); let g = null, h = "";
   PAGES.forEach((p) => { if(p[3] !== g){ g = p[3]; if(g) h += '<div class="grp">' + g + "</div>"; } h += '<button data-p="' + p[0] + '">' + ic(p[2]) + "<span>" + p[1] + "</span></button>"; });
-  n.innerHTML = h; n.querySelectorAll("button").forEach((b) => b.onclick = () => go(b.dataset.p));
+  n.innerHTML = h; n.querySelectorAll("button").forEach((b) => b.onclick = () => { go(b.dataset.p); if(isNarrow()) setMenu(false); });
 }
 function go(id, arg){ location.hash = arg ? id + ":" + arg : id; }
 function route(force){
