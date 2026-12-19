@@ -252,12 +252,51 @@ async function drawQA(id){
   redraw(); const more = $("qaMore"); if(more) more.onclick = () => { catState.qaShown += 60; drawQA(id); };
   if(hl && !catState.hlDone){ catState.hlDone = true; const f = out.querySelector(".hl"); if(f) f.scrollIntoView({ block:"center" }); }
 }
-async function cccPara(n){
-  const ck = "sa_ccc_" + n; const hit = load(ck); if(hit) return hit;
+/* CCC: primary source is the Vatican's own copy (vatican.va/archive/ENG0015). Its pages are grouped by article, so we find
+   the right page by a small search over the page list in _INDEX.HTM, then pick the paragraph out of that page. Second source: scborromeo.org. */
+const VAT = "https://www.vatican.va/archive/ENG0015/";
+const CCC_SEEDS = [[1, "__P1.HTM"], [26, "__P8.HTM"], [27, "__P9.HTM"], [50, "__PE.HTM"], [142, "__PU.HTM"], [198, "__P15.HTM"], [422, "__P1D.HTM"], [683, "__P1Y.HTM"], [1066, "__P2T.HTM"], [1076, "__P2U.HTM"], [1212, "__P3F.HTM"], [1420, "__P45.HTM"], [1533, "__P4Q.HTM"], [1691, "__P5E.HTM"], [2052, "__P78.HTM"], [2558, "__P8Z.HTM"], [2759, "__P9V.HTM"]];
+const vatPage = (h) => memo("vat" + h, () => getText(VAT + h, { ms:20000 }));
+const vatOrder = () => memo("vatidx", async () => { const t = await getText(VAT + "_INDEX.HTM", { ms:20000 }); const seen = new Set(), o = []; (t.match(/__P[0-9A-Z]+\.HTM/gi) || []).forEach((h) => { h = h.toUpperCase().replace(/^__P/, "__P"); if(!seen.has(h)){ seen.add(h); o.push(h); } }); if(o.length < 20) throw new Error("bad"); return o; });
+function vatText(html){
+  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|li|h\d)>/gi, "$&\n"), "text/html");
+  doc.querySelectorAll("script,style,sup,a[href^='#'],a[name]").forEach((e) => e.remove());
+  return (doc.body.textContent || "").replace(/\r/g, "").replace(/[ \t\u00a0]+/g, " ");
+}
+function vatParas(html){ // {number: text} with the numbers validated as a rising sequence
+  const t = vatText(html), re = /(?:^|\n)\s*(\d{1,4})\s+(?=\S)/g, hits = []; let m;
+  while((m = re.exec(t))) hits.push({ n:+m[1], at:m.index + m[0].length, from:m.index });
+  const keep = []; let last = 0; for(const h of hits){ if(h.n > last && h.n <= last + 4 + (last ? 0 : 3000) && h.n <= 2865){ keep.push(h); last = h.n; } }
+  const o = {}; keep.forEach((h, i) => { o[h.n] = t.slice(h.at, i + 1 < keep.length ? keep[i + 1].from : t.length).replace(/\n{2,}/g, "\n").replace(/\n(?=[IVX]+\.\s|[A-Z][A-Z ,'’\-]{12,}\n)[\s\S]*$/, "").trim(); });
+  return o;
+}
+async function vatFind(n){
+  const order = await vatOrder(); const idx = {}; order.forEach((h, i) => idx[h] = i);
+  const seeds = CCC_SEEDS.filter((x) => idx[x[1]] != null).map((x) => [x[0], idx[x[1]]]).sort((a, b) => a[1] - b[1]);
+  let lo = 0, hi = order.length - 1; seeds.forEach((x) => { if(x[0] <= n) lo = Math.max(lo, x[1]); }); const next = seeds.filter((x) => x[0] > n).map((x) => x[1]); if(next.length) hi = Math.min(...next) - 1; if(hi < lo) hi = lo;
+  let probe = {}; try{ probe = JSON.parse(load("sa_cccprobe") || "{}"); }catch(e){}
+  const first = async (i) => { const h = order[i]; if(probe[h] != null) return probe[h]; const p = vatParas(await vatPage(h)); const k = Object.keys(p).map(Number); probe[h] = k.length ? Math.min(...k) : 0; store("sa_cccprobe", JSON.stringify(probe)); return probe[h]; };
+  while(lo < hi){ const mid = Math.ceil((lo + hi) / 2); const f = await first(mid); if(f === 0){ hi = mid - 1; continue; } if(f <= n) lo = mid; else hi = mid - 1; }
+  return order[lo];
+}
+async function cccVatican(n){
+  const h = await vatFind(n); const p = vatParas(await vatPage(h)); if(p[n] && p[n].length > 20) return p[n];
+  const order = await vatOrder(), i = order.indexOf(h); for(const j of [i + 1, i - 1]){ if(order[j]){ const q = vatParas(await vatPage(order[j])); if(q[n] && q[n].length > 20) return q[n]; } }
+  throw new Error("not found");
+}
+async function cccScb(n){
   const html = await getText("https://www.scborromeo.org/ccc/para/" + n + ".htm");
   const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("script,style,nav,header,footer,a[href*='ccc.htm']").forEach((e) => e.remove());
   let txt = [...doc.querySelectorAll("p")].map((p) => p.textContent.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n\n");
-  if(!txt) txt = (doc.body.textContent || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if(!txt) throw new Error("empty"); store(ck, txt); return txt;
+  if(!txt) txt = (doc.body.textContent || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if(!txt) throw new Error("empty"); return txt;
+}
+async function cccPara(n){
+  const ck = "sa_ccc_" + n; const hit = load(ck); if(hit) return hit;
+  let txt = null, err = null;
+  try{ txt = await cccVatican(n); }catch(e){ err = e; }
+  if(!txt){ try{ txt = await cccScb(n); }catch(e){ err = err || e; } }
+  if(!txt) throw err || new Error("empty");
+  txt = txt.replace(/\n{3,}/g, "\n\n").trim(); store(ck, txt); return txt;
 }
 function parseCCC(v){ const m = String(v).trim().match(/^(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?$/); if(!m) return null; let a = Math.min(2865, Math.max(1, +m[1])), b = m[2] ? Math.min(2865, Math.max(1, +m[2])) : a; if(b < a) b = a; if(b - a > 11) b = a + 11; return [a, b]; }
 async function readCCC(spec){

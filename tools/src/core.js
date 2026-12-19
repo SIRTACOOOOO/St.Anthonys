@@ -5,7 +5,8 @@ const ic = (n, c) => '<svg class="i ' + (c || "") + '" aria-hidden="true"><use h
 const store = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 const load = (k) => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const jparse = (s, d) => { try{ const v = JSON.parse(s); return v == null ? d : v; }catch(e){ return d; } };
-const S = Object.assign({ icon:"medal", engine:"google", custom:"", proxy:true, theme:"auto", seasonal:true, proxyUrl:"", litColor:"today", defForm:"of", show:"both" }, jparse(load("sa_settings"), {}));
+const S = Object.assign({ icon:"anthony", engine:"google", custom:"", proxy:true, theme:"auto", seasonal:true, proxyUrl:"", litColor:"today", defForm:"of", show:"both" }, jparse(load("sa_settings"), {}));
+if(S.iconV !== 2){ S.iconV = 2; S.icon = "anthony"; try{ store("sa_settings", JSON.stringify(S)); }catch(e){} }
 const saveS = () => store("sa_settings", JSON.stringify(S));
 let MUTED = new Set(jparse(load("sa_muted"), []));
 const saveMuted = () => store("sa_muted", JSON.stringify([...MUTED]));
@@ -177,7 +178,7 @@ function medalIcon(col, size){
 async function applyIcon(){
   const col = document.documentElement.dataset.lit || "green"; await maskReady;
   const url = S.icon === "anthony" ? anthonyIcon(col) : medalIcon(col, 128);
-  const b = $("brandIcon"); if(b) b.src = url;
+  const b = $("brandIcon"); if(b) b.src = url; document.querySelectorAll(".heroIcon").forEach((h) => h.src = url);
   let l = document.querySelector('link[rel="icon"]'); if(l){ l.type = S.icon === "anthony" ? "image/svg+xml" : "image/png"; l.href = S.icon === "anthony" ? url : medalIcon(col, 64); }
   const a = document.querySelector('link[rel="apple-touch-icon"]'); if(a && S.icon !== "anthony") a.href = medalIcon(col, 180);
 }
@@ -200,7 +201,7 @@ function initMenu(){
 const PAGES = [
   ["home","Home","home",""],["calendar","Calendar","calendar","Today"],["readings","Daily Readings","book","Today"],["prayers","Prayers","heart","Pray & Read"],["bible","Bible","book","Pray & Read"],
   ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],
-  ["mass","Mass Finder","church","Discover"],["latinmass","Latin Mass Finder","star","Discover"],["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
+  ["mass","Find Mass","church","Discover"],["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
 ];
 const inits = {};
 function buildNav(){
@@ -212,7 +213,7 @@ function go(id, arg){ location.hash = arg ? id + ":" + arg : id; }
 function route(force){
   const raw = decodeURIComponent((location.hash || "#home").slice(1)); const i = raw.indexOf(":");
   const id = i > 0 ? raw.slice(0, i) : raw, arg = i > 0 ? raw.slice(i + 1) : "";
-  let page = id; if(id === "ccc") page = "catechism"; else if(id === "saint") page = "saints"; else if(id === "prayer") page = "prayers";
+  let page = id; if(id === "ccc") page = "catechism"; else if(id === "saint") page = "saints"; else if(id === "prayer") page = "prayers"; else if(id === "latinmass") page = "mass";
   if(!PAGES.some((p) => p[0] === page)) page = "home";
   document.querySelectorAll(".page").forEach((p) => p.classList.toggle("on", p.id === "p-" + page));
   document.querySelectorAll("#side button").forEach((b) => { if(b.dataset.p === page) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });

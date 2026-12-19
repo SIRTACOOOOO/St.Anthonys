@@ -6,13 +6,14 @@
 //   feeds.json        headlines, links, ~260-char excerpts from public RSS feeds (never full articles)
 //   shops.json        product title/price/image URL/link from stores' public Shopify catalogs
 //   readings.json     the public catholic-readings-api JSON for the next few weeks
+//   tlm/<date>.json  Traditional Mass propers (Missale Meum API, MIT; texts from open-source Divinum Officium)
 //   bible/drb/*.json  Douay-Rheims (Challoner, 1899) — public domain
 //   catechism/bal*.txt Baltimore Catechisms 1-3 from Project Gutenberg — public domain
 // NOT stored: the Catechism of the Catholic Church (copyright USCCB/LEV), FishEaters, New Advent articles,
 // full text of any blog post. Those are only ever read live, one page at a time, with a link to the original.
 // A failure never wipes data: whatever was fetched earlier is kept for any source that fails this run.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,bible,catechism').split(',');
+const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism').split(',');
 const root = path.join(__dirname, '..'), out = process.env.DATA_DIR || path.join(root, 'data'); fs.mkdirSync(out, { recursive: true });
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'src/data.js'), 'utf8') + '\n;this.FEEDS=FEEDS;this.STORES=STORES;', ctx);
@@ -95,6 +96,19 @@ async function doReadings() {
   write('readings.json', { updated: now, days }); manifest.readings = { updated: now, days: Object.keys(days).length }; console.log('readings', manifest.readings);
 }
 
+async function doTlm() {
+  // Traditional (1962) Mass propers from Missale Meum (MIT, texts from the open-source Divinum Officium project), saved per day
+  const dir = path.join(out, 'tlm'); fs.mkdirSync(dir, { recursive: true }); let ok = 0, bad = 0;
+  const days = []; for (let i = -2; i <= 35; i++) days.push(new Date(Date.now() + i * 864e5).toISOString().slice(0, 10));
+  await pool(days, 2, async (k) => {
+    const f = path.join(dir, k + '.json'); if (fs.existsSync(f) && fs.statSync(f).size > 500 && k > days[3]) { ok++; return; }
+    try { const t = await get('https://www.missalemeum.com/en/api/v5/proper/' + k, 3); const j = JSON.parse(t); if (!Array.isArray(j) || !j.length) throw new Error('empty'); fs.writeFileSync(f, t); ok++; }
+    catch (e) { bad++; if (bad < 3) console.log('tlm FAIL', k, e.message); }
+  });
+  for (const f of fs.readdirSync(dir)) { const m = f.match(/^(\d{4}-\d\d-\d\d)\.(json|html)$/); if (m && Date.parse(m[1]) < Date.now() - 10 * 864e5) fs.unlinkSync(path.join(dir, f)); }
+  manifest.tlm = { updated: now, days: ok, failed: bad }; console.log('tlm', manifest.tlm);
+}
+
 async function doBible() {
   const dir = path.join(out, 'bible', 'drb'); fs.mkdirSync(dir, { recursive: true });
   const missing = DRB_BOOKS.filter((b) => !fs.existsSync(path.join(dir, b.id + '.json')));
@@ -144,7 +158,7 @@ async function doCatechism() {
 }
 
 (async () => {
-  const jobs = { feeds: doFeeds, shops: doShops, readings: doReadings, bible: doBible, catechism: doCatechism };
+  const jobs = { feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
   for (const k of only) if (jobs[k]) { try { await jobs[k](); } catch (e) { console.log(k, 'crashed:', e.message); manifest[k] = Object.assign(manifest[k] || {}, { error: e.message }); } }
   write('manifest.json', Object.assign(manifest, { updated: now }));
 })();

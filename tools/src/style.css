@@ -115,3 +115,11 @@ footer.foot{border-top:1px solid var(--line);color:var(--muted);font-size:13px;p
 }
 @media(prefers-reduced-motion:reduce){nav#side{transition:none}}
 #mfOut .card{margin-top:12px}
+
+.heroTitle{display:flex;align-items:center;gap:14px}.heroIcon{width:56px;height:56px;flex:none}
+.tryrow{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;white-space:nowrap;margin-right:-16px;padding-right:16px}.tryrow::-webkit-scrollbar{display:none}.tryrow>*{flex:none}
+@media(max-width:520px){.heroIcon{width:40px;height:40px}.heroTitle{gap:10px}}
+
+.fav{position:relative;display:inline-flex;width:22px;height:22px;flex:none;align-items:center;justify-content:center}
+.fav .i{width:20px;height:20px;transition:opacity .2s}.fav.has .i{opacity:0}
+.favimg{position:absolute;inset:1px;width:20px;height:20px;border-radius:4px;opacity:0;transition:opacity .25s;object-fit:contain}.favimg.ok{opacity:1}

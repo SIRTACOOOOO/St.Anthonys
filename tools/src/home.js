@@ -22,10 +22,10 @@ function bindFormChips(root){ root.querySelectorAll("[data-f]").forEach((b) => b
 async function homeInit(){
   const root = $("p-home"); const d = todayUTC(); const f = form(); const r = dayInfo(d, f); const q = quoteOfDay(d); const sd = saintOfDay(d, f);
   root.innerHTML =
-    '<section class="hero"><h1>St. Anthony’s Catholic Search</h1><p>Search the web, or search everything on this site — Scripture, catechisms, prayers, saints, articles and shops.</p>' +
+    '<section class="hero"><h1 class="heroTitle"><img class="heroIcon" alt="" width="56" height="56" src="icons/anthony-green.svg"><span>St. Anthony’s Catholic Search</span></h1><p>Search the web, or search everything on this site — Scripture, catechisms, prayers, saints, articles and shops.</p>' +
     '<form class="sbox" id="homeForm" role="search"><span class="badge">' + ic("search") + '<span id="engBadge">' + esc(engine().name) + '</span></span><input id="homeQ" type="search" autocomplete="off" placeholder="Search…" aria-label="Search">' +
     '<button class="primary" type="submit" id="goWeb">' + ic("external") + '<span>Search ' + esc(engine().name) + '</span></button><button class="primary" type="button" id="goSite" style="background:var(--brand2);color:var(--onbrand)">' + ic("church") + '<span>Search this site</span></button></form>' +
-    '<div class="row" style="margin-top:10px;font-size:13px;opacity:.85">Try: <button class="ghost" data-try="John 3:16">John 3:16</button><button class="ghost" data-try="CCC 1324">CCC 1324</button><button class="ghost" data-try="Memorare">Memorare</button><button class="ghost" data-try="Aquinas">Aquinas</button></div></section>' +
+    '<div class="row tryrow" style="margin-top:10px;font-size:13px;opacity:.85"><span>Try:</span> <button class="ghost" data-try="John 3:16">John 3:16</button><button class="ghost" data-try="CCC 1324">CCC 1324</button><button class="ghost" data-try="Memorare">Memorare</button><button class="ghost" data-try="Aquinas">Aquinas</button></div></section>' +
     '<div id="siteRes"></div>' +
     '<h2>Today</h2><div class="grid g2" id="dash">' +
       '<div class="card" id="cToday"></div><div class="card" id="cRead"></div><div class="card" id="cSaint"></div>' +
@@ -33,7 +33,7 @@ async function homeInit(){
     '</div>' +
     '<h2 style="margin-top:26px">Latest articles</h2><div id="homeArts"><div class="empty">Loading articles…</div></div><p><button class="ghost" data-go="articles">All articles ' + ic("next") + '</button></p>' +
     '<h2 style="margin-top:26px">Explore the library</h2><div class="grid g3">' +
-    [["book","Daily Readings","Mass readings, new and traditional","readings"],["heart","Prayers","Classic prayers, FishEaters and more","prayers"],["book","The Bible","Douay-Rheims and other translations","bible"],["docs","Catechisms","CCC, Baltimore and more","catechism"],["star","Saints","Search saints with feast days","saints"],["box","Shopping","Catholic shops in one place","shopping"],["church","Mass Finder","Churches, times and websites near you","mass"],["star","Latin Mass Finder","Traditional Latin Mass near you","latinmass"],["network","Catholic Hub","Every Catholic site, searchable","hub"],["calendar","Calendar","Feasts and colors — subscribable","calendar"]]
+    [["book","Daily Readings","Mass readings, new and traditional","readings"],["heart","Prayers","Classic prayers, FishEaters and more","prayers"],["book","The Bible","Douay-Rheims and other translations","bible"],["docs","Catechisms","CCC, Baltimore and more","catechism"],["star","Saints","Search saints with feast days","saints"],["box","Shopping","Catholic shops in one place","shopping"],["church","Find Mass","Parish and Latin Mass near you","mass"],["network","Catholic Hub","Every Catholic site, searchable","hub"],["calendar","Calendar","Feasts and colors — subscribable","calendar"]]
       .map((t) => '<button class="tile" data-go="' + t[3] + '">' + ic(t[0]) + "<b>" + t[1] + "</b><span>" + t[2] + "</span></button>").join("") + "</div>";
   $("homeForm").onsubmit = (e) => { e.preventDefault(); const v = $("homeQ").value.trim(); if(v) webSearch(v); };
   $("goSite").onclick = () => runSiteSearch($("homeQ").value.trim());
@@ -167,18 +167,31 @@ inits.readings = async () => {
     out.innerHTML = RLAB.map(([k, l]) => readingBlock(l, res[k] || (res.readings && res.readings[k]))).join("") || '<div class="err">No readings found for this date.</div>';
     out.insertAdjacentHTML("beforeend", '<p class="meta">Readings feed: catholic-readings-api' + (res.__snap ? " (saved copy from " + fmtDate(Date.parse(res.__snap)) + ")" : "") + '. Scripture text copyright belongs to its translators; tap “Read in the Bible” for public-domain translations.</p>');
   } else {
-    out.innerHTML = '<div class="empty">Loading the Mass propers from Divinum Officium…</div>';
-    let html = null, saved = false;
-    try{ html = await memo("tlm" + dt, () => getText("data/tlm/" + dt + ".html", { direct:true, ms:8000 })); if(html && html.length < 2000) html = null; else saved = !!html; }catch(e){}
+    out.innerHTML = '<div class="empty">Loading the Traditional Mass propers…</div>';
+    const MMU = "https://www.missalemeum.com/en/api/v5/proper/" + dt;
+    const links = '<p class="row" style="flex-wrap:wrap"><a class="primary" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + ' Divinum Officium</a><a class="ghost" target="_blank" rel="noopener" href="https://www.missalemeum.com/en/calendar/' + dt + '">Missale Meum ' + ic("external") + '</a></p>';
+    let mm = null, saved = false;
+    try{ const t = await memo("mm" + dt, () => getText("data/tlm/" + dt + ".json", { direct:true, ms:8000 })); mm = JSON.parse(t); saved = true; }catch(e){}
+    if(!Array.isArray(mm) || !mm.length){ mm = null; try{ mm = JSON.parse(await memo("mml" + dt, () => getText(MMU, { ms:15000, check:(t) => /^\s*\[/.test(t) }))); }catch(e){ mm = null; } }
+    if(Array.isArray(mm) && mm.length){
+      const strip = (x) => String(x == null ? "" : x).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+      const lat = load("sa_tlmlat") === "1";
+      const one = (pr) => { const i = pr.info || {}; return '<div class="card" style="margin-bottom:12px"><h3>' + esc(strip(i.title || "")) + '</h3><div class="meta">' + esc(strip([i.tempora, i.description].filter(Boolean).join(" · "))) + "</div></div>" +
+        (pr.sections || []).map((sec) => '<div class="reader" style="margin-bottom:14px"><div class="kicker">' + esc(strip(sec.label || sec.id || "")) + "</div>" + (sec.body || []).map((row) => { const v = Array.isArray(row) ? row[0] : row, l = Array.isArray(row) ? row[1] : ""; return '<div class="para">' + esc(strip(v)).replace(/\n/g, "<br>") + "</div>" + (lat && l ? '<div class="para" lang="la" style="font-style:italic;opacity:.8">' + esc(strip(l)).replace(/\n/g, "<br>") + "</div>" : ""); }).join("") + "</div>").join(""); };
+      out.innerHTML = '<div class="row" style="margin-bottom:10px"><label class="sw" style="gap:8px"><input type="checkbox" id="tlmLat"' + (lat ? " checked" : "") + '> Show Latin with the English</label></div>' + mm.map(one).join("") + links + '<p class="meta">Mass propers (1962 Missal) from Missale Meum, built on the open-source Divinum Officium texts' + (saved ? " (saved copy)" : "") + ". Scripture is the Douay-Rheims.</p>";
+      $("tlmLat").onchange = () => { store("sa_tlmlat", $("tlmLat").checked ? "1" : "0"); inits.readings(); };
+    } else {
+    let html = null;
+    try{ html = await memo("tlm" + dt, () => getText("data/tlm/" + dt + ".html", { direct:true, ms:8000 })); if(html && html.length < 2000) html = null; }catch(e){}
     if(!html){ try{ html = await memo("do" + dt, () => getText(doUrl(d), { ms:20000, check:(t) => !/just a moment|cf-browser-verification|challenge-platform/i.test(t.slice(0, 3000)) })); }catch(e){} }
-    const link = '<p class="row"><a class="primary" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + ' Open the full Mass on Divinum Officium</a></p>';
-    if(!html){ out.innerHTML = '<div class="err">The Traditional Mass propers couldn’t be loaded here. Divinum Officium protects its site with a Cloudflare check that blocks other websites from reading it, and no saved copy of this date has been created yet (the scheduled update saves the next few weeks). Use the button below to read it on Divinum Officium itself.</div>' + link; return; }
+    if(!html){ out.innerHTML = '<div class="err">The Traditional Mass propers couldn’t be loaded here. Divinum Officium blocks other websites from reading it (a Cloudflare check), and the Missale Meum feed didn’t answer either. Open either site below; they always work in your own browser.</div>' + links; return; }
     const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("form,script,style,select,input,a[href^='#']").forEach((e) => e.remove());
     const text = (doc.body.innerText || doc.body.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
     const pick = (a, b) => { const i = text.indexOf(a); if(i < 0) return ""; const j = b ? text.indexOf(b, i + a.length) : -1; return text.slice(i, j > i ? j : i + 2500).trim(); };
     const ep = pick("Lectio", "Graduale") || pick("Epistola", "Graduale"), go_ = pick("Evangelium", "Offertorium");
-    out.innerHTML = (ep || go_ ? [["Epistle", ep], ["Gospel", go_]].filter((x) => x[1]).map((x) => '<div class="reader" style="margin-bottom:14px"><div class="kicker">' + x[0] + '</div><div class="para">' + esc(x[1].slice(0, 5000)) + "</div></div>").join("") : '<div class="reader"><div class="para">' + esc(text.slice(0, 6000)) + "</div></div>") + link + '<p class="meta">Texts come from Divinum Officium (Rubrics 1960). If something looks cut off, open the full page.</p>';
+    out.innerHTML = (ep || go_ ? [["Epistle", ep], ["Gospel", go_]].filter((x) => x[1]).map((x) => '<div class="reader" style="margin-bottom:14px"><div class="kicker">' + x[0] + '</div><div class="para">' + esc(x[1].slice(0, 5000)) + "</div></div>").join("") : '<div class="reader"><div class="para">' + esc(text.slice(0, 6000)) + "</div></div>") + links;
+    }
   }
   out.querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => go("bible", b.dataset.ref));
 };
-inits.home = (force) => { if(!$("p-home").dataset.f || force || $("p-home").dataset.f !== form() + S.engine){ $("p-home").dataset.f = form() + S.engine; homeInit(); } };
+inits.home = (force) => { if(!$("p-home").dataset.f || force || $("p-home").dataset.f !== form() + S.engine){ $("p-home").dataset.f = form() + S.engine; homeInit(); applyIcon(); } };
