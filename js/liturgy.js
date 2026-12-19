@@ -494,7 +494,21 @@
     return res.slice(0, limit || 8);
   }
 
-  var L = { easter: easter, advent1: advent1, compute: compute, feastsFor: feastsFor, ymd: ymd, MON: MON, DOWN: DOWN, DATA: DATA, U: U, add: add, ofDates: ofDates };
+  var FE = { 'Advent': 'advent', 'Christmas': 'christmastide', 'Epiphany': 'christmastide', 'Time after Epiphany': 'timeafterepiphany', 'Septuagesima': 'septuagesima', 'Lent': 'lent', 'Passiontide': 'lent', 'Holy Week': 'lent', 'Easter': 'eastertide', 'Pentecost': 'eastertide', 'Time after Pentecost': 'timeafterpentecost' };
+  function links(r, form, d, base) {
+    base = base || '';
+    var y = d.getUTCFullYear(), m = P2(d.getUTCMonth() + 1), dd = P2(d.getUTCDate()), out = [];
+    var isSaint = !/feria|sunday|week|ember|octave|vigil|ordinary|lent|advent|easter|christmas/i.test(r.name) || /^(st|saint|bl|our lady|the (holy|most|immaculate|nativity|assumption|presentation|visitation|transfiguration|exaltation|dedication|solemnity)|all |the (annunciation|ascension|chair))/i.test(r.name);
+    out.push(['Readings for this day', base + '#readings']);
+    if (isSaint) out.push(['Read about it on this site', base + '#saint:' + encodeURIComponent(r.name.replace(/^The /, ''))]);
+    out.push(['Prayers', base + '#prayers']);
+    var fe = FE[r.season] || (form === 'of' && r.season === 'Ordinary Time' ? 'timeafterpentecost' : '');
+    if (fe) out.push(['FishEaters: ' + r.season, 'https://www.fisheaters.com/customs.html#' + fe]);
+    out.push(['New Advent', 'https://www.google.com/search?q=' + encodeURIComponent('site:newadvent.org ' + (isSaint ? r.name.replace(/^The /, '') : r.season))]);
+    out.push([form === 'ef' ? 'Mass texts (Divinum Officium)' : 'Readings (USCCB)', form === 'ef' ? 'https://www.divinumofficium.com/cgi-bin/missa/missa.pl?date=' + m + '-' + dd + '-' + y : 'https://bible.usccb.org/bible/readings/' + m + dd + String(y).slice(2) + '.cfm']);
+    return out;
+  }
+  var L = { links: links, easter: easter, advent1: advent1, compute: compute, feastsFor: feastsFor, ymd: ymd, MON: MON, DOWN: DOWN, DATA: DATA, U: U, add: add, ofDates: ofDates };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else root.Liturgy = L;
 })(typeof window !== 'undefined' ? window : this);
 /*LITURGY_END*/

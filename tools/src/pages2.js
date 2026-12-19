@@ -94,10 +94,10 @@ function loadShop(){
   SHOP.loading = (async () => {
     const snapd = await snap("shops"); const live = STORES.filter((s) => s.kind === "shopify" && !isMuted(s.site)); let all = [];
     if(snapd && snapd.items){ all = snapd.items.filter((p) => { const st = STORES.find((s) => s.id === p.store); return st && !isMuted(st.site); }); live.forEach((s) => { SHOP.status[s.id] = (snapd.status && snapd.status[s.id]) || "snapshot"; }); }
-    await Promise.all(live.map(async (st) => { if(all.some((p) => p.store === st.id)) return; try{ const items = await loadStoreProducts(st); all = all.concat(items); SHOP.status[st.id] = items.length ? "ok" : "empty"; }catch(e){ SHOP.status[st.id] = "fail"; } if(SHOP.loaded) drawShop(); }));
-    const by = {}; all.forEach((p) => { p.section = sectionOf(p); (by[p.store] = by[p.store] || []).push(p); });
-    const out = []; let more = true, i = 0; while(more){ more = false; for(const k in by){ if(by[k][i]){ out.push(by[k][i]); more = true; } } i++; }
-    SHOP.items = out; SHOP.loaded = true;
+    const build = () => { const by = {}; all.forEach((p) => { p.section = p.section || sectionOf(p); (by[p.store] = by[p.store] || []).push(p); }); const o = []; let more = true, i = 0; while(more){ more = false; for(const k in by){ if(by[k][i]){ o.push(by[k][i]); more = true; } } i++; } SHOP.items = o; };
+    SHOP.pending = live.filter((st) => !all.some((p) => p.store === st.id)).length; build(); SHOP.loaded = true; if(all.length) drawShop();
+    await Promise.all(live.map(async (st) => { if(all.some((p) => p.store === st.id)) return; try{ const items = await loadStoreProducts(st); all = all.concat(items); SHOP.status[st.id] = items.length ? "ok" : "empty"; }catch(e){ SHOP.status[st.id] = "fail"; SHOP.why = SHOP.why || netWhy(); } SHOP.pending--; build(); drawShop(); }));
+    build();
   })();
   return SHOP.loading;
 }
@@ -109,7 +109,7 @@ function drawShop(){
   const list = active.filter((p) => (SHOP.section === "All" || p.section === SHOP.section) && (SHOP.store === "all" || p.store === SHOP.store) && (!SHOP.q || (p.title + " " + p.type).toLowerCase().includes(SHOP.q.toLowerCase())));
   const keep = document.activeElement && document.activeElement.id === "shQ";
   $("shTop").innerHTML = '<div class="field"><input class="f" id="shQ" placeholder="Search products…" value="' + esc(SHOP.q) + '" aria-label="Search products"><select class="f" id="shStore" style="max-width:240px" aria-label="Store"><option value="all">All stores</option>' + stores.filter((s) => s.kind === "shopify").map((s) => '<option value="' + s.id + '"' + (SHOP.store === s.id ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + '</select></div><div class="chips">' + sections.map((s) => '<button class="chip" data-sec="' + esc(s) + '" aria-pressed="' + (SHOP.section === s) + '">' + esc(s) + "</button>").join("") + "</div>";
-  $("shGrid").innerHTML = !SHOP.loaded ? '<div class="empty">Loading products from the stores…</div>' : list.length ? '<div class="grid g3">' + list.slice(0, SHOP.shown).map((p) => '<a class="prod" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + (p.img ? '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(p.img) + '">' : '<div style="aspect-ratio:1"></div>') + "<div><b>" + esc(p.title) + "</b><span>" + esc(money(p.price)) + (p.price ? " · " : "") + esc((STORES.find((s) => s.id === p.store) || {}).name || "") + "</span></div></a>").join("") + "</div>" + (list.length > SHOP.shown ? '<p><button class="ghost" id="shMore">Show more</button></p>' : "") : '<div class="note">No products could be loaded in this view — stores often block direct reading from other websites. Use the store links below, which always work.</div>';
+  $("shGrid").innerHTML = (!SHOP.loaded || (SHOP.pending > 0 && !list.length)) ? '<div class="empty">Loading products from the stores…</div>' : list.length ? '<div class="grid g3">' + list.slice(0, SHOP.shown).map((p) => '<a class="prod" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + (p.img ? '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(p.img) + '">' : '<div style="aspect-ratio:1"></div>') + "<div><b>" + esc(p.title) + "</b><span>" + esc(money(p.price)) + (p.price ? " · " : "") + esc((STORES.find((s) => s.id === p.store) || {}).name || "") + "</span></div></a>").join("") + "</div>" + (list.length > SHOP.shown ? '<p><button class="ghost" id="shMore">Show more</button></p>' : "") : '<div class="note">No products to show' + (SHOP.q || SHOP.section !== "All" || SHOP.store !== "all" ? " for this filter." : " — stores often block other websites from reading their catalog, and no saved copy has been created yet (the scheduled update does this; see the README).") + ' Use the store links below, which always work.' + (SHOP.why ? '<br><small>' + esc(SHOP.why) + '</small>' : "") + '</div>';
   $("shDir").innerHTML = '<div class="grid g2">' + stores.map((s) => { const st = SHOP.status[s.id]; const badge = st === "ok" || st === "snapshot" ? '<span class="chip" style="cursor:default">' + ic("check") + " products shown</span>" : st === "fail" ? '<span class="chip" style="cursor:default">' + ic("warn") + " link only</span>" : ""; return '<div class="card"><div class="kicker">' + esc(s.cat) + "</div><h3>" + esc(s.name) + '</h3><p class="meta">' + esc(s.blurb) + '</p><div class="row">' + (s.site ? '<a class="primary" href="' + esc(s.site) + '" target="_blank" rel="noopener">' + ic("external") + " Visit store</a>" : '<button class="primary" data-find="' + esc(s.q) + '">' + ic("search") + " Find it</button>") + badge + "</div></div>"; }).join("") + "</div>";
   $("shQ").oninput = () => { SHOP.q = $("shQ").value; SHOP.shown = 48; drawShop(); }; if(keep){ const e = $("shQ"); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
   $("shStore").onchange = () => { SHOP.store = $("shStore").value; SHOP.shown = 48; drawShop(); };
@@ -159,8 +159,8 @@ function loadAllArticles(force){
   ART.loading = (async () => {
     const mine = await loadMine(); let items = mine.slice(); ART.errors = [];
     const sn = await snap("feeds"); const feeds = FEEDS.filter((f) => !isMuted(f.site));
-    if(sn && sn.items && sn.items.length) items = items.concat(sn.items.filter((a) => !isMuted(a.link || "https://" + a.host)));
-    else await Promise.all(feeds.map(async (f) => { try{ items = items.concat(parseFeed(await getText(f.url, { ms:10000 }), f)); }catch(e){ ART.errors.push(f.name); } }));
+    const have = new Set(); if(sn && sn.items && sn.items.length){ items = items.concat(sn.items.filter((a) => !isMuted(a.link || "https://" + a.host))); sn.items.forEach((a) => have.add(a.source)); ART.snapUpdated = sn.updated; }
+    await Promise.all(feeds.filter((f) => !have.has(f.name)).map(async (f) => { try{ items = items.concat(parseFeed(await getText(f.url, { ms:10000 }), f)); }catch(e){ ART.errors.push(f.name); } }));
     const seen = new Set(); items = items.filter((a) => !isMuted(a.link || "https://" + a.host) && !seen.has(a.id) && seen.add(a.id)).sort((a, b) => (b.mine - a.mine) * 0 + b.date - a.date);
     ART.items = items; ART.loaded = true; return items;
   })();
@@ -176,7 +176,7 @@ async function drawArticleView(a, box){
   let body = a.content ? (a.mine ? a.content : clean(a.content, a.link)) : "";
   if(!body && a.link){ try{ const html = await getText(a.link, { ms:20000 }); body = clean(mainOf(html, ["article .entry-content", ".entry-content", ".post-content", ".article-content", "article", "main"]), a.link); }catch(e){} }
   const plain = body.replace(/<[^>]+>/g, "").trim();
-  $("avBody").innerHTML = plain.length > 200 ? body : '<div class="err">This site doesn’t allow its article to be read here. Open it on the original site instead.</div>';
+  $("avBody").innerHTML = plain.length > 200 ? body : (a.excerpt ? '<p>' + esc(a.excerpt) + ' …</p>' : "") + '<div class="note">' + ic("info") + ' This site doesn’t allow its full article to be read here (it blocks outside readers, or didn’t answer). Use “Open on the original site” below.</div>';
   $("avBody").insertAdjacentHTML("afterend", '<p class="meta">' + (a.mine ? "Written for this site" + (a.author ? " by " + esc(a.author) : "") + "." : 'Article from <b>' + esc(a.source) + "</b>, shown here for reading; all rights remain with the author and publisher.") + '</p><div class="row">' + (a.link ? '<a class="primary" href="' + esc(a.link) + '" target="_blank" rel="noopener">' + ic("external") + " Read on " + esc(a.source) + "</a>" : "") + '<button class="ghost" id="avShare">' + ic("share") + " Share</button>" + (a.host ? '<button class="ghost" id="avMute">' + ic("eyeoff") + " Hide articles from " + esc(a.source) + "</button>" : "") + "</div>");
   $("avShare").onclick = () => share(a.title, a.title + (a.link ? " — " + a.link : ""), a.link ? "" : "articles");
   if($("avMute")) $("avMute").onclick = () => { MUTED.add(a.host); saveMuted(); ART.open = null; loadAllArticles(true).then(() => inits.articles(true)); toast("Hidden: " + a.source); };
@@ -229,31 +229,59 @@ function drawSettings(){
   root.innerHTML = '<h1>Settings</h1><p class="lead">Saved only in this browser.</p><div class="card"><div class="sw"><div class="sub"><b>Search engine</b><small>Used by the Home search and every “search the web” button</small></div><select class="f" id="stEng" style="max-width:220px">' + Object.keys(ENGINES).map((k) => '<option value="' + k + '"' + (S.engine === k ? " selected" : "") + ">" + ENGINES[k].name + "</option>").join("") + "</select></div>" +
     '<div class="field" id="stCustomRow"' + (S.engine === "custom" ? "" : " hidden") + '><input class="f" id="stCustom" placeholder="https://search.example.com/?q=%s" value="' + esc(S.custom) + '"></div>' +
     '<div class="sw"><div class="sub"><b>Appearance</b><small>Light, dark or follow your device</small></div><select class="f" id="stTheme" style="max-width:220px"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></div>' +
-    '<div class="sw"><div class="sub"><b>App icon</b><small>Shown in the header and browser tab, always in the color of the day</small></div><select class="f" id="stIcon" style="max-width:220px"><option value="medal">Benedict medal</option><option value="anthony">St. Anthony cross</option></select></div>' + sw("stSeason", "Liturgical-season theme", "The site’s colors follow the liturgical color of the day (violet in Advent and Lent, white at Christmas and Easter, and so on)", S.seasonal) + "</div>" +
+    '<div class="sw"><div class="sub"><b>App icon</b><small>Shown in the header and browser tab, always in the color of the day</small></div><select class="f" id="stIcon" style="max-width:220px"><option value="medal">Benedict medal</option><option value="anthony">St. Anthony cross</option></select></div>' +
+    '<div class="sw"><div class="sub"><b>Icon preview</b><small>The icon follows the theme color. An installed app’s home-screen icon is fixed by your device; reinstall to change it.</small></div><span class="row" id="icoPrev"></span></div>' +
+    '<div class="sw"><div class="sub"><b>Theme color</b><small>Default follows the liturgical color of the day. Pick any other color to keep it fixed.</small></div><select class="f" id="stLit" style="max-width:220px"><option value="today">Color of the day (default)</option><option value="green">Green</option><option value="violet">Violet</option><option value="rose">Rose</option><option value="red">Red</option><option value="white">White (ivory)</option><option value="black">Black</option><option value="plain">Original deep green (no theme)</option></select></div></div>' +
     '<h2 style="margin-top:24px">New or Traditional</h2><div class="card"><div class="sw"><div class="sub"><b>Default form</b><small>Calendar, readings and saint of the day open in this form</small></div><select class="f" id="stDef" style="max-width:220px"><option value="of">Ordinary Form (new)</option><option value="ef">Traditional (1962)</option></select></div>' +
     '<div class="sw"><div class="sub"><b>Show options for</b><small>Hide the other form’s toggles, calendar subscriptions and feast dates everywhere</small></div><select class="f" id="stShow" style="max-width:220px"><option value="both">Both forms</option><option value="ef">Traditional only</option><option value="of">New only</option></select></div></div>' +
-    '<h2 style="margin-top:24px">Loading content</h2><div class="card">' + sw("stProxy", "Use helper services when a site blocks direct reading", "Lets the reader view fetch articles, prayers and saints through public CORS helpers. Turn off if you prefer direct connections only.", S.proxy) + "</div>" +
+    '<h2 style="margin-top:24px">Loading content</h2><div class="card">' + sw("stProxy", "Use helper services when a site blocks direct reading", "Lets the reader view fetch articles, prayers and saints through public CORS helpers. Turn off if you prefer direct connections only.", S.proxy) +
+    '<div class="field"><input class="f" id="stProxyUrl" placeholder="Optional: your own helper, e.g. https://your-worker.workers.dev/?url=%s" value="' + esc(S.proxyUrl || "") + '" aria-label="Your own helper URL"></div><p class="meta">Public helpers are free and sometimes busy. For rock-solid loading, deploy <code>tools/cors-worker.js</code> to Cloudflare Workers (free) and paste its address here. See the README.</p></div>' +
+    '<h2 style="margin-top:24px">Connection check</h2><div class="card"><p class="meta">Tests each outside source this site uses and tells you which are reachable from your device, which only work through a helper, and which are down.</p><button class="ghost" id="stCheck">' + ic("refresh") + ' Run check</button><div id="stCheckOut" class="list" style="margin-top:10px"></div></div>' +
     '<h2 style="margin-top:24px">Hidden sources</h2><div class="card">' + (muted.length ? '<div class="chips">' + muted.map((h) => '<button class="chip" data-un="' + esc(h) + '">' + ic("eyeoff") + " " + esc(h) + " " + ic("close") + "</button>").join("") + '</div><p class="meta">Tap one to show it again. You can also hide sources in the Catholic Hub.</p>' : '<p class="meta">Nothing is hidden. Use the eye icon in the Catholic Hub to hide a source.</p>') + "</div>" +
-    '<h2 style="margin-top:24px">About</h2><div class="card"><p class="meta">St. Anthony’s Catholic Search is a free static website. Icons: GNOME Adwaita symbolic icons (CC-BY-SA 3.0 / LGPL 3.0). Calendar data: General Roman Calendar (Ordinary Form, USA) and the 1960 General Roman Calendar (1962 Missal). Third-party articles and prayers are shown for reading with a link to the original.</p><button class="ghost" id="stReset">' + ic("refresh") + " Reset all settings</button></div>";
-  $("stTheme").value = S.theme; $("stIcon").value = S.icon; $("stDef").value = S.defForm; $("stShow").value = S.show;
+    '<h2 style="margin-top:24px">About</h2><div class="card"><p class="meta">St. Anthony’s Catholic Search is a free static website. Icons: GNOME Adwaita symbolic icons (CC-BY-SA 3.0 / LGPL 3.0). Calendar data: General Roman Calendar (Ordinary Form, USA) and the 1960 General Roman Calendar (1962 Missal). Third-party articles and prayers are shown for reading with a link to the original.</p><button class="ghost" id="stFix">' + ic("refresh") + ' Refresh app (clear cached copy)</button> <button class="ghost" id="stReset">' + ic("refresh") + " Reset all settings</button></div>";
+  $("stTheme").value = S.theme; $("stLit").value = S.seasonal === false ? "plain" : (S.litColor || "today"); $("stIcon").value = S.icon; $("stDef").value = S.defForm; $("stShow").value = S.show;
   const save = () => { saveS(); applyLit(); renderChrome(); homeDirty(); };
   $("stEng").onchange = () => { S.engine = $("stEng").value; $("stCustomRow").hidden = S.engine !== "custom"; save(); };
   $("stCustom").oninput = () => { S.custom = $("stCustom").value; save(); };
   $("stTheme").onchange = () => { S.theme = $("stTheme").value; save(); };
   $("stIcon").onchange = () => { S.icon = $("stIcon").value; save(); };
-  $("stSeason").onchange = () => { S.seasonal = $("stSeason").checked; save(); };
+  $("stLit").onchange = () => { S.litColor = $("stLit").value; S.seasonal = true; save(); drawIcoPrev(); };
+  const drawIcoPrev = async () => { await maskReady; const col = document.documentElement.dataset.lit || "green"; $("icoPrev").innerHTML = '<img alt="Benedict medal" width="40" height="40" src="' + medalIcon(col, 96) + '"><img alt="St. Anthony cross" width="40" height="40" src="' + anthonyIcon(col) + '">'; };
+  drawIcoPrev();
+  $("stFix").onclick = async () => { try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach((r) => r.unregister()); } if(window.caches){ (await caches.keys()).forEach((k) => caches.delete(k)); } }catch(e){} toast("Cleared. Reloading…"); setTimeout(() => location.reload(), 600); };
   $("stDef").onchange = () => { S.defForm = $("stDef").value; curForm = S.defForm; store("sa_form", curForm); save(); };
   $("stShow").onchange = () => { S.show = $("stShow").value; save(); };
   $("stProxy").onchange = () => { S.proxy = $("stProxy").checked; save(); };
+  $("stProxyUrl").onchange = () => { S.proxyUrl = $("stProxyUrl").value.trim(); NET.health = {}; save(); };
+  $("stCheck").onclick = runCheck;
   root.querySelectorAll("[data-un]").forEach((b) => b.onclick = () => { MUTED.delete(b.dataset.un); saveMuted(); SHOP.loading = null; SHOP.loaded = false; loadAllArticles(true); drawSettings(); });
   $("stReset").onclick = () => { if(confirm("Reset all settings and hidden sources?")){ ["sa_settings", "sa_muted", "sa_form", "sa_hub_custom"].forEach((k) => { try{ localStorage.removeItem(k); }catch(e){} }); location.reload(); } };
+}
+async function checkOne(url){
+  try{ await tfetch(url, 9000); return ["ok", "Reachable directly"]; }
+  catch(e){
+    const d = whyOf(e); if(e.status === 404) return ["fail", url.indexOf("data/") === 0 ? "No saved data yet. Run the “Refresh data” workflow in GitHub → Actions (see the README)." : "Not found (HTTP 404)"]; if(!S.proxy) return ["fail", "Direct: " + d + " (helpers are turned off)"];
+    for(const p of proxyList()){ try{ const t = await tfetch(p.f(url), 10000); if(!looksBad(t)) return ["helper", "Blocked directly (" + d + ") but works through " + p.id]; }catch(_){} }
+    return ["fail", "Direct: " + d + "; every helper failed too"];
+  }
+}
+async function runCheck(){
+  const out = $("stCheckOut"); const d = todayUTC(); const st = STORES.find((x) => x.kind === "shopify"); const fd = FEEDS[0];
+  const T = [["Saved data (articles, shops, readings)", "data/manifest.json"], ["Douay-Rheims (thedouayrheims.com)", DRB + "/api/chapter/john/1"], ["Other Bibles (helloao.org)", HAO + "/available_translations.json"], ["Baltimore Catechisms (Project Gutenberg)", GUT(14552)], ["Catechism of the Catholic Church (scborromeo.org)", "https://www.scborromeo.org/ccc/para/1.htm"], ["Daily readings (catholic-readings-api)", RAPI + "/readings/" + d.getUTCFullYear() + "/" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + ".json"], ["Traditional Mass (Divinum Officium)", doUrl(d)], ["FishEaters prayers & saints", FE + "prayers.html"], ["New Advent saints", "https://www.newadvent.org/cathen/a.htm"], [st.name + " (shop catalog)", st.site + "/products.json?limit=1"], [fd.name + " (RSS feed)", fd.url]];
+  out.innerHTML = ""; $("stCheck").disabled = true;
+  for(const [name, url] of T){
+    const row = document.createElement("div"); row.className = "item"; row.style.cursor = "default"; row.innerHTML = ic("refresh") + "<span><b>" + esc(name) + "</b><small>Checking…</small></span>"; out.append(row);
+    const [k, msg] = await checkOne(url);
+    row.innerHTML = ic(k === "ok" ? "check" : k === "helper" ? "info" : "warn") + "<span><b>" + esc(name) + "</b><small>" + esc(msg) + "</small></span>";
+  }
+  $("stCheck").disabled = false;
 }
 const homeDirty = () => { const h = $("p-home"); if(h) h.dataset.f = ""; };
 inits.settings = () => drawSettings();
 
 /* ---------- boot ---------- */
 function boot(){
-  buildNav(); initMenu(); applyLit(); renderChrome();
+  buildNav(); initMenu(); applyLit(); renderChrome(); watchErrors();
   $("formBtn").onclick = () => setForm(form() === "ef" ? "of" : "ef");
   $("litBtn").onclick = () => go("calendar"); $("brand").onclick = () => go("home");
   $("themeBtn").onclick = () => { const dark = document.documentElement.dataset.theme === "dark"; S.theme = dark ? "light" : "dark"; saveS(); applyLit(); };

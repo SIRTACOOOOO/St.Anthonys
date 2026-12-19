@@ -33,7 +33,7 @@ async function homeInit(){
     '</div>' +
     '<h2 style="margin-top:26px">Latest articles</h2><div id="homeArts"><div class="empty">Loading articles…</div></div><p><button class="ghost" data-go="articles">All articles ' + ic("next") + '</button></p>' +
     '<h2 style="margin-top:26px">Explore the library</h2><div class="grid g3">' +
-    [["book","Daily Readings","Mass readings, new and traditional","readings"],["heart","Prayers","Classic prayers, FishEaters and more","prayers"],["book","The Bible","Douay-Rheims and other translations","bible"],["docs","Catechisms","CCC, Baltimore and more","catechism"],["star","Saints","Search saints with feast days","saints"],["box","Shopping","Catholic shops in one place","shopping"],["network","Catholic Hub","Every Catholic site, searchable","hub"],["calendar","Calendar","Feasts and colors — subscribable","calendar"]]
+    [["book","Daily Readings","Mass readings, new and traditional","readings"],["heart","Prayers","Classic prayers, FishEaters and more","prayers"],["book","The Bible","Douay-Rheims and other translations","bible"],["docs","Catechisms","CCC, Baltimore and more","catechism"],["star","Saints","Search saints with feast days","saints"],["box","Shopping","Catholic shops in one place","shopping"],["church","Mass Finder","Churches, times and websites near you","mass"],["star","Latin Mass Finder","Traditional Latin Mass near you","latinmass"],["network","Catholic Hub","Every Catholic site, searchable","hub"],["calendar","Calendar","Feasts and colors — subscribable","calendar"]]
       .map((t) => '<button class="tile" data-go="' + t[3] + '">' + ic(t[0]) + "<b>" + t[1] + "</b><span>" + t[2] + "</span></button>").join("") + "</div>";
   $("homeForm").onsubmit = (e) => { e.preventDefault(); const v = $("homeQ").value.trim(); if(v) webSearch(v); };
   $("goSite").onclick = () => runSiteSearch($("homeQ").value.trim());
@@ -114,13 +114,18 @@ function drawCal(root){
     '<div class="row" style="justify-content:space-between;margin:10px 0"><div class="row"><button class="ghost" id="cPrev" aria-label="Previous month">' + ic("prev") + '</button><h2 style="margin:0;min-width:11ch;text-align:center">' + Liturgy.MON[m] + " " + y + '</h2><button class="ghost" id="cNext" aria-label="Next month">' + ic("next") + '</button></div><button class="ghost" id="cToday">Today</button></div>' +
     '<div class="cal">' + Liturgy.DOWN.map((x) => '<div class="h">' + x.slice(0, 3) + "</div>").join("") + cells + "</div>" +
     '<div class="card" style="margin-top:16px"><div class="kicker">' + longDate(calSel) + " · " + formName(f) + "</div><h2>" + dotc(sel.color) + " " + esc(sel.name) + '</h2><div class="meta">' + esc(cap(sel.color)) + (sel.label ? " · " + esc(sel.label) : "") + " · " + esc(sel.season) + "</div>" +
-    (sel.also.length ? "<p>" + sel.also.map(esc).join("<br>") + "</p>" : "") + (sel.optional.length ? '<p class="meta">Optional memorials: ' + esc(sel.optional.join("; ")) + "</p>" : "") + '<div class="row"><button class="ghost" id="cRead">' + ic("book") + ' Readings for this day</button></div></div>' +
+    (sel.also.length ? "<p>" + sel.also.map(esc).join("<br>") + "</p>" : "") + (sel.optional.length ? '<p class="meta">Optional memorials: ' + esc(sel.optional.join("; ")) + "</p>" : "") + '<div class="row"><button class="ghost" id="cRead">' + ic("book") + ' Readings for this day</button></div>' + dayLinksHTML(sel, f, calSel) + '</div>' +
     subscribeHTML();
   root.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { const [yy, mm, dd] = b.dataset.d.split("-").map(Number); calSel = Liturgy.U(yy, mm, dd); if(calSel.getUTCMonth() !== calMon.getUTCMonth()) calMon = Liturgy.U(yy, mm, 1); drawCal(root); });
   $("cPrev").onclick = () => { calMon = Liturgy.U(y, m, 1); drawCal(root); }; $("cNext").onclick = () => { calMon = Liturgy.U(y, m + 2, 1); drawCal(root); };
   $("cToday").onclick = () => { calSel = todayUTC(); calMon = Liturgy.U(calSel.getUTCFullYear(), calSel.getUTCMonth() + 1, 1); drawCal(root); };
   $("cRead").onclick = () => { RD_DATE = Liturgy.ymd(calSel); go("readings"); };
   bindFormChips(root);
+}
+function dayLinksHTML(r, f, d){
+  const base = location.href.split("#")[0];
+  const L = Liturgy.links(r, f, d, "").filter((x) => x[0] !== "Readings for this day");
+  return '<div class="row" style="margin-top:10px;flex-wrap:wrap">' + L.map((x) => x[1][0] === "#" ? '<a class="ghost" href="' + esc(x[1]) + '">' + esc(x[0]) + "</a>" : '<a class="ghost" target="_blank" rel="noopener" href="' + esc(x[1]) + '">' + esc(x[0]) + " " + ic("external") + "</a>").join("") + "</div>";
 }
 function calUrl(fm, col){ return new URL("calendar/" + fm + "-" + col + ".ics", location.href).href; }
 function subscribeHTML(){
@@ -141,7 +146,7 @@ function subscribeHTML(){
 const RAPI = "https://cpbjr.github.io/catholic-readings-api";
 let RD_DATE = null;
 const doUrl = (d) => "https://www.divinumofficium.com/cgi-bin/missa/missa.pl?date=" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + "-" + d.getUTCFullYear() + "&lang2=English&version=Rubrics%201960%20-%201960";
-function loadDayOF(d){ const y = d.getUTCFullYear(), md = pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); return memo("rd" + y + md, () => getJSON(RAPI + "/readings/" + y + "/" + md + ".json")).catch(() => null); }
+function loadDayOF(d){ const y = d.getUTCFullYear(), md = pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); return memo("rd" + y + md, async () => { try{ return await getJSON(RAPI + "/readings/" + y + "/" + md + ".json", { ms:10000 }); }catch(e){ const sn = await snap("readings"); const v = sn && sn.days && sn.days[y + "-" + md]; if(v){ v.__snap = sn.updated; return v; } throw e; } }).catch(() => null); }
 const RLAB = [["firstReading","First Reading"],["psalm","Responsorial Psalm"],["secondReading","Second Reading"],["gospelAcclamation","Gospel Acclamation"],["gospel","Gospel"]];
 function readingRefs(res){ return RLAB.map(([k, l]) => { const v = res[k] || (res.readings && res.readings[k]); if(!v) return null; const ref = typeof v === "string" ? v : (v.reference || v.citation || v.ref || ""); return ref && /\d/.test(ref) ? [l, ref] : null; }).filter(Boolean); }
 function readingBlock(label, v){
@@ -160,12 +165,14 @@ inits.readings = async () => {
     const res = await loadDayOF(d);
     if(!res){ out.innerHTML = '<div class="err">The readings feed isn’t reachable right now. <a href="https://bible.usccb.org/bible/readings/' + pad(mm) + pad(dd) + String(yy).slice(2) + '.cfm" target="_blank" rel="noopener">Read today’s readings on USCCB ↗</a></div>'; return; }
     out.innerHTML = RLAB.map(([k, l]) => readingBlock(l, res[k] || (res.readings && res.readings[k]))).join("") || '<div class="err">No readings found for this date.</div>';
-    out.insertAdjacentHTML("beforeend", '<p class="meta">Readings feed: catholic-readings-api. Scripture text copyright belongs to its translators; tap “Read in the Bible” for public-domain translations.</p>');
+    out.insertAdjacentHTML("beforeend", '<p class="meta">Readings feed: catholic-readings-api' + (res.__snap ? " (saved copy from " + fmtDate(Date.parse(res.__snap)) + ")" : "") + '. Scripture text copyright belongs to its translators; tap “Read in the Bible” for public-domain translations.</p>');
   } else {
     out.innerHTML = '<div class="empty">Loading the Mass propers from Divinum Officium…</div>';
-    let html = null; try{ html = await memo("do" + dt, () => getText(doUrl(d), { ms:20000 })); }catch(e){}
+    let html = null, saved = false;
+    try{ html = await memo("tlm" + dt, () => getText("data/tlm/" + dt + ".html", { direct:true, ms:8000 })); if(html && html.length < 2000) html = null; else saved = !!html; }catch(e){}
+    if(!html){ try{ html = await memo("do" + dt, () => getText(doUrl(d), { ms:20000, check:(t) => !/just a moment|cf-browser-verification|challenge-platform/i.test(t.slice(0, 3000)) })); }catch(e){} }
     const link = '<p class="row"><a class="primary" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + ' Open the full Mass on Divinum Officium</a></p>';
-    if(!html){ out.innerHTML = '<div class="err">The Traditional Mass propers couldn’t be loaded here right now.</div>' + link; return; }
+    if(!html){ out.innerHTML = '<div class="err">The Traditional Mass propers couldn’t be loaded here. Divinum Officium protects its site with a Cloudflare check that blocks other websites from reading it, and no saved copy of this date has been created yet (the scheduled update saves the next few weeks). Use the button below to read it on Divinum Officium itself.</div>' + link; return; }
     const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("form,script,style,select,input,a[href^='#']").forEach((e) => e.remove());
     const text = (doc.body.innerText || doc.body.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
     const pick = (a, b) => { const i = text.indexOf(a); if(i < 0) return ""; const j = b ? text.indexOf(b, i + a.length) : -1; return text.slice(i, j > i ? j : i + 2500).trim(); };

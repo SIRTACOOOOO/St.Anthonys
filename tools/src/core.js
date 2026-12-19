@@ -5,7 +5,7 @@ const ic = (n, c) => '<svg class="i ' + (c || "") + '" aria-hidden="true"><use h
 const store = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 const load = (k) => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const jparse = (s, d) => { try{ const v = JSON.parse(s); return v == null ? d : v; }catch(e){ return d; } };
-const S = Object.assign({ icon:"medal", engine:"google", custom:"", proxy:true, theme:"auto", seasonal:true, defForm:"of", show:"both" }, jparse(load("sa_settings"), {}));
+const S = Object.assign({ icon:"medal", engine:"google", custom:"", proxy:true, theme:"auto", seasonal:true, proxyUrl:"", litColor:"today", defForm:"of", show:"both" }, jparse(load("sa_settings"), {}));
 const saveS = () => store("sa_settings", JSON.stringify(S));
 let MUTED = new Set(jparse(load("sa_muted"), []));
 const saveMuted = () => store("sa_muted", JSON.stringify([...MUTED]));
@@ -30,30 +30,68 @@ function applyLit(){
   const h = document.documentElement;
   const dark = S.theme === "dark" || (S.theme === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   h.dataset.theme = dark ? "dark" : "light";
-  if(S.seasonal){ h.dataset.lit = dayInfo(todayUTC()).color; } else delete h.dataset.lit;
+  if(S.seasonal === false || S.litColor === "plain") delete h.dataset.lit; else h.dataset.lit = (S.litColor && S.litColor !== "today") ? S.litColor : dayInfo(todayUTC()).color;
   const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = getComputedStyle(h).getPropertyValue("--brand").trim() || "#183b36";
   if(typeof applyIcon === "function") applyIcon();
 }
 
-/* ---- network ---- */
+/* ---- network: direct first, then helper services; limited concurrency, remembers which helpers are failing, explains failures ---- */
+const NET = { inflight:0, waiting:[], max:6, health:{}, last:null };
 const PROXIES = [
-  (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
-  (u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u),
-  (u) => "https://corsproxy.io/?url=" + encodeURIComponent(u)
+  { id:"allorigins", f:(u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u) },
+  { id:"codetabs", f:(u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u) },
+  { id:"corsproxy", f:(u) => "https://corsproxy.io/?url=" + encodeURIComponent(u) }
 ];
-async function tfetch(url, ms){
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000);
-  try{ const r = await fetch(url, { signal: ctl.signal }); if(!r.ok) throw new Error("HTTP " + r.status); return await r.text(); }
-  finally{ clearTimeout(t); }
+function proxyList(){
+  const l = []; const mine = (S.proxyUrl || "").trim();
+  if(/^https:\/\//i.test(mine)) l.push({ id:"your helper", f:(u) => mine.indexOf("%s") >= 0 ? mine.replace("%s", encodeURIComponent(u)) : mine + encodeURIComponent(u) });
+  return l.concat(PROXIES);
 }
+class NetError extends Error { constructor(url, reasons){ super("Couldn’t load " + url); this.url = url; this.reasons = reasons || []; } }
+const whyOf = (e) => e && e.name === "AbortError" ? "timed out" : e && e.status === 429 ? "rate limited (HTTP 429)" : e && e.status ? "HTTP " + e.status : e && e.message === "empty" ? "empty reply" : e && e.message === "bad" ? "unexpected reply" : "blocked by the site, or no connection";
+async function slot(fn){
+  if(NET.inflight >= NET.max) await new Promise((r) => NET.waiting.push(r));
+  NET.inflight++; try{ return await fn(); } finally{ NET.inflight--; const n = NET.waiting.shift(); if(n) n(); }
+}
+async function tfetch(url, ms){
+  return slot(async () => {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000);
+    try{ const r = await fetch(url, { signal: ctl.signal }); if(!r.ok){ const e = new Error("HTTP " + r.status); e.status = r.status; throw e; } return await r.text(); }
+    finally{ clearTimeout(t); }
+  });
+}
+const pDown = (id) => { const h = NET.health[id]; return h && h.until > Date.now(); };
+const pBad = (id) => { const h = NET.health[id] = NET.health[id] || { fails:0, until:0 }; if(++h.fails >= 2) h.until = Date.now() + 3 * 60000; };
+const pOk = (id) => { NET.health[id] = { fails:0, until:0 }; };
+const looksBad = (t) => !t || t.length < 20 || /^\s*(error|too many requests|rate limit|access denied)/i.test(t) || /<title>[^<]*(just a moment|attention required|access denied|403 forbidden)/i.test(t.slice(0, 600));
 async function getText(url, opt){
-  opt = opt || {};
-  try{ return await tfetch(url, opt.ms); }
-  catch(e){
-    if(opt.direct || !S.proxy) throw e;
-    for(const p of PROXIES){ try{ const t = await tfetch(p(url), opt.ms || 15000); if(t && t.length > 20) return t; }catch(_){} }
-    throw e;
+  opt = opt || {}; const reasons = [];
+  try{ const t = await tfetch(url, opt.ms); if(opt.check && !opt.check(t)) throw new Error("bad"); return t; }
+  catch(e){ reasons.push("direct: " + whyOf(e)); if(e.status === 404 || e.status === 410){ const ne = new NetError(url, reasons); ne.notFound = true; if(!opt.direct) NET.last = { t:Date.now(), err:ne }; throw ne; } }
+  if(!opt.direct && S.proxy){
+    let list = proxyList().filter((p) => !pDown(p.id)); if(!list.length) list = proxyList();
+    for(const p of list){
+      try{ const t = await tfetch(p.f(url), opt.ms || 15000); if(looksBad(t) || (opt.check && !opt.check(t))) throw new Error("bad"); pOk(p.id); return t; }
+      catch(e){ pBad(p.id); reasons.push(p.id + ": " + whyOf(e)); }
+    }
   }
+  const err = new NetError(url, reasons); if(!opt.direct) NET.last = { t:Date.now(), err }; throw err;
+}
+function netWhy(){
+  if(navigator.onLine === false) return "You appear to be offline.";
+  const n = NET.last; if(!n || Date.now() - n.t > 120000) return "";
+  if(n.err.notFound) return "The source says that page doesn’t exist.";
+  return "Tried " + n.err.reasons.join("; ") + ".";
+}
+function retryAll(){ NET.health = {}; NET.last = null; if(typeof SHOP !== "undefined"){ SHOP.loading = null; SHOP.loaded = false; } if(typeof ART !== "undefined"){ ART.loading = null; ART.loaded = false; } route(true); }
+function decorateErr(el){
+  if(el.dataset.why) return; el.dataset.why = "1"; const w = netWhy();
+  el.insertAdjacentHTML("beforeend", (w ? '<div class="meta why" style="margin-top:6px">' + esc(w) + "</div>" : "") + '<div class="row" style="margin-top:8px"><button class="ghost" data-retry>' + ic("refresh") + " Try again</button></div>");
+  el.querySelector("[data-retry]").onclick = retryAll;
+}
+function watchErrors(){
+  const m = document.querySelector("main"); if(!m || !window.MutationObserver) return;
+  new MutationObserver((ms) => ms.forEach((x) => x.addedNodes.forEach((n) => { if(n.nodeType !== 1) return; if(n.matches(".err")) decorateErr(n); n.querySelectorAll && n.querySelectorAll(".err").forEach(decorateErr); }))).observe(m, { childList:true, subtree:true });
 }
 const getJSON = async (u, o) => JSON.parse(await getText(u, o));
 const cache = new Map();
@@ -124,7 +162,7 @@ const MEDAL_MASK = "data:image/png;base64,/*MASK*/";
 let maskImg = null;
 const maskReady = new Promise((res) => { const i = new Image(); i.onload = () => { maskImg = i; res(); }; i.onerror = res; i.src = MEDAL_MASK; });
 const hx2 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-function anthonyIcon(col){ const c = ICON_COL[col] || ICON_COL.green; return "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="' + c.tile + '"/><circle cx="256" cy="256" r="184" fill="none" stroke="' + c.ring + '" stroke-width="12"/><path d="M232 112h48v112h112v48H280v128h-48V272H120v-48h112z" fill="' + c.cross + '"/><circle cx="256" cy="256" r="12" fill="' + c.dot + '"/></svg>'); }
+function anthonyIcon(col){ return "icons/anthony-" + (ICON_COL[col] ? col : "green") + ".svg"; }
 function medalIcon(col, size){
   const c = ICON_COL[col] || ICON_COL.green; const S = size || 128, cv = document.createElement("canvas"); cv.width = cv.height = S; const x = cv.getContext("2d");
   const rr = S * .22; x.fillStyle = c.tile; x.beginPath(); x.roundRect ? x.roundRect(0, 0, S, S, rr) : x.rect(0, 0, S, S); x.fill();
@@ -162,7 +200,7 @@ function initMenu(){
 const PAGES = [
   ["home","Home","home",""],["calendar","Calendar","calendar","Today"],["readings","Daily Readings","book","Today"],["prayers","Prayers","heart","Pray & Read"],["bible","Bible","book","Pray & Read"],
   ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],
-  ["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
+  ["mass","Mass Finder","church","Discover"],["latinmass","Latin Mass Finder","star","Discover"],["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
 ];
 const inits = {};
 function buildNav(){

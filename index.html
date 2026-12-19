@@ -89,6 +89,8 @@ input.f,select.f,textarea.f{width:100%;border:1px solid var(--line);background:v
 .reader h2{font-size:26px}.reader p{margin:0 0 1em}.reader img{max-width:100%;height:auto;border-radius:8px}
 .reader .para,.reader .pre{white-space:pre-wrap}
 .verse{margin:0 0 .45em;position:relative}.verse sup{color:var(--gold);font-weight:700;margin-right:5px}
+.verse{cursor:pointer;border-radius:6px;padding:1px 4px;margin-left:-4px}.verse:hover{background:var(--surface2)}.verse.sel{background:#b8913f40;box-shadow:inset 3px 0 0 var(--gold)}
+.selbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:45;display:flex;gap:8px;align-items:center;background:var(--brand);color:var(--onbrand);padding:8px 10px 8px 16px;border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--gold);max-width:calc(100vw - 20px)}.selbar .ghost{background:#ffffff1c;border-color:#ffffff44;color:inherit}
 .verse.hl{background:#bd985633;border-radius:6px;padding:2px 4px}
 .verse .sh{opacity:0;margin-left:6px;border:0;background:none;cursor:pointer;color:var(--muted)}.verse:hover .sh,.verse:focus-within .sh,.verse.hl .sh{opacity:1}
 .vh{font-weight:700;margin:14px 0 6px;color:var(--goldtxt)}
@@ -127,6 +129,7 @@ footer.foot{border-top:1px solid var(--line);color:var(--muted);font-size:13px;p
 @media(max-width:520px){#themeBtn,#litBtn{display:none}.brand small{display:none}
 }
 @media(prefers-reduced-motion:reduce){nav#side{transition:none}}
+#mfOut .card{margin-top:12px}
 
 </style>
 </head>
@@ -189,7 +192,7 @@ footer.foot{border-top:1px solid var(--line);color:var(--muted);font-size:13px;p
     <section class="page" id="p-home"></section><section class="page" id="p-calendar"></section><section class="page" id="p-readings"></section>
     <section class="page" id="p-prayers"></section><section class="page" id="p-bible"></section><section class="page" id="p-catechism"></section>
     <section class="page" id="p-saints"></section><section class="page" id="p-shopping"></section><section class="page" id="p-articles"></section>
-    <section class="page" id="p-mine"></section><section class="page" id="p-hub"></section><section class="page" id="p-settings"></section>
+    <section class="page" id="p-mass"></section><section class="page" id="p-latinmass"></section><section class="page" id="p-mine"></section><section class="page" id="p-hub"></section><section class="page" id="p-settings"></section>
     <footer class="foot">St. Anthony’s Catholic Search · Ad majorem Dei gloriam. Third-party text is shown for reading with a link to the original. Icons: GNOME Adwaita (CC-BY-SA 3.0).</footer>
   </main>
 </div>
@@ -690,7 +693,21 @@ footer.foot{border-top:1px solid var(--line);color:var(--muted);font-size:13px;p
     return res.slice(0, limit || 8);
   }
 
-  var L = { easter: easter, advent1: advent1, compute: compute, feastsFor: feastsFor, ymd: ymd, MON: MON, DOWN: DOWN, DATA: DATA, U: U, add: add, ofDates: ofDates };
+  var FE = { 'Advent': 'advent', 'Christmas': 'christmastide', 'Epiphany': 'christmastide', 'Time after Epiphany': 'timeafterepiphany', 'Septuagesima': 'septuagesima', 'Lent': 'lent', 'Passiontide': 'lent', 'Holy Week': 'lent', 'Easter': 'eastertide', 'Pentecost': 'eastertide', 'Time after Pentecost': 'timeafterpentecost' };
+  function links(r, form, d, base) {
+    base = base || '';
+    var y = d.getUTCFullYear(), m = P2(d.getUTCMonth() + 1), dd = P2(d.getUTCDate()), out = [];
+    var isSaint = !/feria|sunday|week|ember|octave|vigil|ordinary|lent|advent|easter|christmas/i.test(r.name) || /^(st|saint|bl|our lady|the (holy|most|immaculate|nativity|assumption|presentation|visitation|transfiguration|exaltation|dedication|solemnity)|all |the (annunciation|ascension|chair))/i.test(r.name);
+    out.push(['Readings for this day', base + '#readings']);
+    if (isSaint) out.push(['Read about it on this site', base + '#saint:' + encodeURIComponent(r.name.replace(/^The /, ''))]);
+    out.push(['Prayers', base + '#prayers']);
+    var fe = FE[r.season] || (form === 'of' && r.season === 'Ordinary Time' ? 'timeafterpentecost' : '');
+    if (fe) out.push(['FishEaters: ' + r.season, 'https://www.fisheaters.com/customs.html#' + fe]);
+    out.push(['New Advent', 'https://www.google.com/search?q=' + encodeURIComponent('site:newadvent.org ' + (isSaint ? r.name.replace(/^The /, '') : r.season))]);
+    out.push([form === 'ef' ? 'Mass texts (Divinum Officium)' : 'Readings (USCCB)', form === 'ef' ? 'https://www.divinumofficium.com/cgi-bin/missa/missa.pl?date=' + m + '-' + dd + '-' + y : 'https://bible.usccb.org/bible/readings/' + m + dd + String(y).slice(2) + '.cfm']);
+    return out;
+  }
+  var L = { links: links, easter: easter, advent1: advent1, compute: compute, feastsFor: feastsFor, ymd: ymd, MON: MON, DOWN: DOWN, DATA: DATA, U: U, add: add, ofDates: ofDates };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else root.Liturgy = L;
 })(typeof window !== 'undefined' ? window : this);
 /*LITURGY_END*/
@@ -833,7 +850,7 @@ const ic = (n, c) => '<svg class="i ' + (c || "") + '" aria-hidden="true"><use h
 const store = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 const load = (k) => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const jparse = (s, d) => { try{ const v = JSON.parse(s); return v == null ? d : v; }catch(e){ return d; } };
-const S = Object.assign({ icon:"medal", engine:"google", custom:"", proxy:true, theme:"auto", seasonal:true, defForm:"of", show:"both" }, jparse(load("sa_settings"), {}));
+const S = Object.assign({ icon:"medal", engine:"google", custom:"", proxy:true, theme:"auto", seasonal:true, proxyUrl:"", litColor:"today", defForm:"of", show:"both" }, jparse(load("sa_settings"), {}));
 const saveS = () => store("sa_settings", JSON.stringify(S));
 let MUTED = new Set(jparse(load("sa_muted"), []));
 const saveMuted = () => store("sa_muted", JSON.stringify([...MUTED]));
@@ -858,30 +875,68 @@ function applyLit(){
   const h = document.documentElement;
   const dark = S.theme === "dark" || (S.theme === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   h.dataset.theme = dark ? "dark" : "light";
-  if(S.seasonal){ h.dataset.lit = dayInfo(todayUTC()).color; } else delete h.dataset.lit;
+  if(S.seasonal === false || S.litColor === "plain") delete h.dataset.lit; else h.dataset.lit = (S.litColor && S.litColor !== "today") ? S.litColor : dayInfo(todayUTC()).color;
   const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = getComputedStyle(h).getPropertyValue("--brand").trim() || "#183b36";
   if(typeof applyIcon === "function") applyIcon();
 }
 
-/* ---- network ---- */
+/* ---- network: direct first, then helper services; limited concurrency, remembers which helpers are failing, explains failures ---- */
+const NET = { inflight:0, waiting:[], max:6, health:{}, last:null };
 const PROXIES = [
-  (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
-  (u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u),
-  (u) => "https://corsproxy.io/?url=" + encodeURIComponent(u)
+  { id:"allorigins", f:(u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u) },
+  { id:"codetabs", f:(u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u) },
+  { id:"corsproxy", f:(u) => "https://corsproxy.io/?url=" + encodeURIComponent(u) }
 ];
-async function tfetch(url, ms){
-  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000);
-  try{ const r = await fetch(url, { signal: ctl.signal }); if(!r.ok) throw new Error("HTTP " + r.status); return await r.text(); }
-  finally{ clearTimeout(t); }
+function proxyList(){
+  const l = []; const mine = (S.proxyUrl || "").trim();
+  if(/^https:\/\//i.test(mine)) l.push({ id:"your helper", f:(u) => mine.indexOf("%s") >= 0 ? mine.replace("%s", encodeURIComponent(u)) : mine + encodeURIComponent(u) });
+  return l.concat(PROXIES);
 }
+class NetError extends Error { constructor(url, reasons){ super("Couldn’t load " + url); this.url = url; this.reasons = reasons || []; } }
+const whyOf = (e) => e && e.name === "AbortError" ? "timed out" : e && e.status === 429 ? "rate limited (HTTP 429)" : e && e.status ? "HTTP " + e.status : e && e.message === "empty" ? "empty reply" : e && e.message === "bad" ? "unexpected reply" : "blocked by the site, or no connection";
+async function slot(fn){
+  if(NET.inflight >= NET.max) await new Promise((r) => NET.waiting.push(r));
+  NET.inflight++; try{ return await fn(); } finally{ NET.inflight--; const n = NET.waiting.shift(); if(n) n(); }
+}
+async function tfetch(url, ms){
+  return slot(async () => {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms || 12000);
+    try{ const r = await fetch(url, { signal: ctl.signal }); if(!r.ok){ const e = new Error("HTTP " + r.status); e.status = r.status; throw e; } return await r.text(); }
+    finally{ clearTimeout(t); }
+  });
+}
+const pDown = (id) => { const h = NET.health[id]; return h && h.until > Date.now(); };
+const pBad = (id) => { const h = NET.health[id] = NET.health[id] || { fails:0, until:0 }; if(++h.fails >= 2) h.until = Date.now() + 3 * 60000; };
+const pOk = (id) => { NET.health[id] = { fails:0, until:0 }; };
+const looksBad = (t) => !t || t.length < 20 || /^\s*(error|too many requests|rate limit|access denied)/i.test(t) || /<title>[^<]*(just a moment|attention required|access denied|403 forbidden)/i.test(t.slice(0, 600));
 async function getText(url, opt){
-  opt = opt || {};
-  try{ return await tfetch(url, opt.ms); }
-  catch(e){
-    if(opt.direct || !S.proxy) throw e;
-    for(const p of PROXIES){ try{ const t = await tfetch(p(url), opt.ms || 15000); if(t && t.length > 20) return t; }catch(_){} }
-    throw e;
+  opt = opt || {}; const reasons = [];
+  try{ const t = await tfetch(url, opt.ms); if(opt.check && !opt.check(t)) throw new Error("bad"); return t; }
+  catch(e){ reasons.push("direct: " + whyOf(e)); if(e.status === 404 || e.status === 410){ const ne = new NetError(url, reasons); ne.notFound = true; if(!opt.direct) NET.last = { t:Date.now(), err:ne }; throw ne; } }
+  if(!opt.direct && S.proxy){
+    let list = proxyList().filter((p) => !pDown(p.id)); if(!list.length) list = proxyList();
+    for(const p of list){
+      try{ const t = await tfetch(p.f(url), opt.ms || 15000); if(looksBad(t) || (opt.check && !opt.check(t))) throw new Error("bad"); pOk(p.id); return t; }
+      catch(e){ pBad(p.id); reasons.push(p.id + ": " + whyOf(e)); }
+    }
   }
+  const err = new NetError(url, reasons); if(!opt.direct) NET.last = { t:Date.now(), err }; throw err;
+}
+function netWhy(){
+  if(navigator.onLine === false) return "You appear to be offline.";
+  const n = NET.last; if(!n || Date.now() - n.t > 120000) return "";
+  if(n.err.notFound) return "The source says that page doesn’t exist.";
+  return "Tried " + n.err.reasons.join("; ") + ".";
+}
+function retryAll(){ NET.health = {}; NET.last = null; if(typeof SHOP !== "undefined"){ SHOP.loading = null; SHOP.loaded = false; } if(typeof ART !== "undefined"){ ART.loading = null; ART.loaded = false; } route(true); }
+function decorateErr(el){
+  if(el.dataset.why) return; el.dataset.why = "1"; const w = netWhy();
+  el.insertAdjacentHTML("beforeend", (w ? '<div class="meta why" style="margin-top:6px">' + esc(w) + "</div>" : "") + '<div class="row" style="margin-top:8px"><button class="ghost" data-retry>' + ic("refresh") + " Try again</button></div>");
+  el.querySelector("[data-retry]").onclick = retryAll;
+}
+function watchErrors(){
+  const m = document.querySelector("main"); if(!m || !window.MutationObserver) return;
+  new MutationObserver((ms) => ms.forEach((x) => x.addedNodes.forEach((n) => { if(n.nodeType !== 1) return; if(n.matches(".err")) decorateErr(n); n.querySelectorAll && n.querySelectorAll(".err").forEach(decorateErr); }))).observe(m, { childList:true, subtree:true });
 }
 const getJSON = async (u, o) => JSON.parse(await getText(u, o));
 const cache = new Map();
@@ -952,7 +1007,7 @@ const MEDAL_MASK = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALAAAACwCAMAAA
 let maskImg = null;
 const maskReady = new Promise((res) => { const i = new Image(); i.onload = () => { maskImg = i; res(); }; i.onerror = res; i.src = MEDAL_MASK; });
 const hx2 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-function anthonyIcon(col){ const c = ICON_COL[col] || ICON_COL.green; return "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="' + c.tile + '"/><circle cx="256" cy="256" r="184" fill="none" stroke="' + c.ring + '" stroke-width="12"/><path d="M232 112h48v112h112v48H280v128h-48V272H120v-48h112z" fill="' + c.cross + '"/><circle cx="256" cy="256" r="12" fill="' + c.dot + '"/></svg>'); }
+function anthonyIcon(col){ return "icons/anthony-" + (ICON_COL[col] ? col : "green") + ".svg"; }
 function medalIcon(col, size){
   const c = ICON_COL[col] || ICON_COL.green; const S = size || 128, cv = document.createElement("canvas"); cv.width = cv.height = S; const x = cv.getContext("2d");
   const rr = S * .22; x.fillStyle = c.tile; x.beginPath(); x.roundRect ? x.roundRect(0, 0, S, S, rr) : x.rect(0, 0, S, S); x.fill();
@@ -990,7 +1045,7 @@ function initMenu(){
 const PAGES = [
   ["home","Home","home",""],["calendar","Calendar","calendar","Today"],["readings","Daily Readings","book","Today"],["prayers","Prayers","heart","Pray & Read"],["bible","Bible","book","Pray & Read"],
   ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],
-  ["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
+  ["mass","Mass Finder","church","Discover"],["latinmass","Latin Mass Finder","star","Discover"],["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
 ];
 const inits = {};
 function buildNav(){
@@ -1053,7 +1108,7 @@ async function homeInit(){
     '</div>' +
     '<h2 style="margin-top:26px">Latest articles</h2><div id="homeArts"><div class="empty">Loading articles…</div></div><p><button class="ghost" data-go="articles">All articles ' + ic("next") + '</button></p>' +
     '<h2 style="margin-top:26px">Explore the library</h2><div class="grid g3">' +
-    [["book","Daily Readings","Mass readings, new and traditional","readings"],["heart","Prayers","Classic prayers, FishEaters and more","prayers"],["book","The Bible","Douay-Rheims and other translations","bible"],["docs","Catechisms","CCC, Baltimore and more","catechism"],["star","Saints","Search saints with feast days","saints"],["box","Shopping","Catholic shops in one place","shopping"],["network","Catholic Hub","Every Catholic site, searchable","hub"],["calendar","Calendar","Feasts and colors — subscribable","calendar"]]
+    [["book","Daily Readings","Mass readings, new and traditional","readings"],["heart","Prayers","Classic prayers, FishEaters and more","prayers"],["book","The Bible","Douay-Rheims and other translations","bible"],["docs","Catechisms","CCC, Baltimore and more","catechism"],["star","Saints","Search saints with feast days","saints"],["box","Shopping","Catholic shops in one place","shopping"],["church","Mass Finder","Churches, times and websites near you","mass"],["star","Latin Mass Finder","Traditional Latin Mass near you","latinmass"],["network","Catholic Hub","Every Catholic site, searchable","hub"],["calendar","Calendar","Feasts and colors — subscribable","calendar"]]
       .map((t) => '<button class="tile" data-go="' + t[3] + '">' + ic(t[0]) + "<b>" + t[1] + "</b><span>" + t[2] + "</span></button>").join("") + "</div>";
   $("homeForm").onsubmit = (e) => { e.preventDefault(); const v = $("homeQ").value.trim(); if(v) webSearch(v); };
   $("goSite").onclick = () => runSiteSearch($("homeQ").value.trim());
@@ -1134,13 +1189,18 @@ function drawCal(root){
     '<div class="row" style="justify-content:space-between;margin:10px 0"><div class="row"><button class="ghost" id="cPrev" aria-label="Previous month">' + ic("prev") + '</button><h2 style="margin:0;min-width:11ch;text-align:center">' + Liturgy.MON[m] + " " + y + '</h2><button class="ghost" id="cNext" aria-label="Next month">' + ic("next") + '</button></div><button class="ghost" id="cToday">Today</button></div>' +
     '<div class="cal">' + Liturgy.DOWN.map((x) => '<div class="h">' + x.slice(0, 3) + "</div>").join("") + cells + "</div>" +
     '<div class="card" style="margin-top:16px"><div class="kicker">' + longDate(calSel) + " · " + formName(f) + "</div><h2>" + dotc(sel.color) + " " + esc(sel.name) + '</h2><div class="meta">' + esc(cap(sel.color)) + (sel.label ? " · " + esc(sel.label) : "") + " · " + esc(sel.season) + "</div>" +
-    (sel.also.length ? "<p>" + sel.also.map(esc).join("<br>") + "</p>" : "") + (sel.optional.length ? '<p class="meta">Optional memorials: ' + esc(sel.optional.join("; ")) + "</p>" : "") + '<div class="row"><button class="ghost" id="cRead">' + ic("book") + ' Readings for this day</button></div></div>' +
+    (sel.also.length ? "<p>" + sel.also.map(esc).join("<br>") + "</p>" : "") + (sel.optional.length ? '<p class="meta">Optional memorials: ' + esc(sel.optional.join("; ")) + "</p>" : "") + '<div class="row"><button class="ghost" id="cRead">' + ic("book") + ' Readings for this day</button></div>' + dayLinksHTML(sel, f, calSel) + '</div>' +
     subscribeHTML();
   root.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { const [yy, mm, dd] = b.dataset.d.split("-").map(Number); calSel = Liturgy.U(yy, mm, dd); if(calSel.getUTCMonth() !== calMon.getUTCMonth()) calMon = Liturgy.U(yy, mm, 1); drawCal(root); });
   $("cPrev").onclick = () => { calMon = Liturgy.U(y, m, 1); drawCal(root); }; $("cNext").onclick = () => { calMon = Liturgy.U(y, m + 2, 1); drawCal(root); };
   $("cToday").onclick = () => { calSel = todayUTC(); calMon = Liturgy.U(calSel.getUTCFullYear(), calSel.getUTCMonth() + 1, 1); drawCal(root); };
   $("cRead").onclick = () => { RD_DATE = Liturgy.ymd(calSel); go("readings"); };
   bindFormChips(root);
+}
+function dayLinksHTML(r, f, d){
+  const base = location.href.split("#")[0];
+  const L = Liturgy.links(r, f, d, "").filter((x) => x[0] !== "Readings for this day");
+  return '<div class="row" style="margin-top:10px;flex-wrap:wrap">' + L.map((x) => x[1][0] === "#" ? '<a class="ghost" href="' + esc(x[1]) + '">' + esc(x[0]) + "</a>" : '<a class="ghost" target="_blank" rel="noopener" href="' + esc(x[1]) + '">' + esc(x[0]) + " " + ic("external") + "</a>").join("") + "</div>";
 }
 function calUrl(fm, col){ return new URL("calendar/" + fm + "-" + col + ".ics", location.href).href; }
 function subscribeHTML(){
@@ -1161,7 +1221,7 @@ function subscribeHTML(){
 const RAPI = "https://cpbjr.github.io/catholic-readings-api";
 let RD_DATE = null;
 const doUrl = (d) => "https://www.divinumofficium.com/cgi-bin/missa/missa.pl?date=" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + "-" + d.getUTCFullYear() + "&lang2=English&version=Rubrics%201960%20-%201960";
-function loadDayOF(d){ const y = d.getUTCFullYear(), md = pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); return memo("rd" + y + md, () => getJSON(RAPI + "/readings/" + y + "/" + md + ".json")).catch(() => null); }
+function loadDayOF(d){ const y = d.getUTCFullYear(), md = pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); return memo("rd" + y + md, async () => { try{ return await getJSON(RAPI + "/readings/" + y + "/" + md + ".json", { ms:10000 }); }catch(e){ const sn = await snap("readings"); const v = sn && sn.days && sn.days[y + "-" + md]; if(v){ v.__snap = sn.updated; return v; } throw e; } }).catch(() => null); }
 const RLAB = [["firstReading","First Reading"],["psalm","Responsorial Psalm"],["secondReading","Second Reading"],["gospelAcclamation","Gospel Acclamation"],["gospel","Gospel"]];
 function readingRefs(res){ return RLAB.map(([k, l]) => { const v = res[k] || (res.readings && res.readings[k]); if(!v) return null; const ref = typeof v === "string" ? v : (v.reference || v.citation || v.ref || ""); return ref && /\d/.test(ref) ? [l, ref] : null; }).filter(Boolean); }
 function readingBlock(label, v){
@@ -1180,12 +1240,14 @@ inits.readings = async () => {
     const res = await loadDayOF(d);
     if(!res){ out.innerHTML = '<div class="err">The readings feed isn’t reachable right now. <a href="https://bible.usccb.org/bible/readings/' + pad(mm) + pad(dd) + String(yy).slice(2) + '.cfm" target="_blank" rel="noopener">Read today’s readings on USCCB ↗</a></div>'; return; }
     out.innerHTML = RLAB.map(([k, l]) => readingBlock(l, res[k] || (res.readings && res.readings[k]))).join("") || '<div class="err">No readings found for this date.</div>';
-    out.insertAdjacentHTML("beforeend", '<p class="meta">Readings feed: catholic-readings-api. Scripture text copyright belongs to its translators; tap “Read in the Bible” for public-domain translations.</p>');
+    out.insertAdjacentHTML("beforeend", '<p class="meta">Readings feed: catholic-readings-api' + (res.__snap ? " (saved copy from " + fmtDate(Date.parse(res.__snap)) + ")" : "") + '. Scripture text copyright belongs to its translators; tap “Read in the Bible” for public-domain translations.</p>');
   } else {
     out.innerHTML = '<div class="empty">Loading the Mass propers from Divinum Officium…</div>';
-    let html = null; try{ html = await memo("do" + dt, () => getText(doUrl(d), { ms:20000 })); }catch(e){}
+    let html = null, saved = false;
+    try{ html = await memo("tlm" + dt, () => getText("data/tlm/" + dt + ".html", { direct:true, ms:8000 })); if(html && html.length < 2000) html = null; else saved = !!html; }catch(e){}
+    if(!html){ try{ html = await memo("do" + dt, () => getText(doUrl(d), { ms:20000, check:(t) => !/just a moment|cf-browser-verification|challenge-platform/i.test(t.slice(0, 3000)) })); }catch(e){} }
     const link = '<p class="row"><a class="primary" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + ' Open the full Mass on Divinum Officium</a></p>';
-    if(!html){ out.innerHTML = '<div class="err">The Traditional Mass propers couldn’t be loaded here right now.</div>' + link; return; }
+    if(!html){ out.innerHTML = '<div class="err">The Traditional Mass propers couldn’t be loaded here. Divinum Officium protects its site with a Cloudflare check that blocks other websites from reading it, and no saved copy of this date has been created yet (the scheduled update saves the next few weeks). Use the button below to read it on Divinum Officium itself.</div>' + link; return; }
     const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("form,script,style,select,input,a[href^='#']").forEach((e) => e.remove());
     const text = (doc.body.innerText || doc.body.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
     const pick = (a, b) => { const i = text.indexOf(a); if(i < 0) return ""; const j = b ? text.indexOf(b, i + a.length) : -1; return text.slice(i, j > i ? j : i + 2500).trim(); };
@@ -1198,10 +1260,10 @@ inits.home = (force) => { if(!$("p-home").dataset.f || force || $("p-home").data
 
 /* ===================== Bible, Catechism, Prayers ===================== */
 const DRB = "https://thedouayrheims.com", HAO = "https://bible.helloao.org/api";
-const DRB_SLUGS = "genesis exodus leviticus numbers deuteronomy josue judges ruth 1-kings 2-kings 3-kings 4-kings 1-paralipomenon 2-paralipomenon 1-esdras 2-esdras tobias judith esther job psalms proverbs ecclesiastes canticle-of-canticles wisdom ecclesiasticus isaie jeremie lamentations baruch ezechiel daniel osee joel amos abdias jonas micheas nahum habacuc sophonias aggeus zacharias malachias 1-machabees 2-machabees matthew mark luke john acts romans 1-corinthians 2-corinthians galatians ephesians philippians colossians 1-thessalonians 2-thessalonians 1-timothy 2-timothy titus philemon hebrews james 1-peter 2-peter 1-john 2-john 3-john jude apocalypse".split(" ");
+const DRB_SLUGS = "genesis exodus leviticus numbers deuteronomy josue judges ruth 1-kings 2-kings 3-kings 4-kings 1-paralipomenon 2-paralipomenon 1-esdras 2-esdras tobias judith esther 1-machabees 2-machabees job psalms proverbs ecclesiastes canticle-of-canticles wisdom ecclesiasticus isaie jeremie lamentations baruch ezechiel daniel osee joel amos abdias jonas micheas nahum habacuc sophonias aggeus zacharias malachie prayer-of-manasses 3-esdras 4-esdras matthew mark luke john acts romans 1-corinthians 2-corinthians galatians ephesians philippians colossians 1-thessalonians 2-thessalonians 1-timothy 2-timothy titus philemon hebrews james 1-peter 2-peter 1-john 2-john 3-john jude apocalypse".split(" ");
 const titleize = (s) => s.split("-").map((w) => /^\d/.test(w) ? w : (w === "of" ? w : w[0].toUpperCase() + w.slice(1))).join(" ").replace(/^(\d) /, "$1 ");
 const DRB_BOOKS = DRB_SLUGS.map((s) => ({ id:s, name:titleize(s) }));
-const DRB_ALIAS = { josue:["joshua"], "1-kings":["1samuel","1sam"], "2-kings":["2samuel","2sam"], "3-kings":["1kings"], "4-kings":["2kings"], "1-paralipomenon":["1chronicles"], "2-paralipomenon":["2chronicles"], "1-esdras":["ezra"], "2-esdras":["nehemiah"], tobias:["tobit"], psalms:["psalm"], "canticle-of-canticles":["songofsongs","songofsolomon","canticles","songofsong"], ecclesiasticus:["sirach"], isaie:["isaiah"], jeremie:["jeremiah"], ezechiel:["ezekiel"], osee:["hosea"], abdias:["obadiah"], jonas:["jonah"], micheas:["micah"], habacuc:["habakkuk"], sophonias:["zephaniah"], aggeus:["haggai"], zacharias:["zechariah"], malachias:["malachi"], "1-machabees":["1maccabees"], "2-machabees":["2maccabees"], apocalypse:["revelation","revelations"] };
+const DRB_ALIAS = { josue:["joshua"], "1-kings":["1samuel","1sam"], "2-kings":["2samuel","2sam"], "3-kings":["1kings"], "4-kings":["2kings"], "1-paralipomenon":["1chronicles"], "2-paralipomenon":["2chronicles"], "1-esdras":["ezra"], "2-esdras":["nehemiah"], tobias:["tobit"], psalms:["psalm"], "canticle-of-canticles":["songofsongs","songofsolomon","canticles","songofsong"], ecclesiasticus:["sirach"], isaie:["isaiah"], jeremie:["jeremiah"], ezechiel:["ezekiel"], osee:["hosea"], abdias:["obadiah"], jonas:["jonah"], micheas:["micah"], habacuc:["habakkuk"], sophonias:["zephaniah"], aggeus:["haggai"], zacharias:["zechariah"], malachie:["malachi","malachias"], "1-machabees":["1maccabees"], "2-machabees":["2maccabees"], apocalypse:["revelation","revelations"] };
 const normName = (s) => String(s).toLowerCase().replace(/\bfirst\b|\bi\b(?=\s)/, "1").replace(/\bsecond\b|\bii\b(?=\s)/, "2").replace(/\bthird\b|\biii\b(?=\s)/, "3").replace(/[^a-z0-9]/g, "");
 const DRB_LOOKUP = {};
 DRB_BOOKS.forEach((b) => { DRB_LOOKUP[normName(b.name)] = b.id; (DRB_ALIAS[b.id] || []).forEach((a) => { if(!DRB_LOOKUP[a]) DRB_LOOKUP[a] = b.id; }); });
@@ -1228,7 +1290,8 @@ async function loadTranslations(){
   if(B.trans) return B.trans;
   try{
     const d = await memo("haotr", () => getJSON(HAO + "/available_translations.json"));
-    const list = (d.translations || d || []).filter((t) => /^en/i.test(t.language || t.languageCode || "") || /english/i.test(t.languageEnglishName || t.languageName || ""));
+    const CATH = /douay|rheims|(?:^|[^a-z])(?:dra|drv|webc|cpdv|nab\w*)(?:[^a-z]|$)|catholic|vulgate|clementine|challoner|jerusalem|knox|rsv.?ce/i;
+    const list = (d.translations || d || []).filter((t) => CATH.test([t.id, t.name, t.englishName, t.shortName].join(" ")) && (/^(en|la)/i.test(t.language || t.languageCode || "") || /english|latin/i.test(t.languageEnglishName || t.languageName || "")));
     B.trans = list.map((t) => ({ id:t.id, name:(t.englishName || t.name || t.id) + " (" + t.id + ")" })).sort((a, b) => a.name.localeCompare(b.name));
   }catch(e){ B.trans = []; }
   return B.trans;
@@ -1236,7 +1299,7 @@ async function loadTranslations(){
 async function fillTranslations(){
   const sel = $("bibleTr"); const cur = sel.value || "drb"; const tr = await loadTranslations();
   let h = '<optgroup label="Catholic"><option value="drb">Douay-Rheims (Challoner)</option><option value="nabre">NABRE (read on USCCB)</option></optgroup>';
-  if(tr.length) h += '<optgroup label="More translations (English)">' + tr.map((t) => '<option value="hao:' + esc(t.id) + '">' + esc(t.name) + "</option>").join("") + "</optgroup>";
+  if(tr.length) h += '<optgroup label="More Catholic Bibles">' + tr.map((t) => '<option value="hao:' + esc(t.id) + '">' + esc(t.name) + "</option>").join("") + "</optgroup>";
   sel.innerHTML = h; sel.value = [...sel.options].some((o) => o.value === cur) ? cur : "drb";
 }
 async function haoBooks(tid){ const d = await memo("haob" + tid, () => getJSON(HAO + "/" + tid + "/books.json")); return (d.books || d || []).map((b) => ({ id:b.id, name:b.commonName || b.name || b.id })); }
@@ -1250,37 +1313,84 @@ async function setSource(val){
   $("bibleNote").textContent = val === "drb" ? "The Douay-Rheims uses the older Vulgate book names and Psalm numbers (Psalm 22 here is Psalm 23 in modern Bibles)." : "";
   $("bibleSearch").disabled = val !== "drb"; $("bibleSearch").placeholder = val === "drb" ? "Word or phrase (Douay-Rheims)" : "Keyword search is for the Douay-Rheims";
 }
+async function haoChapter(tid, bookId, ch){
+  const d = await getJSON(HAO + "/" + tid + "/" + encodeURIComponent(bookId) + "/" + ch + ".json"); const verses = [];
+  ((d.chapter && d.chapter.content) || d.content || []).forEach((c) => {
+    if(c.type === "verse") verses.push({ n:c.number, t:haoFlat(c.content).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim() });
+    else if(c.type === "heading" || c.type === "hebrew_subtitle") verses.push({ h:haoFlat(c.content).trim() });
+  });
+  return verses;
+}
+/* Douay-Rheims: main source first, then helpers, then a backup copy of the Douay-Rheims 1899 text */
+async function localJSON(path){ return memo("loc" + path, () => getJSON(path, { direct:true, ms:8000 })); }
+async function drbChapter(bookId, ch){
+  try{ const b = await localJSON("data/bible/drb/" + bookId + ".json"); const c = b.chapters && b.chapters[ch - 1]; if(c && c.length) return { verses:c.map((x) => ({ n:x.n, t:cleanText(x.t) })), via:"" }; }catch(e){}
+  const url = DRB + "/api/chapter/" + encodeURIComponent(bookId) + "/" + ch;
+  try{
+    const d = await getJSON(url, { ms:12000 }); const v = (d.verses || []).map((x, i) => ({ n: x.verse != null ? x.verse : (x.number != null ? x.number : i + 1), t:cleanText(x.text || "") }));
+    if(v.length) return { verses:v, via:"" };
+  }catch(e){}
+  try{
+    const tr = await loadTranslations(); const dra = tr.find((t) => /douay|rheims|\bdra\b|drv/i.test(t.name + " " + t.id));
+    if(dra){
+      const books = await haoBooks(dra.id); const names = [DRB_BOOKS.find((b) => b.id === bookId).name].concat(DRB_ALIAS[bookId] || []); let hb = null;
+      for(const n of names){ hb = findHaoBook(books, normName(n)); if(hb) break; }
+      if(hb){ const v = await haoChapter(dra.id, hb.id, ch); if(v.length) return { verses:v, via:"backup copy (" + dra.name + ")" }; }
+    }
+  }catch(e){}
+  throw new Error("drb unavailable");
+}
+const SEL = { set:new Set(), last:null, ref:null, txt:{}, tr:"" };
+function compress(nums){ const out = []; let a = nums[0], p = nums[0]; for(let i = 1; i <= nums.length; i++){ if(nums[i] === p + 1){ p = nums[i]; continue; } out.push(a === p ? "" + a : a + "-" + p); a = nums[i]; p = nums[i]; } return out.join(","); }
+function selBar(n, fns){
+  let b = $("selBar"); if(!n){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement("div"); b.id = "selBar"; b.className = "selbar"; document.body.append(b); }
+  b.innerHTML = "<span>" + n + " selected</span><button class=\"primary\" id=\"sbShare\">" + ic("share") + " Share</button><button class=\"ghost\" id=\"sbCopy\">" + ic("link") + " Copy link</button><button class=\"ghost\" id=\"sbClr\" aria-label=\"Clear selection\">" + ic("close") + "</button>";
+  $("sbShare").onclick = fns.share; $("sbCopy").onclick = fns.copy; $("sbClr").onclick = fns.clear;
+}
+const pageLink = (hash) => location.origin + location.pathname + (hash ? "#" + hash : "");
+async function copyLink(hash){ try{ await navigator.clipboard.writeText(pageLink(hash)); toast("Link copied"); }catch(e){ prompt("Copy this link:", pageLink(hash)); } }
+function bibleSelection(){
+  const nums = [...SEL.set].sort((a, b) => a - b); if(!nums.length) return null; const r = SEL.ref; const refTxt = r.name + " " + r.ch + ":" + compress(nums);
+  const body = nums.length === 1 ? SEL.txt[nums[0]] : nums.map((n) => n + " " + SEL.txt[n]).join(" ");
+  const span = nums[0] === nums[nums.length - 1] ? "" + nums[0] : nums[0] + "-" + nums[nums.length - 1];
+  return { title:refTxt, text:"“" + body + "” — " + refTxt + " (" + SEL.tr + ")", hash:"bible:" + r.name + " " + r.ch + ":" + span + "|" + r.src };
+}
+function drawSel(){
+  document.querySelectorAll("#bibleOut .verse").forEach((p) => p.classList.toggle("sel", SEL.set.has(+p.dataset.v)));
+  selBar(SEL.set.size, { share:() => { const x = bibleSelection(); if(x) share(x.title, x.text, x.hash); }, copy:() => { const x = bibleSelection(); if(x) copyLink(x.hash); }, clear:() => { SEL.set.clear(); drawSel(); } });
+}
 async function loadChapter(bookId, ch, hl){
-  const out = $("bibleOut"); out.innerHTML = '<div class="empty">Loading…</div>';
+  const out = $("bibleOut"); out.innerHTML = '<div class="empty">Loading…</div>'; SEL.set.clear(); selBar(0);
   const book = B.books.find((b) => b.id === bookId), bname = book ? book.name : bookId;
   try{
-    const verses = [];
-    if(B.src === "drb"){
-      const d = await getJSON(DRB + "/api/chapter/" + encodeURIComponent(bookId) + "/" + ch);
-      (d.verses || []).forEach((v, i) => verses.push({ n: v.verse != null ? v.verse : (v.number != null ? v.number : i + 1), t: v.text || "" }));
-    }else{
-      const d = await getJSON(HAO + "/" + B.src.slice(4) + "/" + encodeURIComponent(bookId) + "/" + ch + ".json");
-      ((d.chapter && d.chapter.content) || d.content || []).forEach((c) => {
-        if(c.type === "verse") verses.push({ n:c.number, t:haoFlat(c.content).replace(/\s+/g, " ").trim() });
-        else if(c.type === "heading" || c.type === "hebrew_subtitle") verses.push({ h:haoFlat(c.content).trim() });
-      });
-    }
+    let verses = [], via = "";
+    if(B.src === "drb"){ const r = await drbChapter(bookId, ch); verses = r.verses; via = r.via; }
+    else verses = await haoChapter(B.src.slice(4), bookId, ch);
     if(!verses.length) throw new Error("empty");
     B.book = bookId; B.ch = ch; $("bibleBook").value = bookId; $("bibleCh").value = ch;
     const trName = $("bibleTr").selectedOptions[0] ? $("bibleTr").selectedOptions[0].textContent : "";
-    let h = '<div class="reader"><h2>' + esc(bname) + " " + ch + '</h2><div class="meta">' + esc(trName) + "</div>";
+    SEL.ref = { name:bname, ch, src:B.src }; SEL.tr = trName.replace(/ \(.*$/, ""); SEL.txt = {};
+    let h = '<div class="reader"><h2>' + esc(bname) + " " + ch + '</h2><div class="meta">' + esc(trName) + (via ? " — loaded from " + esc(via) : "") + '</div><p class="meta">Tap verses to select them (hold Shift to select a range), then Share.</p>';
     verses.forEach((v) => {
       if(v.h != null){ if(v.h) h += '<div class="vh">' + esc(v.h) + "</div>"; return; }
-      const on = hl && v.n >= hl[0] && v.n <= hl[1];
-      h += '<p class="verse' + (on ? " hl" : "") + '" data-v="' + esc(v.n) + '"><sup>' + esc(v.n) + "</sup>" + esc(v.t) + '<button class="sh" title="Share this verse" aria-label="Share verse ' + esc(v.n) + '">' + ic("share") + "</button></p>";
+      SEL.txt[v.n] = v.t; const on = hl && v.n >= hl[0] && v.n <= hl[1];
+      h += '<p class="verse' + (on ? " hl" : "") + '" data-v="' + esc(v.n) + '" tabindex="0"><sup>' + esc(v.n) + "</sup>" + esc(v.t) + "</p>";
     });
-    out.innerHTML = h + '<p class="row"><button class="ghost" id="shCh">' + ic("share") + " Share this chapter link</button></p></div>";
-    out.querySelectorAll(".verse .sh").forEach((b) => b.onclick = () => { const p = b.closest(".verse"); const n = p.dataset.v; const t = p.textContent.replace(/^\d+/, "").trim(); share(bname + " " + ch + ":" + n, "“" + t + "” — " + bname + " " + ch + ":" + n + " (" + trName.replace(/ \(.*$/, "") + ")", "bible:" + bname + " " + ch + ":" + n); });
-    $("shCh").onclick = () => share(bname + " " + ch, bname + " " + ch + " (" + trName.replace(/ \(.*$/, "") + ")", "bible:" + bname + " " + ch);
+    out.innerHTML = h + '<p class="row"><button class="ghost" id="shCh">' + ic("share") + " Share this chapter</button></p></div>";
+    out.querySelectorAll(".verse").forEach((p) => { const tog = (e) => {
+      if(window.getSelection && String(window.getSelection()).length > 1 && e.type === "click") return; const n = +p.dataset.v;
+      if(e.shiftKey && SEL.last){ const a = Math.min(SEL.last, n), z = Math.max(SEL.last, n); for(let i = a; i <= z; i++) if(SEL.txt[i] != null) SEL.set.add(i); }
+      else if(SEL.set.has(n)) SEL.set.delete(n); else { SEL.set.add(n); SEL.last = n; }
+      drawSel(); };
+      p.onclick = tog; p.onkeydown = (e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); tog(e); } }; });
+    $("shCh").onclick = () => share(bname + " " + ch, bname + " " + ch + " (" + SEL.tr + ")", "bible:" + bname + " " + ch + "|" + B.src);
     $("bibleNav").hidden = false; const first = out.querySelector(".hl"); if(first) first.scrollIntoView({ block:"center" });
     return true;
   }catch(e){
-    out.innerHTML = '<div class="err">Couldn’t load ' + esc(bname) + " " + esc(ch) + '. That chapter may not exist, or the Bible source is unreachable right now. <a href="https://bible.usccb.org/bible" target="_blank" rel="noopener">Read it on USCCB ↗</a></div>'; return false;
+    out.innerHTML = '<div class="err">Couldn’t load ' + esc(bname) + " " + esc(ch) + '. The Bible source may be unreachable right now, or that chapter doesn’t exist. <div class="row" style="margin-top:8px"><button class="ghost" id="bibleRetry">' + ic("refresh") + ' Try again</button><button class="ghost" id="bibleOther">Try another translation</button><a class="ghost" href="https://www.drbo.org/" target="_blank" rel="noopener">Read at drbo.org ↗</a><a class="ghost" href="https://bible.usccb.org/bible" target="_blank" rel="noopener">USCCB ↗</a></div></div>';
+    $("bibleRetry").onclick = () => loadChapter(bookId, ch, hl); $("bibleOther").onclick = () => { const o = [...$("bibleTr").options].find((x) => x.value.startsWith("hao:")); if(o){ $("bibleTr").value = o.value; $("bibleTr").onchange(); } else toast("Other translations haven’t loaded yet"); };
+    return false;
   }
 }
 async function bibleRefGo(text, forceSrc){
@@ -1311,10 +1421,10 @@ async function initBible(){
   const doSearch = async () => {
     const q = $("bibleSearch").value.trim(); if(!q) return; const out = $("bibleSearchOut"); out.innerHTML = '<div class="empty">Searching…</div>';
     try{
-      const d = await getJSON(DRB + "/api/search?q=" + encodeURIComponent(q) + "&limit=30"); const arr = Array.isArray(d) ? d : (d.results || d.verses || d.hits || []);
+      const d = await getJSON(DRB + "/api/search?q=" + encodeURIComponent(q) + "&limit=40"); const arr = Array.isArray(d) ? d : (d.results || []);
       if(!arr.length){ out.innerHTML = '<div class="empty">No verses found for “' + esc(q) + "”.</div>"; return; }
-      out.innerHTML = arr.map((v) => '<button class="item" data-b="' + esc(v.book) + '" data-c="' + esc(v.chapter) + '" data-v="' + esc(v.verse) + '"><span><b>' + esc(v.book_title || titleize(String(v.book))) + " " + esc(v.chapter) + ":" + esc(v.verse) + "</b><small>" + esc(cleanText(v.text).slice(0, 220)) + '</small></span><span class="go">Open ' + ic("next") + "</span></button>").join("");
-      out.querySelectorAll("button").forEach((b) => b.onclick = async () => { $("bibleTr").value = "drb"; await setSource("drb"); loadChapter(b.dataset.b, +b.dataset.c, [+b.dataset.v, +b.dataset.v]); $("bibleOut").scrollIntoView({ behavior:"smooth" }); });
+      out.innerHTML = arr.map((v, i) => { const vs = v.verses || (v.text ? [{ verse:v.verse, text:v.text }] : []); const head = v.heading || ((v.bookName || v.book_title || titleize(String(v.slug || v.book))) + " " + v.chapter + (vs[0] ? ":" + vs[0].verse : "")); return '<button class="item" data-i="' + i + '"><span><b>' + esc(head) + "</b><small>" + esc(vs.map((x) => cleanText(x.text)).join(" ").slice(0, 240)) + '</small></span><span class="go">Open ' + ic("next") + "</span></button>"; }).join("");
+      out.querySelectorAll("button").forEach((b) => b.onclick = async () => { const v = arr[+b.dataset.i]; const vs = v.verses || (v.text ? [{ verse:v.verse }] : []); const nums = vs.map((x) => +x.verse).filter(Boolean); $("bibleTr").value = "drb"; await setSource("drb"); loadChapter(v.slug || v.book, +v.chapter, nums.length ? [Math.min(...nums), Math.max(...nums)] : null); $("bibleOut").scrollIntoView({ behavior:"smooth" }); });
     }catch(e){ out.innerHTML = '<div class="err">Search isn’t available right now. <button class="ghost" id="bibleWeb">Search the web instead</button></div>'; $("bibleWeb").onclick = () => siteSearchWeb("drbo.org", q); }
   };
   $("bibleSearchGo").onclick = doSearch; $("bibleSearch").addEventListener("keydown", (e) => { if(e.key === "Enter") doSearch(); });
@@ -1322,7 +1432,7 @@ async function initBible(){
 }
 inits.bible = async (force, id, arg) => {
   if(!B.ready) B.ready = initBible(); await B.ready;
-  if(arg){ const a = arg; await bibleRefGo(a, "hao:BSB"); }
+  if(arg){ const parts = arg.split("|"); await bibleRefGo(parts[0], parts[1] || "hao:BSB"); }
   else if(BIBLE_Q){ const q = BIBLE_Q; BIBLE_Q = ""; $("bibleSearch").value = q; $("bibleSearchGo").click(); }
   else if(!$("bibleOut").innerHTML) loadChapter("john", 1);
 };
@@ -1338,7 +1448,7 @@ const CATS_SRC = [
   { id:"trent", name:"Roman Catechism (Council of Trent)", short:"Trent", kind:"find", q:"Catechism of the Council of Trent Roman Catechism full text", about:"The catechism of the Council of Trent (1566), written for parish priests." },
   { id:"pius", name:"Catechism of St. Pius X", short:"Pius X", kind:"find", q:"Catechism of Saint Pius X full text", about:"A short, classic catechism issued in 1908." }
 ];
-let catCur = "ccc"; const catState = { para:1, qaFilter:"", qaShown:60 };
+let catCur = "ccc"; const catState = { para:1, qaFilter:"", qaShown:60, hl:null, sel:new Set() };
 function parseBaltimore(raw){
   let t = raw.replace(/\r/g, ""); const s = t.search(/\*\*\* ?START OF/i); if(s >= 0) t = t.slice(t.indexOf("\n", s) + 1); const e = t.search(/\*\*\* ?END OF/i); if(e >= 0) t = t.slice(0, e);
   const title = ((raw.match(/^Title:\s*(.+)$/m) || [])[1] || "").trim(); const items = []; let lesson = "";
@@ -1346,7 +1456,11 @@ function parseBaltimore(raw){
   while((m = re.exec(t))){ if(m[1]){ lesson = m[1].replace(/\s+/g, " ").trim(); continue; } n++; items.push({ n: m[2] || n, lesson, q: m[3].replace(/\s+/g, " ").trim(), a: m[4].replace(/\s+/g, " ").trim() }); }
   return { title, items, raw: t.trim() };
 }
-const loadBaltimore = (id) => memo("bal" + id, async () => parseBaltimore(await getText(GUT(CATS_SRC.find((s) => s.id === id).gut), { ms:25000 })));
+const loadBaltimore = (id) => memo("bal" + id, async () => {
+  let raw = null; try{ raw = await getText("data/catechism/" + id + ".txt", { direct:true, ms:8000 }); if(raw.length < 5000 || /^\s*<!doctype/i.test(raw)) raw = null; }catch(e){}
+  if(!raw){ const g = CATS_SRC.find((s) => s.id === id).gut; raw = await getText(GUT(g), { ms:25000 }); }
+  return parseBaltimore(raw);
+});
 function renderCatSources(){
   const w = $("catSources"); w.innerHTML = "";
   CATS_SRC.forEach((s) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = s.short; b.setAttribute("aria-pressed", s.id === catCur ? "true" : "false"); b.onclick = () => { catCur = s.id; renderCatSources(); renderCatPanel(); }; w.append(b); });
@@ -1362,14 +1476,14 @@ async function renderCatPanel(opt){
   if(s.kind === "find"){ h += '<button class="primary" id="catFind">Find it online with ' + esc(engine().name) + " ↗</button></div>"; box.innerHTML = h; $("catFind").onclick = () => webSearch(s.q); return; }
   if(s.kind === "link"){ h += '<div class="chips">' + srcButtons(s) + '</div><div id="catEmbed"></div></div>'; box.innerHTML = h; bindEmbed(s); return; }
   if(s.kind === "ccc"){
-    h += '<div class="field"><button class="ghost" id="cccPrev" aria-label="Previous">' + ic("prev") + '</button><input class="f" style="max-width:110px" type="number" min="1" max="2865" id="cccNum" value="' + catState.para + '" aria-label="Paragraph number"><button class="ghost" id="cccNext" aria-label="Next">' + ic("next") + '</button><button class="primary" id="cccGo">Read paragraph</button></div>' +
+    h += '<div class="field"><button class="ghost" id="cccPrev" aria-label="Previous">' + ic("prev") + '</button><input class="f" style="max-width:150px" inputmode="numeric" id="cccNum" value="' + (opt.spec || catState.para) + '" placeholder="1324 or 1324-1327" aria-label="Paragraph number or range"><button class="ghost" id="cccNext" aria-label="Next">' + ic("next") + '</button><button class="primary" id="cccGo">Read paragraph</button></div>' +
       '<div class="field"><input class="f" id="cccWord" placeholder="Search the Catechism for a word or phrase" aria-label="Search the Catechism"><button class="ghost" id="cccWordGo">Search</button></div><div class="chips">' + srcButtons(s) + '<a class="chip" href="https://www.scborromeo.org/ccc.htm" target="_blank" rel="noopener">Browse by topic ↗</a></div><div id="catEmbed"></div></div><div id="cccOut" style="margin-top:14px"></div>';
     box.innerHTML = h; bindEmbed(s);
-    const gon = () => readCCC(Math.min(2865, Math.max(1, +$("cccNum").value || 1)));
+    const gon = () => readCCC($("cccNum").value);
     $("cccGo").onclick = gon; $("cccNum").addEventListener("keydown", (e) => { if(e.key === "Enter") gon(); });
-    $("cccPrev").onclick = () => { $("cccNum").value = Math.max(1, +$("cccNum").value - 1); gon(); }; $("cccNext").onclick = () => { $("cccNum").value = Math.min(2865, +$("cccNum").value + 1); gon(); };
+    $("cccPrev").onclick = () => { const r = parseCCC($("cccNum").value) || [1, 1]; $("cccNum").value = Math.max(1, r[0] - 1); gon(); }; $("cccNext").onclick = () => { const r = parseCCC($("cccNum").value) || [1, 1]; $("cccNum").value = Math.min(2865, r[1] + 1); gon(); };
     const word = () => { const q = $("cccWord").value.trim(); if(q) siteSearchWeb("vatican.va/content/catechism/en", q); }; $("cccWordGo").onclick = word; $("cccWord").addEventListener("keydown", (e) => { if(e.key === "Enter") word(); });
-    readCCC(opt.para || catState.para); return;
+    readCCC(opt.spec || catState.para); return;
   }
   h += '<div class="field"><input class="f" id="qaFilter" placeholder="Search this catechism…" value="' + esc(opt.filter || catState.qaFilter) + '" aria-label="Search this catechism"></div><div class="chips">' + srcButtons(s) + '</div><div id="catEmbed"></div></div><div id="qaOut" style="margin-top:14px"><div class="empty">Loading…</div></div>';
   box.innerHTML = h; bindEmbed(s);
@@ -1378,33 +1492,49 @@ async function renderCatPanel(opt){
   try{ await loadBaltimore(s.id); drawQA(s.id); }catch(e){ $("qaOut").innerHTML = '<div class="err">Couldn’t load this catechism right now. Use “Show the full text here” or “Open on ' + esc(s.srcName) + "”.</div>"; }
 }
 function hilite(text, q){ const t = esc(text); if(!q) return t; return t.replace(new RegExp("(" + esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>"); }
+function qaSelection(id, rows){
+  const nm = CATS_SRC.find((s) => s.id === id).name; const picked = rows.filter((x) => catState.sel.has(String(x.n))); if(!picked.length) return null;
+  const nums = picked.map((x) => +x.n).filter((n) => !isNaN(n)).sort((a, b) => a - b); const span = nums.length ? (nums[0] === nums[nums.length - 1] ? "" + nums[0] : nums[0] + "-" + nums[nums.length - 1]) : picked[0].n;
+  return { title:nm + " — Q" + span, text:picked.map((x) => "Q. " + x.q + "\nA. " + x.a).join("\n\n") + "\n— " + nm + ", question" + (picked.length > 1 ? "s " : " ") + compress(nums), hash:"catechism:" + id + ":" + span };
+}
 async function drawQA(id){
   const d = await loadBaltimore(id); const out = $("qaOut"); if(!out) return; const q = catState.qaFilter.trim().toLowerCase();
   if(d.items.length < 10){ out.innerHTML = '<div class="reader"><div class="meta">' + esc(d.title) + '</div><div class="para">' + hilite(d.raw.slice(0, 60000), q) + "</div></div>"; return; }
   const rows = d.items.filter((x) => !q || (x.q + " " + x.a + " " + x.lesson).toLowerCase().indexOf(q) >= 0);
-  let h = '<div class="reader"><div class="meta">' + esc(d.title || "") + " · " + rows.length + " question" + (rows.length === 1 ? "" : "s") + "</div>", last = "";
-  rows.slice(0, catState.qaShown).forEach((x, i) => { if(x.lesson && x.lesson !== last){ h += '<div class="vh">' + esc(x.lesson) + "</div>"; last = x.lesson; } h += '<div class="qa"><div class="q"><span class="n">' + esc(x.n) + "</span>" + hilite(x.q, q) + '</div><div class="a">' + hilite(x.a, q) + '</div><button class="ghost" style="margin-top:6px" data-sh="' + i + '">' + ic("share") + " Share</button></div>"; });
+  const hl = catState.hl; if(hl){ const i = rows.findIndex((x) => +x.n === hl[0]); if(i >= catState.qaShown) catState.qaShown = i + 20; }
+  let h = '<div class="reader"><div class="meta">' + esc(d.title || "") + " · " + rows.length + " question" + (rows.length === 1 ? "" : "s") + '</div><p class="meta">Tap questions to select them, then Share.</p>', last = "";
+  rows.slice(0, catState.qaShown).forEach((x) => { if(x.lesson && x.lesson !== last){ h += '<div class="vh">' + esc(x.lesson) + "</div>"; last = x.lesson; } const on = hl && +x.n >= hl[0] && +x.n <= hl[1]; h += '<div class="qa verse' + (on ? " hl" : "") + '" data-n="' + esc(x.n) + '" tabindex="0"><div class="q"><span class="n">' + esc(x.n) + "</span>" + hilite(x.q, q) + '</div><div class="a">' + hilite(x.a, q) + "</div></div>"; });
   if(!rows.length) h += '<div class="empty">No questions match.</div>';
   h += "</div>"; if(rows.length > catState.qaShown) h += '<p><button class="ghost" id="qaMore">Show more</button></p>';
   out.innerHTML = h;
-  out.querySelectorAll("[data-sh]").forEach((b) => b.onclick = () => { const x = rows[+b.dataset.sh]; const nm = CATS_SRC.find((s) => s.id === id).name; share(nm + " — Q" + x.n, "Q. " + x.q + "\nA. " + x.a + "\n— " + nm + ", question " + x.n, "catechism"); });
-  const more = $("qaMore"); if(more) more.onclick = () => { catState.qaShown += 60; drawQA(id); };
+  const redraw = () => { out.querySelectorAll(".qa").forEach((p) => p.classList.toggle("sel", catState.sel.has(p.dataset.n))); selBar(catState.sel.size, { share:() => { const x = qaSelection(id, rows); if(x) share(x.title, x.text, x.hash); }, copy:() => { const x = qaSelection(id, rows); if(x) copyLink(x.hash); }, clear:() => { catState.sel.clear(); redraw(); } }); };
+  out.querySelectorAll(".qa").forEach((p) => { const tog = (e) => { if(e.type === "click" && String(window.getSelection()).length > 1) return; const n = p.dataset.n; if(e.shiftKey && catState.last){ const i1 = rows.findIndex((x) => String(x.n) === catState.last), i2 = rows.findIndex((x) => String(x.n) === n); for(let i = Math.min(i1, i2); i <= Math.max(i1, i2); i++) catState.sel.add(String(rows[i].n)); } else if(catState.sel.has(n)) catState.sel.delete(n); else { catState.sel.add(n); catState.last = n; } redraw(); }; p.onclick = tog; p.onkeydown = (e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); tog(e); } }; });
+  redraw(); const more = $("qaMore"); if(more) more.onclick = () => { catState.qaShown += 60; drawQA(id); };
+  if(hl && !catState.hlDone){ catState.hlDone = true; const f = out.querySelector(".hl"); if(f) f.scrollIntoView({ block:"center" }); }
 }
-async function readCCC(n){
-  catState.para = n; const out = $("cccOut"); if(!out) return; out.innerHTML = '<div class="empty">Loading paragraph ' + n + "…</div>";
+async function cccPara(n){
+  const ck = "sa_ccc_" + n; const hit = load(ck); if(hit) return hit;
+  const html = await getText("https://www.scborromeo.org/ccc/para/" + n + ".htm");
+  const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("script,style,nav,header,footer,a[href*='ccc.htm']").forEach((e) => e.remove());
+  let txt = [...doc.querySelectorAll("p")].map((p) => p.textContent.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n\n");
+  if(!txt) txt = (doc.body.textContent || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if(!txt) throw new Error("empty"); store(ck, txt); return txt;
+}
+function parseCCC(v){ const m = String(v).trim().match(/^(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?$/); if(!m) return null; let a = Math.min(2865, Math.max(1, +m[1])), b = m[2] ? Math.min(2865, Math.max(1, +m[2])) : a; if(b < a) b = a; if(b - a > 11) b = a + 11; return [a, b]; }
+async function readCCC(spec){
+  const r = parseCCC(spec) || [1, 1]; const [a, b] = r; catState.para = a; const out = $("cccOut"); if(!out) return; out.innerHTML = '<div class="empty">Loading ' + (a === b ? "paragraph " + a : "paragraphs " + a + "–" + b) + "…</div>";
   try{
-    const html = await getText("https://www.scborromeo.org/ccc/para/" + n + ".htm");
-    const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("script,style,nav,header,footer,a[href*='ccc.htm']").forEach((e) => e.remove());
-    let txt = [...doc.querySelectorAll("p")].map((p) => p.textContent.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n\n");
-    if(!txt) txt = (doc.body.textContent || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if(!txt) throw new Error("empty");
-    out.innerHTML = '<div class="reader"><div class="meta">Catechism of the Catholic Church · paragraph ' + n + '</div><div class="para">' + esc(txt) + '</div><p class="row"><button class="ghost" id="cccShare">' + ic("share") + " Share this paragraph</button></p></div>";
-    $("cccShare").onclick = () => share("CCC " + n, "“" + txt.replace(/\s+/g, " ").slice(0, 900) + "” — Catechism of the Catholic Church, §" + n, "ccc:" + n);
-  }catch(e){ out.innerHTML = '<div class="err">Couldn’t load paragraph ' + n + ' right now. <a href="https://www.scborromeo.org/ccc/para/' + n + '.htm" target="_blank" rel="noopener">Open it on the source ↗</a> or use “Show the full text here”.</div>'; }
+    const parts = []; for(let n = a; n <= b; n++) parts.push(await cccPara(n));
+    const lab = a === b ? "§" + a : "§§" + a + "–" + b; const hash = "ccc:" + (a === b ? a : a + "-" + b);
+    out.innerHTML = '<div class="reader"><div class="meta">Catechism of the Catholic Church · ' + lab + "</div>" + parts.map((t, i) => '<div class="para">' + (a === b ? "" : "<b>" + (a + i) + ".</b> ") + esc(t) + "</div>").join("<br>") + '<p class="row"><button class="ghost" id="cccShare">' + ic("share") + ' Share</button><button class="ghost" id="cccCopy">' + ic("link") + " Copy link</button></p></div>";
+    const text = () => "“" + parts.map((t, i) => (a === b ? "" : (a + i) + ". ") + t.replace(/\s+/g, " ")).join(" ").slice(0, 1800) + "” — Catechism of the Catholic Church, " + lab;
+    $("cccShare").onclick = () => share("CCC " + lab, text(), hash); $("cccCopy").onclick = () => copyLink(hash);
+  }catch(e){ out.innerHTML = '<div class="err">Couldn’t load that paragraph right now. <a href="https://www.scborromeo.org/ccc/para/' + a + '.htm" target="_blank" rel="noopener">Open it on the source ↗</a>, read the <a href="https://www.vatican.va/archive/ENG0015/_INDEX.HTM" target="_blank" rel="noopener">official text on vatican.va ↗</a>, or use “Show the full text here”.</div>'; }
 }
 inits.catechism = (force, id, arg) => {
   const root = $("p-catechism");
   if(!root.dataset.ok){ root.dataset.ok = 1; root.innerHTML = '<h1>Catechisms</h1><p class="lead">The Catechism of the Catholic Church, the Baltimore Catechisms and more. Tap Share on a paragraph or answer to send it.</p><div class="chips" id="catSources"></div><div id="catPanel"></div>'; }
-  if(id === "ccc" && arg){ catCur = "ccc"; catState.para = +arg || 1; renderCatSources(); renderCatPanel({ para:+arg }); return; }
+  if(id === "ccc" && arg){ catCur = "ccc"; renderCatSources(); renderCatPanel({ spec:arg }); return; }
+  if(id === "catechism" && arg && /^bal\d:/.test(arg)){ const [cid, rg] = arg.split(":"); const nn = rg.split("-").map(Number); catCur = cid; catState.hl = [nn[0], nn[1] || nn[0]]; catState.hlDone = false; catState.sel.clear(); renderCatSources(); renderCatPanel({}); return; }
   if(CAT_Q){ catCur = "bal2"; const q = CAT_Q; CAT_Q = ""; renderCatSources(); renderCatPanel({ filter:q }); return; }
   if(!$("catPanel").innerHTML){ renderCatSources(); renderCatPanel(); }
 };
@@ -1464,6 +1594,91 @@ async function drawFE(){
   }catch(e){ box.innerHTML = '<div class="err">Couldn’t load FishEaters from here right now (sites often block direct reading). <a href="' + FE + 'prayers.html" target="_blank" rel="noopener">Open FishEaters prayers ↗</a> — the built-in library works offline.</div>'; }
 }
 inits.prayers = (force, id, arg) => { if(id === "prayer" && arg){ PR.src = "built"; PR.open = arg; PR.q = ""; } if(force !== true || !$("p-prayers").innerHTML || id === "prayer") drawPrayers(); };
+
+/* ---------- Mass Finder + Latin Mass Finder ----------
+   Mass Finder: geocodes a ZIP/city (Nominatim) and lists Catholic churches near it (Overpass / OpenStreetMap)
+   with website, phone, directions and any Mass times volunteers have tagged. Results are cached on the device
+   and only fetched when the button is pressed, so public servers are never hammered.
+   Latin Mass Finder: latinmass.com publishes its map through MapMe (no data feed), so we embed/link it and
+   add other directories. */
+const MF = { last:null };
+const NOM = "https://nominatim.openstreetmap.org/search";
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+const MILE = 1609.34;
+const gmaps = (q) => "https://www.google.com/maps/search/" + encodeURIComponent(q);
+const gsearch = (q) => "https://www.google.com/search?q=" + encodeURIComponent(q);
+function cget(k, maxAge){ try{ const v = JSON.parse(load("sa_c_" + k) || "null"); if(v && Date.now() - v.t < maxAge) return v.d; }catch(e){} return null; }
+function cput(k, d){ try{ store("sa_c_" + k, JSON.stringify({ t:Date.now(), d:d })); }catch(e){} }
+let lastCall = 0;
+async function politeJSON(url, opt){
+  const wait = 1100 - (Date.now() - lastCall); if(wait > 0) await new Promise((r) => setTimeout(r, wait)); lastCall = Date.now();
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 25000);
+  try{ const r = await fetch(url, Object.assign({ signal:ctl.signal }, opt || {})); if(r.status === 429 || r.status === 504) throw new Error("busy"); if(!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  finally{ clearTimeout(t); }
+}
+async function geocode(q){
+  const key = "geo_" + q.toLowerCase(); const hit = cget(key, 30 * 864e5); if(hit) return hit;
+  const d = await politeJSON(NOM + "?format=json&limit=1&countrycodes=us,ca,gb,ie,au,nz,ph,mx&q=" + encodeURIComponent(q));
+  if(!d.length) throw new Error("nf"); const g = { lat:+d[0].lat, lon:+d[0].lon, name:d[0].display_name }; cput(key, g); return g;
+}
+async function overpass(lat, lon, r){
+  const key = "op_" + lat.toFixed(2) + "_" + lon.toFixed(2) + "_" + r; const hit = cget(key, 12 * 36e5); if(hit) return hit;
+  const body = '[out:json][timeout:25];nwr(around:' + r + ',' + lat + ',' + lon + ')["amenity"="place_of_worship"]["religion"="christian"]["denomination"~"catholic",i];out center tags 120;';
+  let err = null;
+  for(const ep of OVERPASS){ try{ const d = await politeJSON(ep, { method:"POST", body:"data=" + encodeURIComponent(body), headers:{ "Content-Type":"application/x-www-form-urlencoded" } }); cput(key, d.elements || []); return d.elements || []; }catch(e){ err = e; } }
+  throw err || new Error("busy");
+}
+const dist = (a, b, c, d) => { const R = 3958.8, rad = Math.PI / 180, dl = (c - a) * rad, dn = (d - b) * rad; const x = Math.sin(dl / 2) ** 2 + Math.cos(a * rad) * Math.cos(c * rad) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+function churchCard(e, lat, lon){
+  const t = e.tags || {}; const la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon;
+  const site = t.website || t["contact:website"] || t.url || ""; const phone = t.phone || t["contact:phone"] || "";
+  const addr = [[t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" "), t["addr:city"], t["addr:state"], t["addr:postcode"]].filter(Boolean).join(", ");
+  const times = t.service_times || t["service_times:mass"] || "";
+  const safeSite = /^https?:\/\//i.test(site) ? site : (site ? "https://" + site.replace(/^\/+/, "") : "");
+  return '<div class="card"><h3>' + esc(t.name || "Catholic church") + '</h3><div class="meta">' + (la != null ? dist(lat, lon, la, lo).toFixed(1) + " mi" : "") + (addr ? " · " + esc(addr) : "") + "</div>" +
+    (times ? '<p><b>Mass times (as tagged on OpenStreetMap):</b> ' + esc(times) + '</p>' : '<p class="meta">No Mass times are listed for this church on OpenStreetMap. Check its website or bulletin.</p>') +
+    '<div class="row" style="flex-wrap:wrap">' + (safeSite ? '<a class="primary" target="_blank" rel="noopener" href="' + esc(safeSite) + '">' + ic("external") + " Website &amp; Mass times</a>" : '<a class="ghost" target="_blank" rel="noopener" href="' + esc(gsearch((t.name || "Catholic church") + " " + (addr || "") + " Mass times")) + '">' + ic("search") + " Find website</a>") +
+    (phone ? '<a class="ghost" href="tel:' + esc(phone.replace(/[^\d+]/g, "")) + '">' + esc(phone) + "</a>" : "") +
+    (la != null ? '<a class="ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + la + "," + lo + '">Directions ' + ic("external") + "</a>" : "") + "</div></div>";
+}
+async function runFinder(root){
+  const q = $("mfQ").value.trim(); const out = $("mfOut"); if(!q){ out.innerHTML = '<div class="note">Enter a ZIP code, city or address.</div>'; return; }
+  const miles = +$("mfR").value; out.innerHTML = '<div class="empty">Searching…</div>';
+  try{
+    const g = await geocode(q); const els = (await overpass(g.lat, g.lon, Math.round(miles * MILE))).filter((e) => e.tags && e.tags.name);
+    els.sort((a, b) => { const A = a.lat != null ? a : a.center, Bc = b.lat != null ? b : b.center; return dist(g.lat, g.lon, A.lat, A.lon) - dist(g.lat, g.lon, Bc.lat, Bc.lon); });
+    const withTimes = els.filter((e) => e.tags.service_times || e.tags["service_times:mass"]).length;
+    out.innerHTML = '<p class="meta">' + els.length + " Catholic churches within " + miles + " mi of " + esc(g.name.split(",").slice(0, 3).join(",")) + (withTimes ? " · " + withTimes + " with Mass times listed" : "") + '. Always confirm times on the parish website.</p>' +
+      (els.length ? els.slice(0, 40).map((e) => churchCard(e, g.lat, g.lon)).join("") : '<div class="empty">Nothing found in that radius. Try a larger radius, or use the directories below.</div>') + dirCards(q);
+  }catch(e){
+    out.innerHTML = '<div class="err">' + (e.message === "nf" ? "Couldn’t find that place. Try a ZIP code or “City, State”." : "The free map servers are busy right now (they limit how often they can be asked). Wait a minute and try again — results you’ve already loaded are remembered on this device. The links below work in the meantime.") + "</div>" + dirCards(q);
+  }
+}
+function dirCards(q){
+  const near = q || "me";
+  const L = [["Google Maps: Catholic Mass near " + near, gmaps("Catholic church Mass times near " + near)], ["MassTimes.org", "https://www.masstimes.org/"], ["Discover Mass", "https://www.discovermass.com/"], ["Search the web: Mass times near " + near, gsearch("Catholic Mass times near " + near)]];
+  return '<h2 style="margin-top:22px">More ways to find Mass</h2><div class="list">' + L.map((x) => '<a class="item" target="_blank" rel="noopener" href="' + esc(x[1]) + '"><span><b>' + esc(x[0]) + '</b></span><span class="go">' + ic("external") + "</span></a>").join("") + "</div>";
+}
+inits.mass = () => {
+  const root = $("p-mass"); if(root.dataset.f) return; root.dataset.f = "1";
+  root.innerHTML = '<h1>Mass Finder</h1><p class="lead">Find Catholic churches near you with their websites and Mass times.</p>' +
+    '<form class="card row" id="mfForm" style="flex-wrap:wrap"><input class="f" id="mfQ" placeholder="ZIP code, city or address" style="flex:1;min-width:200px" aria-label="Location"><select class="f" id="mfR" style="max-width:130px" aria-label="Radius"><option>5</option><option selected>10</option><option>25</option></select><span class="meta">miles</span><button class="primary" type="submit">' + ic("search") + " Find Mass</button><button class=\"ghost\" type=\"button\" id=\"mfGeo\">Use my location</button></form>" +
+    '<div class="note" style="margin-top:10px">Church data comes from OpenStreetMap, so it can be incomplete and Mass times are only shown where volunteers have added them. Each result links to the parish website for the official schedule. Looking for the Traditional Latin Mass? Use the <a href="#latinmass">Latin Mass Finder</a>.</div><div id="mfOut" style="margin-top:14px"></div>';
+  $("mfForm").onsubmit = (e) => { e.preventDefault(); runFinder(root); };
+  $("mfGeo").onclick = () => { if(!navigator.geolocation){ toast("Location isn’t available here"); return; } navigator.geolocation.getCurrentPosition((p) => { $("mfQ").value = p.coords.latitude.toFixed(4) + ", " + p.coords.longitude.toFixed(4); runFinder(root); }, () => toast("Couldn’t get your location"), { timeout:10000 }); };
+  $("mfOut").innerHTML = dirCards("");
+};
+inits.latinmass = () => {
+  const root = $("p-latinmass"); if(root.dataset.f) return; root.dataset.f = "1";
+  const MAP = "https://viewer.mapme.com/tradvillage";
+  root.innerHTML = '<h1>Latin Mass Finder</h1><p class="lead">Find a Traditional Latin Mass (1962 Missal) near you.</p>' +
+    '<div class="card"><h3>Latin Mass map — latinmass.com</h3><p class="meta">The most complete map of Traditional Latin Masses, kept by Latin Mass Magazine. Click a pin for the parish, Mass times and a link to its website.</p><div class="row" style="flex-wrap:wrap"><a class="primary" target="_blank" rel="noopener" href="' + MAP + '">' + ic("external") + ' Open the map</a><button class="ghost" id="lmShow">Show the map here</button><a class="ghost" target="_blank" rel="noopener" href="https://www.latinmass.com/find-latin-mass">latinmass.com page ' + ic("external") + '</a><a class="ghost" target="_blank" rel="noopener" href="https://www.latinmass.com/map-update">Submit a correction</a></div><div id="lmFrame"></div></div>' +
+    '<form class="card row" id="lmForm" style="flex-wrap:wrap;margin-top:14px"><input class="f" id="lmQ" placeholder="ZIP code or city" style="flex:1;min-width:200px" aria-label="Location"><button class="primary" type="submit">' + ic("search") + ' Search nearby</button></form><div id="lmOut"></div>' +
+    '<div class="note" style="margin-top:12px">latinmass.com doesn’t offer a data feed, so Mass times can’t be copied onto this page. Use the map for times and parish links; the search buttons open Google Maps and the web for your area. For regular parishes see the <a href="#mass">Mass Finder</a>.</div>';
+  $("lmShow").onclick = () => { $("lmFrame").innerHTML = '<iframe src="' + MAP + '" title="Latin Mass map" loading="lazy" style="width:100%;height:520px;border:1px solid var(--line);border-radius:12px;margin-top:12px"></iframe><p class="meta">If the map stays blank, the site doesn’t allow embedding — use “Open the map”.</p>'; };
+  const draw = (q) => { const near = q || "me"; const L = [["Google Maps: Latin Mass near " + near, gmaps("Traditional Latin Mass near " + near)], ["Web: Traditional Latin Mass times near " + near, gsearch("Traditional Latin Mass times near " + near)], ["Web: FSSP / ICKSP parishes near " + near, gsearch("FSSP OR ICKSP Latin Mass parish near " + near)], ["Una Voce America", "https://unavoce.org/"], ["FSSP (Priestly Fraternity of St. Peter)", "https://fssp.org/"], ["SSPX", "https://sspx.org/"]]; $("lmOut").innerHTML = '<h2 style="margin-top:18px">' + (q ? "Search near " + esc(q) : "More directories") + '</h2><div class="list">' + L.map((x) => '<a class="item" target="_blank" rel="noopener" href="' + esc(x[1]) + '"><span><b>' + esc(x[0]) + '</b></span><span class="go">' + ic("external") + "</span></a>").join("") + "</div>"; };
+  $("lmForm").onsubmit = (e) => { e.preventDefault(); draw($("lmQ").value.trim()); }; draw("");
+};
 
 /* ===================== Saints, Shopping, Articles, Hub, Settings ===================== */
 const NAV_STOP = /\b(st|ss|sts|saint|saints|blessed|bl|the|of|and|feast|our|lady|holy|pope|de|di|la|von)\b/g;
@@ -1561,10 +1776,10 @@ function loadShop(){
   SHOP.loading = (async () => {
     const snapd = await snap("shops"); const live = STORES.filter((s) => s.kind === "shopify" && !isMuted(s.site)); let all = [];
     if(snapd && snapd.items){ all = snapd.items.filter((p) => { const st = STORES.find((s) => s.id === p.store); return st && !isMuted(st.site); }); live.forEach((s) => { SHOP.status[s.id] = (snapd.status && snapd.status[s.id]) || "snapshot"; }); }
-    await Promise.all(live.map(async (st) => { if(all.some((p) => p.store === st.id)) return; try{ const items = await loadStoreProducts(st); all = all.concat(items); SHOP.status[st.id] = items.length ? "ok" : "empty"; }catch(e){ SHOP.status[st.id] = "fail"; } if(SHOP.loaded) drawShop(); }));
-    const by = {}; all.forEach((p) => { p.section = sectionOf(p); (by[p.store] = by[p.store] || []).push(p); });
-    const out = []; let more = true, i = 0; while(more){ more = false; for(const k in by){ if(by[k][i]){ out.push(by[k][i]); more = true; } } i++; }
-    SHOP.items = out; SHOP.loaded = true;
+    const build = () => { const by = {}; all.forEach((p) => { p.section = p.section || sectionOf(p); (by[p.store] = by[p.store] || []).push(p); }); const o = []; let more = true, i = 0; while(more){ more = false; for(const k in by){ if(by[k][i]){ o.push(by[k][i]); more = true; } } i++; } SHOP.items = o; };
+    SHOP.pending = live.filter((st) => !all.some((p) => p.store === st.id)).length; build(); SHOP.loaded = true; if(all.length) drawShop();
+    await Promise.all(live.map(async (st) => { if(all.some((p) => p.store === st.id)) return; try{ const items = await loadStoreProducts(st); all = all.concat(items); SHOP.status[st.id] = items.length ? "ok" : "empty"; }catch(e){ SHOP.status[st.id] = "fail"; SHOP.why = SHOP.why || netWhy(); } SHOP.pending--; build(); drawShop(); }));
+    build();
   })();
   return SHOP.loading;
 }
@@ -1576,7 +1791,7 @@ function drawShop(){
   const list = active.filter((p) => (SHOP.section === "All" || p.section === SHOP.section) && (SHOP.store === "all" || p.store === SHOP.store) && (!SHOP.q || (p.title + " " + p.type).toLowerCase().includes(SHOP.q.toLowerCase())));
   const keep = document.activeElement && document.activeElement.id === "shQ";
   $("shTop").innerHTML = '<div class="field"><input class="f" id="shQ" placeholder="Search products…" value="' + esc(SHOP.q) + '" aria-label="Search products"><select class="f" id="shStore" style="max-width:240px" aria-label="Store"><option value="all">All stores</option>' + stores.filter((s) => s.kind === "shopify").map((s) => '<option value="' + s.id + '"' + (SHOP.store === s.id ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + '</select></div><div class="chips">' + sections.map((s) => '<button class="chip" data-sec="' + esc(s) + '" aria-pressed="' + (SHOP.section === s) + '">' + esc(s) + "</button>").join("") + "</div>";
-  $("shGrid").innerHTML = !SHOP.loaded ? '<div class="empty">Loading products from the stores…</div>' : list.length ? '<div class="grid g3">' + list.slice(0, SHOP.shown).map((p) => '<a class="prod" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + (p.img ? '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(p.img) + '">' : '<div style="aspect-ratio:1"></div>') + "<div><b>" + esc(p.title) + "</b><span>" + esc(money(p.price)) + (p.price ? " · " : "") + esc((STORES.find((s) => s.id === p.store) || {}).name || "") + "</span></div></a>").join("") + "</div>" + (list.length > SHOP.shown ? '<p><button class="ghost" id="shMore">Show more</button></p>' : "") : '<div class="note">No products could be loaded in this view — stores often block direct reading from other websites. Use the store links below, which always work.</div>';
+  $("shGrid").innerHTML = (!SHOP.loaded || (SHOP.pending > 0 && !list.length)) ? '<div class="empty">Loading products from the stores…</div>' : list.length ? '<div class="grid g3">' + list.slice(0, SHOP.shown).map((p) => '<a class="prod" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + (p.img ? '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(p.img) + '">' : '<div style="aspect-ratio:1"></div>') + "<div><b>" + esc(p.title) + "</b><span>" + esc(money(p.price)) + (p.price ? " · " : "") + esc((STORES.find((s) => s.id === p.store) || {}).name || "") + "</span></div></a>").join("") + "</div>" + (list.length > SHOP.shown ? '<p><button class="ghost" id="shMore">Show more</button></p>' : "") : '<div class="note">No products to show' + (SHOP.q || SHOP.section !== "All" || SHOP.store !== "all" ? " for this filter." : " — stores often block other websites from reading their catalog, and no saved copy has been created yet (the scheduled update does this; see the README).") + ' Use the store links below, which always work.' + (SHOP.why ? '<br><small>' + esc(SHOP.why) + '</small>' : "") + '</div>';
   $("shDir").innerHTML = '<div class="grid g2">' + stores.map((s) => { const st = SHOP.status[s.id]; const badge = st === "ok" || st === "snapshot" ? '<span class="chip" style="cursor:default">' + ic("check") + " products shown</span>" : st === "fail" ? '<span class="chip" style="cursor:default">' + ic("warn") + " link only</span>" : ""; return '<div class="card"><div class="kicker">' + esc(s.cat) + "</div><h3>" + esc(s.name) + '</h3><p class="meta">' + esc(s.blurb) + '</p><div class="row">' + (s.site ? '<a class="primary" href="' + esc(s.site) + '" target="_blank" rel="noopener">' + ic("external") + " Visit store</a>" : '<button class="primary" data-find="' + esc(s.q) + '">' + ic("search") + " Find it</button>") + badge + "</div></div>"; }).join("") + "</div>";
   $("shQ").oninput = () => { SHOP.q = $("shQ").value; SHOP.shown = 48; drawShop(); }; if(keep){ const e = $("shQ"); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
   $("shStore").onchange = () => { SHOP.store = $("shStore").value; SHOP.shown = 48; drawShop(); };
@@ -1626,8 +1841,8 @@ function loadAllArticles(force){
   ART.loading = (async () => {
     const mine = await loadMine(); let items = mine.slice(); ART.errors = [];
     const sn = await snap("feeds"); const feeds = FEEDS.filter((f) => !isMuted(f.site));
-    if(sn && sn.items && sn.items.length) items = items.concat(sn.items.filter((a) => !isMuted(a.link || "https://" + a.host)));
-    else await Promise.all(feeds.map(async (f) => { try{ items = items.concat(parseFeed(await getText(f.url, { ms:10000 }), f)); }catch(e){ ART.errors.push(f.name); } }));
+    const have = new Set(); if(sn && sn.items && sn.items.length){ items = items.concat(sn.items.filter((a) => !isMuted(a.link || "https://" + a.host))); sn.items.forEach((a) => have.add(a.source)); ART.snapUpdated = sn.updated; }
+    await Promise.all(feeds.filter((f) => !have.has(f.name)).map(async (f) => { try{ items = items.concat(parseFeed(await getText(f.url, { ms:10000 }), f)); }catch(e){ ART.errors.push(f.name); } }));
     const seen = new Set(); items = items.filter((a) => !isMuted(a.link || "https://" + a.host) && !seen.has(a.id) && seen.add(a.id)).sort((a, b) => (b.mine - a.mine) * 0 + b.date - a.date);
     ART.items = items; ART.loaded = true; return items;
   })();
@@ -1643,7 +1858,7 @@ async function drawArticleView(a, box){
   let body = a.content ? (a.mine ? a.content : clean(a.content, a.link)) : "";
   if(!body && a.link){ try{ const html = await getText(a.link, { ms:20000 }); body = clean(mainOf(html, ["article .entry-content", ".entry-content", ".post-content", ".article-content", "article", "main"]), a.link); }catch(e){} }
   const plain = body.replace(/<[^>]+>/g, "").trim();
-  $("avBody").innerHTML = plain.length > 200 ? body : '<div class="err">This site doesn’t allow its article to be read here. Open it on the original site instead.</div>';
+  $("avBody").innerHTML = plain.length > 200 ? body : (a.excerpt ? '<p>' + esc(a.excerpt) + ' …</p>' : "") + '<div class="note">' + ic("info") + ' This site doesn’t allow its full article to be read here (it blocks outside readers, or didn’t answer). Use “Open on the original site” below.</div>';
   $("avBody").insertAdjacentHTML("afterend", '<p class="meta">' + (a.mine ? "Written for this site" + (a.author ? " by " + esc(a.author) : "") + "." : 'Article from <b>' + esc(a.source) + "</b>, shown here for reading; all rights remain with the author and publisher.") + '</p><div class="row">' + (a.link ? '<a class="primary" href="' + esc(a.link) + '" target="_blank" rel="noopener">' + ic("external") + " Read on " + esc(a.source) + "</a>" : "") + '<button class="ghost" id="avShare">' + ic("share") + " Share</button>" + (a.host ? '<button class="ghost" id="avMute">' + ic("eyeoff") + " Hide articles from " + esc(a.source) + "</button>" : "") + "</div>");
   $("avShare").onclick = () => share(a.title, a.title + (a.link ? " — " + a.link : ""), a.link ? "" : "articles");
   if($("avMute")) $("avMute").onclick = () => { MUTED.add(a.host); saveMuted(); ART.open = null; loadAllArticles(true).then(() => inits.articles(true)); toast("Hidden: " + a.source); };
@@ -1696,31 +1911,59 @@ function drawSettings(){
   root.innerHTML = '<h1>Settings</h1><p class="lead">Saved only in this browser.</p><div class="card"><div class="sw"><div class="sub"><b>Search engine</b><small>Used by the Home search and every “search the web” button</small></div><select class="f" id="stEng" style="max-width:220px">' + Object.keys(ENGINES).map((k) => '<option value="' + k + '"' + (S.engine === k ? " selected" : "") + ">" + ENGINES[k].name + "</option>").join("") + "</select></div>" +
     '<div class="field" id="stCustomRow"' + (S.engine === "custom" ? "" : " hidden") + '><input class="f" id="stCustom" placeholder="https://search.example.com/?q=%s" value="' + esc(S.custom) + '"></div>' +
     '<div class="sw"><div class="sub"><b>Appearance</b><small>Light, dark or follow your device</small></div><select class="f" id="stTheme" style="max-width:220px"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></div>' +
-    '<div class="sw"><div class="sub"><b>App icon</b><small>Shown in the header and browser tab, always in the color of the day</small></div><select class="f" id="stIcon" style="max-width:220px"><option value="medal">Benedict medal</option><option value="anthony">St. Anthony cross</option></select></div>' + sw("stSeason", "Liturgical-season theme", "The site’s colors follow the liturgical color of the day (violet in Advent and Lent, white at Christmas and Easter, and so on)", S.seasonal) + "</div>" +
+    '<div class="sw"><div class="sub"><b>App icon</b><small>Shown in the header and browser tab, always in the color of the day</small></div><select class="f" id="stIcon" style="max-width:220px"><option value="medal">Benedict medal</option><option value="anthony">St. Anthony cross</option></select></div>' +
+    '<div class="sw"><div class="sub"><b>Icon preview</b><small>The icon follows the theme color. An installed app’s home-screen icon is fixed by your device; reinstall to change it.</small></div><span class="row" id="icoPrev"></span></div>' +
+    '<div class="sw"><div class="sub"><b>Theme color</b><small>Default follows the liturgical color of the day. Pick any other color to keep it fixed.</small></div><select class="f" id="stLit" style="max-width:220px"><option value="today">Color of the day (default)</option><option value="green">Green</option><option value="violet">Violet</option><option value="rose">Rose</option><option value="red">Red</option><option value="white">White (ivory)</option><option value="black">Black</option><option value="plain">Original deep green (no theme)</option></select></div></div>' +
     '<h2 style="margin-top:24px">New or Traditional</h2><div class="card"><div class="sw"><div class="sub"><b>Default form</b><small>Calendar, readings and saint of the day open in this form</small></div><select class="f" id="stDef" style="max-width:220px"><option value="of">Ordinary Form (new)</option><option value="ef">Traditional (1962)</option></select></div>' +
     '<div class="sw"><div class="sub"><b>Show options for</b><small>Hide the other form’s toggles, calendar subscriptions and feast dates everywhere</small></div><select class="f" id="stShow" style="max-width:220px"><option value="both">Both forms</option><option value="ef">Traditional only</option><option value="of">New only</option></select></div></div>' +
-    '<h2 style="margin-top:24px">Loading content</h2><div class="card">' + sw("stProxy", "Use helper services when a site blocks direct reading", "Lets the reader view fetch articles, prayers and saints through public CORS helpers. Turn off if you prefer direct connections only.", S.proxy) + "</div>" +
+    '<h2 style="margin-top:24px">Loading content</h2><div class="card">' + sw("stProxy", "Use helper services when a site blocks direct reading", "Lets the reader view fetch articles, prayers and saints through public CORS helpers. Turn off if you prefer direct connections only.", S.proxy) +
+    '<div class="field"><input class="f" id="stProxyUrl" placeholder="Optional: your own helper, e.g. https://your-worker.workers.dev/?url=%s" value="' + esc(S.proxyUrl || "") + '" aria-label="Your own helper URL"></div><p class="meta">Public helpers are free and sometimes busy. For rock-solid loading, deploy <code>tools/cors-worker.js</code> to Cloudflare Workers (free) and paste its address here. See the README.</p></div>' +
+    '<h2 style="margin-top:24px">Connection check</h2><div class="card"><p class="meta">Tests each outside source this site uses and tells you which are reachable from your device, which only work through a helper, and which are down.</p><button class="ghost" id="stCheck">' + ic("refresh") + ' Run check</button><div id="stCheckOut" class="list" style="margin-top:10px"></div></div>' +
     '<h2 style="margin-top:24px">Hidden sources</h2><div class="card">' + (muted.length ? '<div class="chips">' + muted.map((h) => '<button class="chip" data-un="' + esc(h) + '">' + ic("eyeoff") + " " + esc(h) + " " + ic("close") + "</button>").join("") + '</div><p class="meta">Tap one to show it again. You can also hide sources in the Catholic Hub.</p>' : '<p class="meta">Nothing is hidden. Use the eye icon in the Catholic Hub to hide a source.</p>') + "</div>" +
-    '<h2 style="margin-top:24px">About</h2><div class="card"><p class="meta">St. Anthony’s Catholic Search is a free static website. Icons: GNOME Adwaita symbolic icons (CC-BY-SA 3.0 / LGPL 3.0). Calendar data: General Roman Calendar (Ordinary Form, USA) and the 1960 General Roman Calendar (1962 Missal). Third-party articles and prayers are shown for reading with a link to the original.</p><button class="ghost" id="stReset">' + ic("refresh") + " Reset all settings</button></div>";
-  $("stTheme").value = S.theme; $("stIcon").value = S.icon; $("stDef").value = S.defForm; $("stShow").value = S.show;
+    '<h2 style="margin-top:24px">About</h2><div class="card"><p class="meta">St. Anthony’s Catholic Search is a free static website. Icons: GNOME Adwaita symbolic icons (CC-BY-SA 3.0 / LGPL 3.0). Calendar data: General Roman Calendar (Ordinary Form, USA) and the 1960 General Roman Calendar (1962 Missal). Third-party articles and prayers are shown for reading with a link to the original.</p><button class="ghost" id="stFix">' + ic("refresh") + ' Refresh app (clear cached copy)</button> <button class="ghost" id="stReset">' + ic("refresh") + " Reset all settings</button></div>";
+  $("stTheme").value = S.theme; $("stLit").value = S.seasonal === false ? "plain" : (S.litColor || "today"); $("stIcon").value = S.icon; $("stDef").value = S.defForm; $("stShow").value = S.show;
   const save = () => { saveS(); applyLit(); renderChrome(); homeDirty(); };
   $("stEng").onchange = () => { S.engine = $("stEng").value; $("stCustomRow").hidden = S.engine !== "custom"; save(); };
   $("stCustom").oninput = () => { S.custom = $("stCustom").value; save(); };
   $("stTheme").onchange = () => { S.theme = $("stTheme").value; save(); };
   $("stIcon").onchange = () => { S.icon = $("stIcon").value; save(); };
-  $("stSeason").onchange = () => { S.seasonal = $("stSeason").checked; save(); };
+  $("stLit").onchange = () => { S.litColor = $("stLit").value; S.seasonal = true; save(); drawIcoPrev(); };
+  const drawIcoPrev = async () => { await maskReady; const col = document.documentElement.dataset.lit || "green"; $("icoPrev").innerHTML = '<img alt="Benedict medal" width="40" height="40" src="' + medalIcon(col, 96) + '"><img alt="St. Anthony cross" width="40" height="40" src="' + anthonyIcon(col) + '">'; };
+  drawIcoPrev();
+  $("stFix").onclick = async () => { try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach((r) => r.unregister()); } if(window.caches){ (await caches.keys()).forEach((k) => caches.delete(k)); } }catch(e){} toast("Cleared. Reloading…"); setTimeout(() => location.reload(), 600); };
   $("stDef").onchange = () => { S.defForm = $("stDef").value; curForm = S.defForm; store("sa_form", curForm); save(); };
   $("stShow").onchange = () => { S.show = $("stShow").value; save(); };
   $("stProxy").onchange = () => { S.proxy = $("stProxy").checked; save(); };
+  $("stProxyUrl").onchange = () => { S.proxyUrl = $("stProxyUrl").value.trim(); NET.health = {}; save(); };
+  $("stCheck").onclick = runCheck;
   root.querySelectorAll("[data-un]").forEach((b) => b.onclick = () => { MUTED.delete(b.dataset.un); saveMuted(); SHOP.loading = null; SHOP.loaded = false; loadAllArticles(true); drawSettings(); });
   $("stReset").onclick = () => { if(confirm("Reset all settings and hidden sources?")){ ["sa_settings", "sa_muted", "sa_form", "sa_hub_custom"].forEach((k) => { try{ localStorage.removeItem(k); }catch(e){} }); location.reload(); } };
+}
+async function checkOne(url){
+  try{ await tfetch(url, 9000); return ["ok", "Reachable directly"]; }
+  catch(e){
+    const d = whyOf(e); if(e.status === 404) return ["fail", url.indexOf("data/") === 0 ? "No saved data yet. Run the “Refresh data” workflow in GitHub → Actions (see the README)." : "Not found (HTTP 404)"]; if(!S.proxy) return ["fail", "Direct: " + d + " (helpers are turned off)"];
+    for(const p of proxyList()){ try{ const t = await tfetch(p.f(url), 10000); if(!looksBad(t)) return ["helper", "Blocked directly (" + d + ") but works through " + p.id]; }catch(_){} }
+    return ["fail", "Direct: " + d + "; every helper failed too"];
+  }
+}
+async function runCheck(){
+  const out = $("stCheckOut"); const d = todayUTC(); const st = STORES.find((x) => x.kind === "shopify"); const fd = FEEDS[0];
+  const T = [["Saved data (articles, shops, readings)", "data/manifest.json"], ["Douay-Rheims (thedouayrheims.com)", DRB + "/api/chapter/john/1"], ["Other Bibles (helloao.org)", HAO + "/available_translations.json"], ["Baltimore Catechisms (Project Gutenberg)", GUT(14552)], ["Catechism of the Catholic Church (scborromeo.org)", "https://www.scborromeo.org/ccc/para/1.htm"], ["Daily readings (catholic-readings-api)", RAPI + "/readings/" + d.getUTCFullYear() + "/" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + ".json"], ["Traditional Mass (Divinum Officium)", doUrl(d)], ["FishEaters prayers & saints", FE + "prayers.html"], ["New Advent saints", "https://www.newadvent.org/cathen/a.htm"], [st.name + " (shop catalog)", st.site + "/products.json?limit=1"], [fd.name + " (RSS feed)", fd.url]];
+  out.innerHTML = ""; $("stCheck").disabled = true;
+  for(const [name, url] of T){
+    const row = document.createElement("div"); row.className = "item"; row.style.cursor = "default"; row.innerHTML = ic("refresh") + "<span><b>" + esc(name) + "</b><small>Checking…</small></span>"; out.append(row);
+    const [k, msg] = await checkOne(url);
+    row.innerHTML = ic(k === "ok" ? "check" : k === "helper" ? "info" : "warn") + "<span><b>" + esc(name) + "</b><small>" + esc(msg) + "</small></span>";
+  }
+  $("stCheck").disabled = false;
 }
 const homeDirty = () => { const h = $("p-home"); if(h) h.dataset.f = ""; };
 inits.settings = () => drawSettings();
 
 /* ---------- boot ---------- */
 function boot(){
-  buildNav(); initMenu(); applyLit(); renderChrome();
+  buildNav(); initMenu(); applyLit(); renderChrome(); watchErrors();
   $("formBtn").onclick = () => setForm(form() === "ef" ? "of" : "ef");
   $("litBtn").onclick = () => go("calendar"); $("brand").onclick = () => go("home");
   $("themeBtn").onclick = () => { const dark = document.documentElement.dataset.theme === "dark"; S.theme = dark ? "light" : "dark"; saveS(); applyLit(); };

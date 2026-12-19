@@ -74,6 +74,8 @@ input.f,select.f,textarea.f{width:100%;border:1px solid var(--line);background:v
 .reader h2{font-size:26px}.reader p{margin:0 0 1em}.reader img{max-width:100%;height:auto;border-radius:8px}
 .reader .para,.reader .pre{white-space:pre-wrap}
 .verse{margin:0 0 .45em;position:relative}.verse sup{color:var(--gold);font-weight:700;margin-right:5px}
+.verse{cursor:pointer;border-radius:6px;padding:1px 4px;margin-left:-4px}.verse:hover{background:var(--surface2)}.verse.sel{background:#b8913f40;box-shadow:inset 3px 0 0 var(--gold)}
+.selbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:45;display:flex;gap:8px;align-items:center;background:var(--brand);color:var(--onbrand);padding:8px 10px 8px 16px;border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--gold);max-width:calc(100vw - 20px)}.selbar .ghost{background:#ffffff1c;border-color:#ffffff44;color:inherit}
 .verse.hl{background:#bd985633;border-radius:6px;padding:2px 4px}
 .verse .sh{opacity:0;margin-left:6px;border:0;background:none;cursor:pointer;color:var(--muted)}.verse:hover .sh,.verse:focus-within .sh,.verse.hl .sh{opacity:1}
 .vh{font-weight:700;margin:14px 0 6px;color:var(--goldtxt)}
@@ -112,3 +114,4 @@ footer.foot{border-top:1px solid var(--line);color:var(--muted);font-size:13px;p
 @media(max-width:520px){#themeBtn,#litBtn{display:none}.brand small{display:none}
 }
 @media(prefers-reduced-motion:reduce){nav#side{transition:none}}
+#mfOut .card{margin-top:12px}

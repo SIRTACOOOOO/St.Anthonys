@@ -5,6 +5,7 @@ CALSCALE:GREGORIAN
 METHOD:PUBLISH
 X-WR-CALNAME:Catholic calendar — Traditional 1962 — rose days
 X-WR-TIMEZONE:UTC
+COLOR:pink
 REFRESH-INTERVAL;VALUE=DURATION:P1D
 X-PUBLISHED-TTL:P1D
 BEGIN:VEVENT
@@ -12,8 +13,14 @@ UID:ef-20250330-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20250330
 DTEND;VALUE=DATE:20250331
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\n\nReadings for this day: https://sirta
+ cooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.git
+ hub.io/St.Anthonys/#prayers\nFishEaters: Lent: https://www.fisheaters.co
+ m/customs.html#lent\nNew Advent: https://www.google.com/search?q=site%3A
+ newadvent.org%20Lent\nMass texts (Divinum Officium): https://www.divinum
+ officium.com/cgi-bin/missa/missa.pl?date=03-30-2025
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -22,8 +29,14 @@ UID:ef-20251214-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20251214
 DTEND;VALUE=DATE:20251215
-SUMMARY:🌸 3rd Sunday of Advent
-DESCRIPTION:Rose · I Class · Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Advent\n\nReadings for this day: https://sir
+ tacooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.g
+ ithub.io/St.Anthonys/#prayers\nFishEaters: Advent: https://www.fisheater
+ s.com/customs.html#advent\nNew Advent: https://www.google.com/search?q=s
+ ite%3Anewadvent.org%20Advent\nMass texts (Divinum Officium): https://www
+ .divinumofficium.com/cgi-bin/missa/missa.pl?date=12-14-2025
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -32,8 +45,14 @@ UID:ef-20260315-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20260315
 DTEND;VALUE=DATE:20260316
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\n\nReadings for this day: https://sirta
+ cooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.git
+ hub.io/St.Anthonys/#prayers\nFishEaters: Lent: https://www.fisheaters.co
+ m/customs.html#lent\nNew Advent: https://www.google.com/search?q=site%3A
+ newadvent.org%20Lent\nMass texts (Divinum Officium): https://www.divinum
+ officium.com/cgi-bin/missa/missa.pl?date=03-15-2026
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -42,8 +61,15 @@ UID:ef-20261213-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20261213
 DTEND;VALUE=DATE:20261214
-SUMMARY:🌸 3rd Sunday of Advent
-DESCRIPTION:Rose · I Class · Advent\nAlso: St. Lucy\, Virgin and Martyr
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Advent\nAlso: St. Lucy\, Virgin and Martyr\n
+ \nReadings for this day: https://sirtacooooo.github.io/St.Anthonys/#read
+ ings\nPrayers: https://sirtacooooo.github.io/St.Anthonys/#prayers\nFishE
+ aters: Advent: https://www.fisheaters.com/customs.html#advent\nNew Adven
+ t: https://www.google.com/search?q=site%3Anewadvent.org%20Advent\nMass t
+ exts (Divinum Officium): https://www.divinumofficium.com/cgi-bin/missa/m
+ issa.pl?date=12-13-2026
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -52,9 +78,15 @@ UID:ef-20270307-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20270307
 DTEND;VALUE=DATE:20270308
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
 DESCRIPTION:Rose · I Class · Lent\nAlso: St. Thomas Aquinas\, Confessor a
- nd Doctor
+ nd Doctor\n\nReadings for this day: https://sirtacooooo.github.io/St.Ant
+ honys/#readings\nPrayers: https://sirtacooooo.github.io/St.Anthonys/#pra
+ yers\nFishEaters: Lent: https://www.fisheaters.com/customs.html#lent\nNe
+ w Advent: https://www.google.com/search?q=site%3Anewadvent.org%20Lent\nM
+ ass texts (Divinum Officium): https://www.divinumofficium.com/cgi-bin/mi
+ ssa/missa.pl?date=03-07-2027
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -63,8 +95,14 @@ UID:ef-20271212-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20271212
 DTEND;VALUE=DATE:20271213
-SUMMARY:🌸 3rd Sunday of Advent
-DESCRIPTION:Rose · I Class · Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Advent\n\nReadings for this day: https://sir
+ tacooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.g
+ ithub.io/St.Anthonys/#prayers\nFishEaters: Advent: https://www.fisheater
+ s.com/customs.html#advent\nNew Advent: https://www.google.com/search?q=s
+ ite%3Anewadvent.org%20Advent\nMass texts (Divinum Officium): https://www
+ .divinumofficium.com/cgi-bin/missa/missa.pl?date=12-12-2027
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -73,8 +111,14 @@ UID:ef-20280326-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20280326
 DTEND;VALUE=DATE:20280327
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\n\nReadings for this day: https://sirta
+ cooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.git
+ hub.io/St.Anthonys/#prayers\nFishEaters: Lent: https://www.fisheaters.co
+ m/customs.html#lent\nNew Advent: https://www.google.com/search?q=site%3A
+ newadvent.org%20Lent\nMass texts (Divinum Officium): https://www.divinum
+ officium.com/cgi-bin/missa/missa.pl?date=03-26-2028
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -83,8 +127,14 @@ UID:ef-20281217-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20281217
 DTEND;VALUE=DATE:20281218
-SUMMARY:🌸 3rd Sunday of Advent
-DESCRIPTION:Rose · I Class · Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Advent\n\nReadings for this day: https://sir
+ tacooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.g
+ ithub.io/St.Anthonys/#prayers\nFishEaters: Advent: https://www.fisheater
+ s.com/customs.html#advent\nNew Advent: https://www.google.com/search?q=s
+ ite%3Anewadvent.org%20Advent\nMass texts (Divinum Officium): https://www
+ .divinumofficium.com/cgi-bin/missa/missa.pl?date=12-17-2028
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -93,8 +143,14 @@ UID:ef-20290311-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20290311
 DTEND;VALUE=DATE:20290312
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\n\nReadings for this day: https://sirta
+ cooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.git
+ hub.io/St.Anthonys/#prayers\nFishEaters: Lent: https://www.fisheaters.co
+ m/customs.html#lent\nNew Advent: https://www.google.com/search?q=site%3A
+ newadvent.org%20Lent\nMass texts (Divinum Officium): https://www.divinum
+ officium.com/cgi-bin/missa/missa.pl?date=03-11-2029
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -103,9 +159,15 @@ UID:ef-20291216-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20291216
 DTEND;VALUE=DATE:20291217
-SUMMARY:🌸 3rd Sunday of Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
 DESCRIPTION:Rose · I Class · Advent\nAlso: St. Eusebius of Vercelli\, Bis
- hop and Martyr
+ hop and Martyr\n\nReadings for this day: https://sirtacooooo.github.io/S
+ t.Anthonys/#readings\nPrayers: https://sirtacooooo.github.io/St.Anthonys
+ /#prayers\nFishEaters: Advent: https://www.fisheaters.com/customs.html#a
+ dvent\nNew Advent: https://www.google.com/search?q=site%3Anewadvent.org%
+ 20Advent\nMass texts (Divinum Officium): https://www.divinumofficium.com
+ /cgi-bin/missa/missa.pl?date=12-16-2029
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -114,8 +176,14 @@ UID:ef-20300331-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20300331
 DTEND;VALUE=DATE:20300401
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\n\nReadings for this day: https://sirta
+ cooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.git
+ hub.io/St.Anthonys/#prayers\nFishEaters: Lent: https://www.fisheaters.co
+ m/customs.html#lent\nNew Advent: https://www.google.com/search?q=site%3A
+ newadvent.org%20Lent\nMass texts (Divinum Officium): https://www.divinum
+ officium.com/cgi-bin/missa/missa.pl?date=03-31-2030
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -124,8 +192,14 @@ UID:ef-20301215-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20301215
 DTEND;VALUE=DATE:20301216
-SUMMARY:🌸 3rd Sunday of Advent
-DESCRIPTION:Rose · I Class · Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Advent\n\nReadings for this day: https://sir
+ tacooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.g
+ ithub.io/St.Anthonys/#prayers\nFishEaters: Advent: https://www.fisheater
+ s.com/customs.html#advent\nNew Advent: https://www.google.com/search?q=s
+ ite%3Anewadvent.org%20Advent\nMass texts (Divinum Officium): https://www
+ .divinumofficium.com/cgi-bin/missa/missa.pl?date=12-15-2030
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -134,8 +208,14 @@ UID:ef-20310323-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20310323
 DTEND;VALUE=DATE:20310324
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\n\nReadings for this day: https://sirta
+ cooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.git
+ hub.io/St.Anthonys/#prayers\nFishEaters: Lent: https://www.fisheaters.co
+ m/customs.html#lent\nNew Advent: https://www.google.com/search?q=site%3A
+ newadvent.org%20Lent\nMass texts (Divinum Officium): https://www.divinum
+ officium.com/cgi-bin/missa/missa.pl?date=03-23-2031
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -144,8 +224,14 @@ UID:ef-20311214-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20311214
 DTEND;VALUE=DATE:20311215
-SUMMARY:🌸 3rd Sunday of Advent
-DESCRIPTION:Rose · I Class · Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Advent\n\nReadings for this day: https://sir
+ tacooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.g
+ ithub.io/St.Anthonys/#prayers\nFishEaters: Advent: https://www.fisheater
+ s.com/customs.html#advent\nNew Advent: https://www.google.com/search?q=s
+ ite%3Anewadvent.org%20Advent\nMass texts (Divinum Officium): https://www
+ .divinumofficium.com/cgi-bin/missa/missa.pl?date=12-14-2031
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -154,9 +240,15 @@ UID:ef-20320307-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20320307
 DTEND;VALUE=DATE:20320308
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
 DESCRIPTION:Rose · I Class · Lent\nAlso: St. Thomas Aquinas\, Confessor a
- nd Doctor
+ nd Doctor\n\nReadings for this day: https://sirtacooooo.github.io/St.Ant
+ honys/#readings\nPrayers: https://sirtacooooo.github.io/St.Anthonys/#pra
+ yers\nFishEaters: Lent: https://www.fisheaters.com/customs.html#lent\nNe
+ w Advent: https://www.google.com/search?q=site%3Anewadvent.org%20Lent\nM
+ ass texts (Divinum Officium): https://www.divinumofficium.com/cgi-bin/mi
+ ssa/missa.pl?date=03-07-2032
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -165,8 +257,14 @@ UID:ef-20321212-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20321212
 DTEND;VALUE=DATE:20321213
-SUMMARY:🌸 3rd Sunday of Advent
-DESCRIPTION:Rose · I Class · Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Advent\n\nReadings for this day: https://sir
+ tacooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.g
+ ithub.io/St.Anthonys/#prayers\nFishEaters: Advent: https://www.fisheater
+ s.com/customs.html#advent\nNew Advent: https://www.google.com/search?q=s
+ ite%3Anewadvent.org%20Advent\nMass texts (Divinum Officium): https://www
+ .divinumofficium.com/cgi-bin/missa/missa.pl?date=12-12-2032
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -175,9 +273,15 @@ UID:ef-20330327-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20330327
 DTEND;VALUE=DATE:20330328
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
 DESCRIPTION:Rose · I Class · Lent\nAlso: St. John Damascene\, Confessor a
- nd Doctor
+ nd Doctor\n\nReadings for this day: https://sirtacooooo.github.io/St.Ant
+ honys/#readings\nPrayers: https://sirtacooooo.github.io/St.Anthonys/#pra
+ yers\nFishEaters: Lent: https://www.fisheaters.com/customs.html#lent\nNe
+ w Advent: https://www.google.com/search?q=site%3Anewadvent.org%20Lent\nM
+ ass texts (Divinum Officium): https://www.divinumofficium.com/cgi-bin/mi
+ ssa/missa.pl?date=03-27-2033
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -186,9 +290,15 @@ UID:ef-20331211-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20331211
 DTEND;VALUE=DATE:20331212
-SUMMARY:🌸 3rd Sunday of Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
 DESCRIPTION:Rose · I Class · Advent\nAlso: St. Damasus I\, Pope and Confe
- ssor
+ ssor\n\nReadings for this day: https://sirtacooooo.github.io/St.Anthonys
+ /#readings\nPrayers: https://sirtacooooo.github.io/St.Anthonys/#prayers\
+ nFishEaters: Advent: https://www.fisheaters.com/customs.html#advent\nNew
+  Advent: https://www.google.com/search?q=site%3Anewadvent.org%20Advent\n
+ Mass texts (Divinum Officium): https://www.divinumofficium.com/cgi-bin/m
+ issa/missa.pl?date=12-11-2033
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -197,8 +307,14 @@ UID:ef-20340319-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20340319
 DTEND;VALUE=DATE:20340320
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\n\nReadings for this day: https://sirta
+ cooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.git
+ hub.io/St.Anthonys/#prayers\nFishEaters: Lent: https://www.fisheaters.co
+ m/customs.html#lent\nNew Advent: https://www.google.com/search?q=site%3A
+ newadvent.org%20Lent\nMass texts (Divinum Officium): https://www.divinum
+ officium.com/cgi-bin/missa/missa.pl?date=03-19-2034
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -207,8 +323,14 @@ UID:ef-20341217-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20341217
 DTEND;VALUE=DATE:20341218
-SUMMARY:🌸 3rd Sunday of Advent
-DESCRIPTION:Rose · I Class · Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Advent\n\nReadings for this day: https://sir
+ tacooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.g
+ ithub.io/St.Anthonys/#prayers\nFishEaters: Advent: https://www.fisheater
+ s.com/customs.html#advent\nNew Advent: https://www.google.com/search?q=s
+ ite%3Anewadvent.org%20Advent\nMass texts (Divinum Officium): https://www
+ .divinumofficium.com/cgi-bin/missa/missa.pl?date=12-17-2034
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -217,8 +339,15 @@ UID:ef-20350304-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20350304
 DTEND;VALUE=DATE:20350305
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent\nAlso: St. Casimir\, Confessor
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\nAlso: St. Casimir\, Confessor\n\nReadi
+ ngs for this day: https://sirtacooooo.github.io/St.Anthonys/#readings\nP
+ rayers: https://sirtacooooo.github.io/St.Anthonys/#prayers\nFishEaters: 
+ Lent: https://www.fisheaters.com/customs.html#lent\nNew Advent: https://
+ www.google.com/search?q=site%3Anewadvent.org%20Lent\nMass texts (Divinum
+  Officium): https://www.divinumofficium.com/cgi-bin/missa/missa.pl?date=
+ 03-04-2035
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -227,9 +356,15 @@ UID:ef-20351216-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20351216
 DTEND;VALUE=DATE:20351217
-SUMMARY:🌸 3rd Sunday of Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
 DESCRIPTION:Rose · I Class · Advent\nAlso: St. Eusebius of Vercelli\, Bis
- hop and Martyr
+ hop and Martyr\n\nReadings for this day: https://sirtacooooo.github.io/S
+ t.Anthonys/#readings\nPrayers: https://sirtacooooo.github.io/St.Anthonys
+ /#prayers\nFishEaters: Advent: https://www.fisheaters.com/customs.html#a
+ dvent\nNew Advent: https://www.google.com/search?q=site%3Anewadvent.org%
+ 20Advent\nMass texts (Divinum Officium): https://www.divinumofficium.com
+ /cgi-bin/missa/missa.pl?date=12-16-2035
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -238,8 +373,14 @@ UID:ef-20360323-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20360323
 DTEND;VALUE=DATE:20360324
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\n\nReadings for this day: https://sirta
+ cooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.git
+ hub.io/St.Anthonys/#prayers\nFishEaters: Lent: https://www.fisheaters.co
+ m/customs.html#lent\nNew Advent: https://www.google.com/search?q=site%3A
+ newadvent.org%20Lent\nMass texts (Divinum Officium): https://www.divinum
+ officium.com/cgi-bin/missa/missa.pl?date=03-23-2036
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -248,8 +389,14 @@ UID:ef-20361214-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20361214
 DTEND;VALUE=DATE:20361215
-SUMMARY:🌸 3rd Sunday of Advent
-DESCRIPTION:Rose · I Class · Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Advent\n\nReadings for this day: https://sir
+ tacooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.g
+ ithub.io/St.Anthonys/#prayers\nFishEaters: Advent: https://www.fisheater
+ s.com/customs.html#advent\nNew Advent: https://www.google.com/search?q=s
+ ite%3Anewadvent.org%20Advent\nMass texts (Divinum Officium): https://www
+ .divinumofficium.com/cgi-bin/missa/missa.pl?date=12-14-2036
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -258,8 +405,14 @@ UID:ef-20370315-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20370315
 DTEND;VALUE=DATE:20370316
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\n\nReadings for this day: https://sirta
+ cooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.git
+ hub.io/St.Anthonys/#prayers\nFishEaters: Lent: https://www.fisheaters.co
+ m/customs.html#lent\nNew Advent: https://www.google.com/search?q=site%3A
+ newadvent.org%20Lent\nMass texts (Divinum Officium): https://www.divinum
+ officium.com/cgi-bin/missa/missa.pl?date=03-15-2037
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -268,8 +421,15 @@ UID:ef-20371213-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20371213
 DTEND;VALUE=DATE:20371214
-SUMMARY:🌸 3rd Sunday of Advent
-DESCRIPTION:Rose · I Class · Advent\nAlso: St. Lucy\, Virgin and Martyr
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Advent\nAlso: St. Lucy\, Virgin and Martyr\n
+ \nReadings for this day: https://sirtacooooo.github.io/St.Anthonys/#read
+ ings\nPrayers: https://sirtacooooo.github.io/St.Anthonys/#prayers\nFishE
+ aters: Advent: https://www.fisheaters.com/customs.html#advent\nNew Adven
+ t: https://www.google.com/search?q=site%3Anewadvent.org%20Advent\nMass t
+ exts (Divinum Officium): https://www.divinumofficium.com/cgi-bin/missa/m
+ issa.pl?date=12-13-2037
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -278,9 +438,15 @@ UID:ef-20380404-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20380404
 DTEND;VALUE=DATE:20380405
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
 DESCRIPTION:Rose · I Class · Lent\nAlso: St. Isidore\, Bishop\, Confessor
-  and Doctor
+  and Doctor\n\nReadings for this day: https://sirtacooooo.github.io/St.A
+ nthonys/#readings\nPrayers: https://sirtacooooo.github.io/St.Anthonys/#p
+ rayers\nFishEaters: Lent: https://www.fisheaters.com/customs.html#lent\n
+ New Advent: https://www.google.com/search?q=site%3Anewadvent.org%20Lent\
+ nMass texts (Divinum Officium): https://www.divinumofficium.com/cgi-bin/
+ missa/missa.pl?date=04-04-2038
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -289,8 +455,14 @@ UID:ef-20381212-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20381212
 DTEND;VALUE=DATE:20381213
-SUMMARY:🌸 3rd Sunday of Advent
-DESCRIPTION:Rose · I Class · Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Advent\n\nReadings for this day: https://sir
+ tacooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.g
+ ithub.io/St.Anthonys/#prayers\nFishEaters: Advent: https://www.fisheater
+ s.com/customs.html#advent\nNew Advent: https://www.google.com/search?q=s
+ ite%3Anewadvent.org%20Advent\nMass texts (Divinum Officium): https://www
+ .divinumofficium.com/cgi-bin/missa/missa.pl?date=12-12-2038
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -299,8 +471,14 @@ UID:ef-20390320-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20390320
 DTEND;VALUE=DATE:20390321
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\n\nReadings for this day: https://sirta
+ cooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.git
+ hub.io/St.Anthonys/#prayers\nFishEaters: Lent: https://www.fisheaters.co
+ m/customs.html#lent\nNew Advent: https://www.google.com/search?q=site%3A
+ newadvent.org%20Lent\nMass texts (Divinum Officium): https://www.divinum
+ officium.com/cgi-bin/missa/missa.pl?date=03-20-2039
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -309,9 +487,15 @@ UID:ef-20391211-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20391211
 DTEND;VALUE=DATE:20391212
-SUMMARY:🌸 3rd Sunday of Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
 DESCRIPTION:Rose · I Class · Advent\nAlso: St. Damasus I\, Pope and Confe
- ssor
+ ssor\n\nReadings for this day: https://sirtacooooo.github.io/St.Anthonys
+ /#readings\nPrayers: https://sirtacooooo.github.io/St.Anthonys/#prayers\
+ nFishEaters: Advent: https://www.fisheaters.com/customs.html#advent\nNew
+  Advent: https://www.google.com/search?q=site%3Anewadvent.org%20Advent\n
+ Mass texts (Divinum Officium): https://www.divinumofficium.com/cgi-bin/m
+ issa/missa.pl?date=12-11-2039
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -320,8 +504,14 @@ UID:ef-20400311-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20400311
 DTEND;VALUE=DATE:20400312
-SUMMARY:🌸 4th Sunday of Lent (Laetare)
-DESCRIPTION:Rose · I Class · Lent
+SUMMARY:4th Sunday of Lent (Laetare)
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
+DESCRIPTION:Rose · I Class · Lent\n\nReadings for this day: https://sirta
+ cooooo.github.io/St.Anthonys/#readings\nPrayers: https://sirtacooooo.git
+ hub.io/St.Anthonys/#prayers\nFishEaters: Lent: https://www.fisheaters.co
+ m/customs.html#lent\nNew Advent: https://www.google.com/search?q=site%3A
+ newadvent.org%20Lent\nMass texts (Divinum Officium): https://www.divinum
+ officium.com/cgi-bin/missa/missa.pl?date=03-11-2040
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT
@@ -330,9 +520,15 @@ UID:ef-20401216-rose@st-anthonys-catholic-search
 DTSTAMP:20250101T000000Z
 DTSTART;VALUE=DATE:20401216
 DTEND;VALUE=DATE:20401217
-SUMMARY:🌸 3rd Sunday of Advent
+SUMMARY:3rd Sunday of Advent
+URL:https://sirtacooooo.github.io/St.Anthonys/#readings
 DESCRIPTION:Rose · I Class · Advent\nAlso: St. Eusebius of Vercelli\, Bis
- hop and Martyr
+ hop and Martyr\n\nReadings for this day: https://sirtacooooo.github.io/S
+ t.Anthonys/#readings\nPrayers: https://sirtacooooo.github.io/St.Anthonys
+ /#prayers\nFishEaters: Advent: https://www.fisheaters.com/customs.html#a
+ dvent\nNew Advent: https://www.google.com/search?q=site%3Anewadvent.org%
+ 20Advent\nMass texts (Divinum Officium): https://www.divinumofficium.com
+ /cgi-bin/missa/missa.pl?date=12-16-2040
 CATEGORIES:rose
 TRANSP:TRANSPARENT
 END:VEVENT

@@ -1,9 +1,9 @@
 /* ===================== Bible, Catechism, Prayers ===================== */
 const DRB = "https://thedouayrheims.com", HAO = "https://bible.helloao.org/api";
-const DRB_SLUGS = "genesis exodus leviticus numbers deuteronomy josue judges ruth 1-kings 2-kings 3-kings 4-kings 1-paralipomenon 2-paralipomenon 1-esdras 2-esdras tobias judith esther job psalms proverbs ecclesiastes canticle-of-canticles wisdom ecclesiasticus isaie jeremie lamentations baruch ezechiel daniel osee joel amos abdias jonas micheas nahum habacuc sophonias aggeus zacharias malachias 1-machabees 2-machabees matthew mark luke john acts romans 1-corinthians 2-corinthians galatians ephesians philippians colossians 1-thessalonians 2-thessalonians 1-timothy 2-timothy titus philemon hebrews james 1-peter 2-peter 1-john 2-john 3-john jude apocalypse".split(" ");
+const DRB_SLUGS = "genesis exodus leviticus numbers deuteronomy josue judges ruth 1-kings 2-kings 3-kings 4-kings 1-paralipomenon 2-paralipomenon 1-esdras 2-esdras tobias judith esther 1-machabees 2-machabees job psalms proverbs ecclesiastes canticle-of-canticles wisdom ecclesiasticus isaie jeremie lamentations baruch ezechiel daniel osee joel amos abdias jonas micheas nahum habacuc sophonias aggeus zacharias malachie prayer-of-manasses 3-esdras 4-esdras matthew mark luke john acts romans 1-corinthians 2-corinthians galatians ephesians philippians colossians 1-thessalonians 2-thessalonians 1-timothy 2-timothy titus philemon hebrews james 1-peter 2-peter 1-john 2-john 3-john jude apocalypse".split(" ");
 const titleize = (s) => s.split("-").map((w) => /^\d/.test(w) ? w : (w === "of" ? w : w[0].toUpperCase() + w.slice(1))).join(" ").replace(/^(\d) /, "$1 ");
 const DRB_BOOKS = DRB_SLUGS.map((s) => ({ id:s, name:titleize(s) }));
-const DRB_ALIAS = { josue:["joshua"], "1-kings":["1samuel","1sam"], "2-kings":["2samuel","2sam"], "3-kings":["1kings"], "4-kings":["2kings"], "1-paralipomenon":["1chronicles"], "2-paralipomenon":["2chronicles"], "1-esdras":["ezra"], "2-esdras":["nehemiah"], tobias:["tobit"], psalms:["psalm"], "canticle-of-canticles":["songofsongs","songofsolomon","canticles","songofsong"], ecclesiasticus:["sirach"], isaie:["isaiah"], jeremie:["jeremiah"], ezechiel:["ezekiel"], osee:["hosea"], abdias:["obadiah"], jonas:["jonah"], micheas:["micah"], habacuc:["habakkuk"], sophonias:["zephaniah"], aggeus:["haggai"], zacharias:["zechariah"], malachias:["malachi"], "1-machabees":["1maccabees"], "2-machabees":["2maccabees"], apocalypse:["revelation","revelations"] };
+const DRB_ALIAS = { josue:["joshua"], "1-kings":["1samuel","1sam"], "2-kings":["2samuel","2sam"], "3-kings":["1kings"], "4-kings":["2kings"], "1-paralipomenon":["1chronicles"], "2-paralipomenon":["2chronicles"], "1-esdras":["ezra"], "2-esdras":["nehemiah"], tobias:["tobit"], psalms:["psalm"], "canticle-of-canticles":["songofsongs","songofsolomon","canticles","songofsong"], ecclesiasticus:["sirach"], isaie:["isaiah"], jeremie:["jeremiah"], ezechiel:["ezekiel"], osee:["hosea"], abdias:["obadiah"], jonas:["jonah"], micheas:["micah"], habacuc:["habakkuk"], sophonias:["zephaniah"], aggeus:["haggai"], zacharias:["zechariah"], malachie:["malachi","malachias"], "1-machabees":["1maccabees"], "2-machabees":["2maccabees"], apocalypse:["revelation","revelations"] };
 const normName = (s) => String(s).toLowerCase().replace(/\bfirst\b|\bi\b(?=\s)/, "1").replace(/\bsecond\b|\bii\b(?=\s)/, "2").replace(/\bthird\b|\biii\b(?=\s)/, "3").replace(/[^a-z0-9]/g, "");
 const DRB_LOOKUP = {};
 DRB_BOOKS.forEach((b) => { DRB_LOOKUP[normName(b.name)] = b.id; (DRB_ALIAS[b.id] || []).forEach((a) => { if(!DRB_LOOKUP[a]) DRB_LOOKUP[a] = b.id; }); });
@@ -30,7 +30,8 @@ async function loadTranslations(){
   if(B.trans) return B.trans;
   try{
     const d = await memo("haotr", () => getJSON(HAO + "/available_translations.json"));
-    const list = (d.translations || d || []).filter((t) => /^en/i.test(t.language || t.languageCode || "") || /english/i.test(t.languageEnglishName || t.languageName || ""));
+    const CATH = /douay|rheims|(?:^|[^a-z])(?:dra|drv|webc|cpdv|nab\w*)(?:[^a-z]|$)|catholic|vulgate|clementine|challoner|jerusalem|knox|rsv.?ce/i;
+    const list = (d.translations || d || []).filter((t) => CATH.test([t.id, t.name, t.englishName, t.shortName].join(" ")) && (/^(en|la)/i.test(t.language || t.languageCode || "") || /english|latin/i.test(t.languageEnglishName || t.languageName || "")));
     B.trans = list.map((t) => ({ id:t.id, name:(t.englishName || t.name || t.id) + " (" + t.id + ")" })).sort((a, b) => a.name.localeCompare(b.name));
   }catch(e){ B.trans = []; }
   return B.trans;
@@ -38,7 +39,7 @@ async function loadTranslations(){
 async function fillTranslations(){
   const sel = $("bibleTr"); const cur = sel.value || "drb"; const tr = await loadTranslations();
   let h = '<optgroup label="Catholic"><option value="drb">Douay-Rheims (Challoner)</option><option value="nabre">NABRE (read on USCCB)</option></optgroup>';
-  if(tr.length) h += '<optgroup label="More translations (English)">' + tr.map((t) => '<option value="hao:' + esc(t.id) + '">' + esc(t.name) + "</option>").join("") + "</optgroup>";
+  if(tr.length) h += '<optgroup label="More Catholic Bibles">' + tr.map((t) => '<option value="hao:' + esc(t.id) + '">' + esc(t.name) + "</option>").join("") + "</optgroup>";
   sel.innerHTML = h; sel.value = [...sel.options].some((o) => o.value === cur) ? cur : "drb";
 }
 async function haoBooks(tid){ const d = await memo("haob" + tid, () => getJSON(HAO + "/" + tid + "/books.json")); return (d.books || d || []).map((b) => ({ id:b.id, name:b.commonName || b.name || b.id })); }
@@ -52,37 +53,84 @@ async function setSource(val){
   $("bibleNote").textContent = val === "drb" ? "The Douay-Rheims uses the older Vulgate book names and Psalm numbers (Psalm 22 here is Psalm 23 in modern Bibles)." : "";
   $("bibleSearch").disabled = val !== "drb"; $("bibleSearch").placeholder = val === "drb" ? "Word or phrase (Douay-Rheims)" : "Keyword search is for the Douay-Rheims";
 }
+async function haoChapter(tid, bookId, ch){
+  const d = await getJSON(HAO + "/" + tid + "/" + encodeURIComponent(bookId) + "/" + ch + ".json"); const verses = [];
+  ((d.chapter && d.chapter.content) || d.content || []).forEach((c) => {
+    if(c.type === "verse") verses.push({ n:c.number, t:haoFlat(c.content).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim() });
+    else if(c.type === "heading" || c.type === "hebrew_subtitle") verses.push({ h:haoFlat(c.content).trim() });
+  });
+  return verses;
+}
+/* Douay-Rheims: main source first, then helpers, then a backup copy of the Douay-Rheims 1899 text */
+async function localJSON(path){ return memo("loc" + path, () => getJSON(path, { direct:true, ms:8000 })); }
+async function drbChapter(bookId, ch){
+  try{ const b = await localJSON("data/bible/drb/" + bookId + ".json"); const c = b.chapters && b.chapters[ch - 1]; if(c && c.length) return { verses:c.map((x) => ({ n:x.n, t:cleanText(x.t) })), via:"" }; }catch(e){}
+  const url = DRB + "/api/chapter/" + encodeURIComponent(bookId) + "/" + ch;
+  try{
+    const d = await getJSON(url, { ms:12000 }); const v = (d.verses || []).map((x, i) => ({ n: x.verse != null ? x.verse : (x.number != null ? x.number : i + 1), t:cleanText(x.text || "") }));
+    if(v.length) return { verses:v, via:"" };
+  }catch(e){}
+  try{
+    const tr = await loadTranslations(); const dra = tr.find((t) => /douay|rheims|\bdra\b|drv/i.test(t.name + " " + t.id));
+    if(dra){
+      const books = await haoBooks(dra.id); const names = [DRB_BOOKS.find((b) => b.id === bookId).name].concat(DRB_ALIAS[bookId] || []); let hb = null;
+      for(const n of names){ hb = findHaoBook(books, normName(n)); if(hb) break; }
+      if(hb){ const v = await haoChapter(dra.id, hb.id, ch); if(v.length) return { verses:v, via:"backup copy (" + dra.name + ")" }; }
+    }
+  }catch(e){}
+  throw new Error("drb unavailable");
+}
+const SEL = { set:new Set(), last:null, ref:null, txt:{}, tr:"" };
+function compress(nums){ const out = []; let a = nums[0], p = nums[0]; for(let i = 1; i <= nums.length; i++){ if(nums[i] === p + 1){ p = nums[i]; continue; } out.push(a === p ? "" + a : a + "-" + p); a = nums[i]; p = nums[i]; } return out.join(","); }
+function selBar(n, fns){
+  let b = $("selBar"); if(!n){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement("div"); b.id = "selBar"; b.className = "selbar"; document.body.append(b); }
+  b.innerHTML = "<span>" + n + " selected</span><button class=\"primary\" id=\"sbShare\">" + ic("share") + " Share</button><button class=\"ghost\" id=\"sbCopy\">" + ic("link") + " Copy link</button><button class=\"ghost\" id=\"sbClr\" aria-label=\"Clear selection\">" + ic("close") + "</button>";
+  $("sbShare").onclick = fns.share; $("sbCopy").onclick = fns.copy; $("sbClr").onclick = fns.clear;
+}
+const pageLink = (hash) => location.origin + location.pathname + (hash ? "#" + hash : "");
+async function copyLink(hash){ try{ await navigator.clipboard.writeText(pageLink(hash)); toast("Link copied"); }catch(e){ prompt("Copy this link:", pageLink(hash)); } }
+function bibleSelection(){
+  const nums = [...SEL.set].sort((a, b) => a - b); if(!nums.length) return null; const r = SEL.ref; const refTxt = r.name + " " + r.ch + ":" + compress(nums);
+  const body = nums.length === 1 ? SEL.txt[nums[0]] : nums.map((n) => n + " " + SEL.txt[n]).join(" ");
+  const span = nums[0] === nums[nums.length - 1] ? "" + nums[0] : nums[0] + "-" + nums[nums.length - 1];
+  return { title:refTxt, text:"“" + body + "” — " + refTxt + " (" + SEL.tr + ")", hash:"bible:" + r.name + " " + r.ch + ":" + span + "|" + r.src };
+}
+function drawSel(){
+  document.querySelectorAll("#bibleOut .verse").forEach((p) => p.classList.toggle("sel", SEL.set.has(+p.dataset.v)));
+  selBar(SEL.set.size, { share:() => { const x = bibleSelection(); if(x) share(x.title, x.text, x.hash); }, copy:() => { const x = bibleSelection(); if(x) copyLink(x.hash); }, clear:() => { SEL.set.clear(); drawSel(); } });
+}
 async function loadChapter(bookId, ch, hl){
-  const out = $("bibleOut"); out.innerHTML = '<div class="empty">Loading…</div>';
+  const out = $("bibleOut"); out.innerHTML = '<div class="empty">Loading…</div>'; SEL.set.clear(); selBar(0);
   const book = B.books.find((b) => b.id === bookId), bname = book ? book.name : bookId;
   try{
-    const verses = [];
-    if(B.src === "drb"){
-      const d = await getJSON(DRB + "/api/chapter/" + encodeURIComponent(bookId) + "/" + ch);
-      (d.verses || []).forEach((v, i) => verses.push({ n: v.verse != null ? v.verse : (v.number != null ? v.number : i + 1), t: v.text || "" }));
-    }else{
-      const d = await getJSON(HAO + "/" + B.src.slice(4) + "/" + encodeURIComponent(bookId) + "/" + ch + ".json");
-      ((d.chapter && d.chapter.content) || d.content || []).forEach((c) => {
-        if(c.type === "verse") verses.push({ n:c.number, t:haoFlat(c.content).replace(/\s+/g, " ").trim() });
-        else if(c.type === "heading" || c.type === "hebrew_subtitle") verses.push({ h:haoFlat(c.content).trim() });
-      });
-    }
+    let verses = [], via = "";
+    if(B.src === "drb"){ const r = await drbChapter(bookId, ch); verses = r.verses; via = r.via; }
+    else verses = await haoChapter(B.src.slice(4), bookId, ch);
     if(!verses.length) throw new Error("empty");
     B.book = bookId; B.ch = ch; $("bibleBook").value = bookId; $("bibleCh").value = ch;
     const trName = $("bibleTr").selectedOptions[0] ? $("bibleTr").selectedOptions[0].textContent : "";
-    let h = '<div class="reader"><h2>' + esc(bname) + " " + ch + '</h2><div class="meta">' + esc(trName) + "</div>";
+    SEL.ref = { name:bname, ch, src:B.src }; SEL.tr = trName.replace(/ \(.*$/, ""); SEL.txt = {};
+    let h = '<div class="reader"><h2>' + esc(bname) + " " + ch + '</h2><div class="meta">' + esc(trName) + (via ? " — loaded from " + esc(via) : "") + '</div><p class="meta">Tap verses to select them (hold Shift to select a range), then Share.</p>';
     verses.forEach((v) => {
       if(v.h != null){ if(v.h) h += '<div class="vh">' + esc(v.h) + "</div>"; return; }
-      const on = hl && v.n >= hl[0] && v.n <= hl[1];
-      h += '<p class="verse' + (on ? " hl" : "") + '" data-v="' + esc(v.n) + '"><sup>' + esc(v.n) + "</sup>" + esc(v.t) + '<button class="sh" title="Share this verse" aria-label="Share verse ' + esc(v.n) + '">' + ic("share") + "</button></p>";
+      SEL.txt[v.n] = v.t; const on = hl && v.n >= hl[0] && v.n <= hl[1];
+      h += '<p class="verse' + (on ? " hl" : "") + '" data-v="' + esc(v.n) + '" tabindex="0"><sup>' + esc(v.n) + "</sup>" + esc(v.t) + "</p>";
     });
-    out.innerHTML = h + '<p class="row"><button class="ghost" id="shCh">' + ic("share") + " Share this chapter link</button></p></div>";
-    out.querySelectorAll(".verse .sh").forEach((b) => b.onclick = () => { const p = b.closest(".verse"); const n = p.dataset.v; const t = p.textContent.replace(/^\d+/, "").trim(); share(bname + " " + ch + ":" + n, "“" + t + "” — " + bname + " " + ch + ":" + n + " (" + trName.replace(/ \(.*$/, "") + ")", "bible:" + bname + " " + ch + ":" + n); });
-    $("shCh").onclick = () => share(bname + " " + ch, bname + " " + ch + " (" + trName.replace(/ \(.*$/, "") + ")", "bible:" + bname + " " + ch);
+    out.innerHTML = h + '<p class="row"><button class="ghost" id="shCh">' + ic("share") + " Share this chapter</button></p></div>";
+    out.querySelectorAll(".verse").forEach((p) => { const tog = (e) => {
+      if(window.getSelection && String(window.getSelection()).length > 1 && e.type === "click") return; const n = +p.dataset.v;
+      if(e.shiftKey && SEL.last){ const a = Math.min(SEL.last, n), z = Math.max(SEL.last, n); for(let i = a; i <= z; i++) if(SEL.txt[i] != null) SEL.set.add(i); }
+      else if(SEL.set.has(n)) SEL.set.delete(n); else { SEL.set.add(n); SEL.last = n; }
+      drawSel(); };
+      p.onclick = tog; p.onkeydown = (e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); tog(e); } }; });
+    $("shCh").onclick = () => share(bname + " " + ch, bname + " " + ch + " (" + SEL.tr + ")", "bible:" + bname + " " + ch + "|" + B.src);
     $("bibleNav").hidden = false; const first = out.querySelector(".hl"); if(first) first.scrollIntoView({ block:"center" });
     return true;
   }catch(e){
-    out.innerHTML = '<div class="err">Couldn’t load ' + esc(bname) + " " + esc(ch) + '. That chapter may not exist, or the Bible source is unreachable right now. <a href="https://bible.usccb.org/bible" target="_blank" rel="noopener">Read it on USCCB ↗</a></div>'; return false;
+    out.innerHTML = '<div class="err">Couldn’t load ' + esc(bname) + " " + esc(ch) + '. The Bible source may be unreachable right now, or that chapter doesn’t exist. <div class="row" style="margin-top:8px"><button class="ghost" id="bibleRetry">' + ic("refresh") + ' Try again</button><button class="ghost" id="bibleOther">Try another translation</button><a class="ghost" href="https://www.drbo.org/" target="_blank" rel="noopener">Read at drbo.org ↗</a><a class="ghost" href="https://bible.usccb.org/bible" target="_blank" rel="noopener">USCCB ↗</a></div></div>';
+    $("bibleRetry").onclick = () => loadChapter(bookId, ch, hl); $("bibleOther").onclick = () => { const o = [...$("bibleTr").options].find((x) => x.value.startsWith("hao:")); if(o){ $("bibleTr").value = o.value; $("bibleTr").onchange(); } else toast("Other translations haven’t loaded yet"); };
+    return false;
   }
 }
 async function bibleRefGo(text, forceSrc){
@@ -113,10 +161,10 @@ async function initBible(){
   const doSearch = async () => {
     const q = $("bibleSearch").value.trim(); if(!q) return; const out = $("bibleSearchOut"); out.innerHTML = '<div class="empty">Searching…</div>';
     try{
-      const d = await getJSON(DRB + "/api/search?q=" + encodeURIComponent(q) + "&limit=30"); const arr = Array.isArray(d) ? d : (d.results || d.verses || d.hits || []);
+      const d = await getJSON(DRB + "/api/search?q=" + encodeURIComponent(q) + "&limit=40"); const arr = Array.isArray(d) ? d : (d.results || []);
       if(!arr.length){ out.innerHTML = '<div class="empty">No verses found for “' + esc(q) + "”.</div>"; return; }
-      out.innerHTML = arr.map((v) => '<button class="item" data-b="' + esc(v.book) + '" data-c="' + esc(v.chapter) + '" data-v="' + esc(v.verse) + '"><span><b>' + esc(v.book_title || titleize(String(v.book))) + " " + esc(v.chapter) + ":" + esc(v.verse) + "</b><small>" + esc(cleanText(v.text).slice(0, 220)) + '</small></span><span class="go">Open ' + ic("next") + "</span></button>").join("");
-      out.querySelectorAll("button").forEach((b) => b.onclick = async () => { $("bibleTr").value = "drb"; await setSource("drb"); loadChapter(b.dataset.b, +b.dataset.c, [+b.dataset.v, +b.dataset.v]); $("bibleOut").scrollIntoView({ behavior:"smooth" }); });
+      out.innerHTML = arr.map((v, i) => { const vs = v.verses || (v.text ? [{ verse:v.verse, text:v.text }] : []); const head = v.heading || ((v.bookName || v.book_title || titleize(String(v.slug || v.book))) + " " + v.chapter + (vs[0] ? ":" + vs[0].verse : "")); return '<button class="item" data-i="' + i + '"><span><b>' + esc(head) + "</b><small>" + esc(vs.map((x) => cleanText(x.text)).join(" ").slice(0, 240)) + '</small></span><span class="go">Open ' + ic("next") + "</span></button>"; }).join("");
+      out.querySelectorAll("button").forEach((b) => b.onclick = async () => { const v = arr[+b.dataset.i]; const vs = v.verses || (v.text ? [{ verse:v.verse }] : []); const nums = vs.map((x) => +x.verse).filter(Boolean); $("bibleTr").value = "drb"; await setSource("drb"); loadChapter(v.slug || v.book, +v.chapter, nums.length ? [Math.min(...nums), Math.max(...nums)] : null); $("bibleOut").scrollIntoView({ behavior:"smooth" }); });
     }catch(e){ out.innerHTML = '<div class="err">Search isn’t available right now. <button class="ghost" id="bibleWeb">Search the web instead</button></div>'; $("bibleWeb").onclick = () => siteSearchWeb("drbo.org", q); }
   };
   $("bibleSearchGo").onclick = doSearch; $("bibleSearch").addEventListener("keydown", (e) => { if(e.key === "Enter") doSearch(); });
@@ -124,7 +172,7 @@ async function initBible(){
 }
 inits.bible = async (force, id, arg) => {
   if(!B.ready) B.ready = initBible(); await B.ready;
-  if(arg){ const a = arg; await bibleRefGo(a, "hao:BSB"); }
+  if(arg){ const parts = arg.split("|"); await bibleRefGo(parts[0], parts[1] || "hao:BSB"); }
   else if(BIBLE_Q){ const q = BIBLE_Q; BIBLE_Q = ""; $("bibleSearch").value = q; $("bibleSearchGo").click(); }
   else if(!$("bibleOut").innerHTML) loadChapter("john", 1);
 };
@@ -140,7 +188,7 @@ const CATS_SRC = [
   { id:"trent", name:"Roman Catechism (Council of Trent)", short:"Trent", kind:"find", q:"Catechism of the Council of Trent Roman Catechism full text", about:"The catechism of the Council of Trent (1566), written for parish priests." },
   { id:"pius", name:"Catechism of St. Pius X", short:"Pius X", kind:"find", q:"Catechism of Saint Pius X full text", about:"A short, classic catechism issued in 1908." }
 ];
-let catCur = "ccc"; const catState = { para:1, qaFilter:"", qaShown:60 };
+let catCur = "ccc"; const catState = { para:1, qaFilter:"", qaShown:60, hl:null, sel:new Set() };
 function parseBaltimore(raw){
   let t = raw.replace(/\r/g, ""); const s = t.search(/\*\*\* ?START OF/i); if(s >= 0) t = t.slice(t.indexOf("\n", s) + 1); const e = t.search(/\*\*\* ?END OF/i); if(e >= 0) t = t.slice(0, e);
   const title = ((raw.match(/^Title:\s*(.+)$/m) || [])[1] || "").trim(); const items = []; let lesson = "";
@@ -148,7 +196,11 @@ function parseBaltimore(raw){
   while((m = re.exec(t))){ if(m[1]){ lesson = m[1].replace(/\s+/g, " ").trim(); continue; } n++; items.push({ n: m[2] || n, lesson, q: m[3].replace(/\s+/g, " ").trim(), a: m[4].replace(/\s+/g, " ").trim() }); }
   return { title, items, raw: t.trim() };
 }
-const loadBaltimore = (id) => memo("bal" + id, async () => parseBaltimore(await getText(GUT(CATS_SRC.find((s) => s.id === id).gut), { ms:25000 })));
+const loadBaltimore = (id) => memo("bal" + id, async () => {
+  let raw = null; try{ raw = await getText("data/catechism/" + id + ".txt", { direct:true, ms:8000 }); if(raw.length < 5000 || /^\s*<!doctype/i.test(raw)) raw = null; }catch(e){}
+  if(!raw){ const g = CATS_SRC.find((s) => s.id === id).gut; raw = await getText(GUT(g), { ms:25000 }); }
+  return parseBaltimore(raw);
+});
 function renderCatSources(){
   const w = $("catSources"); w.innerHTML = "";
   CATS_SRC.forEach((s) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = s.short; b.setAttribute("aria-pressed", s.id === catCur ? "true" : "false"); b.onclick = () => { catCur = s.id; renderCatSources(); renderCatPanel(); }; w.append(b); });
@@ -164,14 +216,14 @@ async function renderCatPanel(opt){
   if(s.kind === "find"){ h += '<button class="primary" id="catFind">Find it online with ' + esc(engine().name) + " ↗</button></div>"; box.innerHTML = h; $("catFind").onclick = () => webSearch(s.q); return; }
   if(s.kind === "link"){ h += '<div class="chips">' + srcButtons(s) + '</div><div id="catEmbed"></div></div>'; box.innerHTML = h; bindEmbed(s); return; }
   if(s.kind === "ccc"){
-    h += '<div class="field"><button class="ghost" id="cccPrev" aria-label="Previous">' + ic("prev") + '</button><input class="f" style="max-width:110px" type="number" min="1" max="2865" id="cccNum" value="' + catState.para + '" aria-label="Paragraph number"><button class="ghost" id="cccNext" aria-label="Next">' + ic("next") + '</button><button class="primary" id="cccGo">Read paragraph</button></div>' +
+    h += '<div class="field"><button class="ghost" id="cccPrev" aria-label="Previous">' + ic("prev") + '</button><input class="f" style="max-width:150px" inputmode="numeric" id="cccNum" value="' + (opt.spec || catState.para) + '" placeholder="1324 or 1324-1327" aria-label="Paragraph number or range"><button class="ghost" id="cccNext" aria-label="Next">' + ic("next") + '</button><button class="primary" id="cccGo">Read paragraph</button></div>' +
       '<div class="field"><input class="f" id="cccWord" placeholder="Search the Catechism for a word or phrase" aria-label="Search the Catechism"><button class="ghost" id="cccWordGo">Search</button></div><div class="chips">' + srcButtons(s) + '<a class="chip" href="https://www.scborromeo.org/ccc.htm" target="_blank" rel="noopener">Browse by topic ↗</a></div><div id="catEmbed"></div></div><div id="cccOut" style="margin-top:14px"></div>';
     box.innerHTML = h; bindEmbed(s);
-    const gon = () => readCCC(Math.min(2865, Math.max(1, +$("cccNum").value || 1)));
+    const gon = () => readCCC($("cccNum").value);
     $("cccGo").onclick = gon; $("cccNum").addEventListener("keydown", (e) => { if(e.key === "Enter") gon(); });
-    $("cccPrev").onclick = () => { $("cccNum").value = Math.max(1, +$("cccNum").value - 1); gon(); }; $("cccNext").onclick = () => { $("cccNum").value = Math.min(2865, +$("cccNum").value + 1); gon(); };
+    $("cccPrev").onclick = () => { const r = parseCCC($("cccNum").value) || [1, 1]; $("cccNum").value = Math.max(1, r[0] - 1); gon(); }; $("cccNext").onclick = () => { const r = parseCCC($("cccNum").value) || [1, 1]; $("cccNum").value = Math.min(2865, r[1] + 1); gon(); };
     const word = () => { const q = $("cccWord").value.trim(); if(q) siteSearchWeb("vatican.va/content/catechism/en", q); }; $("cccWordGo").onclick = word; $("cccWord").addEventListener("keydown", (e) => { if(e.key === "Enter") word(); });
-    readCCC(opt.para || catState.para); return;
+    readCCC(opt.spec || catState.para); return;
   }
   h += '<div class="field"><input class="f" id="qaFilter" placeholder="Search this catechism…" value="' + esc(opt.filter || catState.qaFilter) + '" aria-label="Search this catechism"></div><div class="chips">' + srcButtons(s) + '</div><div id="catEmbed"></div></div><div id="qaOut" style="margin-top:14px"><div class="empty">Loading…</div></div>';
   box.innerHTML = h; bindEmbed(s);
@@ -180,33 +232,49 @@ async function renderCatPanel(opt){
   try{ await loadBaltimore(s.id); drawQA(s.id); }catch(e){ $("qaOut").innerHTML = '<div class="err">Couldn’t load this catechism right now. Use “Show the full text here” or “Open on ' + esc(s.srcName) + "”.</div>"; }
 }
 function hilite(text, q){ const t = esc(text); if(!q) return t; return t.replace(new RegExp("(" + esc(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>"); }
+function qaSelection(id, rows){
+  const nm = CATS_SRC.find((s) => s.id === id).name; const picked = rows.filter((x) => catState.sel.has(String(x.n))); if(!picked.length) return null;
+  const nums = picked.map((x) => +x.n).filter((n) => !isNaN(n)).sort((a, b) => a - b); const span = nums.length ? (nums[0] === nums[nums.length - 1] ? "" + nums[0] : nums[0] + "-" + nums[nums.length - 1]) : picked[0].n;
+  return { title:nm + " — Q" + span, text:picked.map((x) => "Q. " + x.q + "\nA. " + x.a).join("\n\n") + "\n— " + nm + ", question" + (picked.length > 1 ? "s " : " ") + compress(nums), hash:"catechism:" + id + ":" + span };
+}
 async function drawQA(id){
   const d = await loadBaltimore(id); const out = $("qaOut"); if(!out) return; const q = catState.qaFilter.trim().toLowerCase();
   if(d.items.length < 10){ out.innerHTML = '<div class="reader"><div class="meta">' + esc(d.title) + '</div><div class="para">' + hilite(d.raw.slice(0, 60000), q) + "</div></div>"; return; }
   const rows = d.items.filter((x) => !q || (x.q + " " + x.a + " " + x.lesson).toLowerCase().indexOf(q) >= 0);
-  let h = '<div class="reader"><div class="meta">' + esc(d.title || "") + " · " + rows.length + " question" + (rows.length === 1 ? "" : "s") + "</div>", last = "";
-  rows.slice(0, catState.qaShown).forEach((x, i) => { if(x.lesson && x.lesson !== last){ h += '<div class="vh">' + esc(x.lesson) + "</div>"; last = x.lesson; } h += '<div class="qa"><div class="q"><span class="n">' + esc(x.n) + "</span>" + hilite(x.q, q) + '</div><div class="a">' + hilite(x.a, q) + '</div><button class="ghost" style="margin-top:6px" data-sh="' + i + '">' + ic("share") + " Share</button></div>"; });
+  const hl = catState.hl; if(hl){ const i = rows.findIndex((x) => +x.n === hl[0]); if(i >= catState.qaShown) catState.qaShown = i + 20; }
+  let h = '<div class="reader"><div class="meta">' + esc(d.title || "") + " · " + rows.length + " question" + (rows.length === 1 ? "" : "s") + '</div><p class="meta">Tap questions to select them, then Share.</p>', last = "";
+  rows.slice(0, catState.qaShown).forEach((x) => { if(x.lesson && x.lesson !== last){ h += '<div class="vh">' + esc(x.lesson) + "</div>"; last = x.lesson; } const on = hl && +x.n >= hl[0] && +x.n <= hl[1]; h += '<div class="qa verse' + (on ? " hl" : "") + '" data-n="' + esc(x.n) + '" tabindex="0"><div class="q"><span class="n">' + esc(x.n) + "</span>" + hilite(x.q, q) + '</div><div class="a">' + hilite(x.a, q) + "</div></div>"; });
   if(!rows.length) h += '<div class="empty">No questions match.</div>';
   h += "</div>"; if(rows.length > catState.qaShown) h += '<p><button class="ghost" id="qaMore">Show more</button></p>';
   out.innerHTML = h;
-  out.querySelectorAll("[data-sh]").forEach((b) => b.onclick = () => { const x = rows[+b.dataset.sh]; const nm = CATS_SRC.find((s) => s.id === id).name; share(nm + " — Q" + x.n, "Q. " + x.q + "\nA. " + x.a + "\n— " + nm + ", question " + x.n, "catechism"); });
-  const more = $("qaMore"); if(more) more.onclick = () => { catState.qaShown += 60; drawQA(id); };
+  const redraw = () => { out.querySelectorAll(".qa").forEach((p) => p.classList.toggle("sel", catState.sel.has(p.dataset.n))); selBar(catState.sel.size, { share:() => { const x = qaSelection(id, rows); if(x) share(x.title, x.text, x.hash); }, copy:() => { const x = qaSelection(id, rows); if(x) copyLink(x.hash); }, clear:() => { catState.sel.clear(); redraw(); } }); };
+  out.querySelectorAll(".qa").forEach((p) => { const tog = (e) => { if(e.type === "click" && String(window.getSelection()).length > 1) return; const n = p.dataset.n; if(e.shiftKey && catState.last){ const i1 = rows.findIndex((x) => String(x.n) === catState.last), i2 = rows.findIndex((x) => String(x.n) === n); for(let i = Math.min(i1, i2); i <= Math.max(i1, i2); i++) catState.sel.add(String(rows[i].n)); } else if(catState.sel.has(n)) catState.sel.delete(n); else { catState.sel.add(n); catState.last = n; } redraw(); }; p.onclick = tog; p.onkeydown = (e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); tog(e); } }; });
+  redraw(); const more = $("qaMore"); if(more) more.onclick = () => { catState.qaShown += 60; drawQA(id); };
+  if(hl && !catState.hlDone){ catState.hlDone = true; const f = out.querySelector(".hl"); if(f) f.scrollIntoView({ block:"center" }); }
 }
-async function readCCC(n){
-  catState.para = n; const out = $("cccOut"); if(!out) return; out.innerHTML = '<div class="empty">Loading paragraph ' + n + "…</div>";
+async function cccPara(n){
+  const ck = "sa_ccc_" + n; const hit = load(ck); if(hit) return hit;
+  const html = await getText("https://www.scborromeo.org/ccc/para/" + n + ".htm");
+  const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("script,style,nav,header,footer,a[href*='ccc.htm']").forEach((e) => e.remove());
+  let txt = [...doc.querySelectorAll("p")].map((p) => p.textContent.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n\n");
+  if(!txt) txt = (doc.body.textContent || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if(!txt) throw new Error("empty"); store(ck, txt); return txt;
+}
+function parseCCC(v){ const m = String(v).trim().match(/^(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?$/); if(!m) return null; let a = Math.min(2865, Math.max(1, +m[1])), b = m[2] ? Math.min(2865, Math.max(1, +m[2])) : a; if(b < a) b = a; if(b - a > 11) b = a + 11; return [a, b]; }
+async function readCCC(spec){
+  const r = parseCCC(spec) || [1, 1]; const [a, b] = r; catState.para = a; const out = $("cccOut"); if(!out) return; out.innerHTML = '<div class="empty">Loading ' + (a === b ? "paragraph " + a : "paragraphs " + a + "–" + b) + "…</div>";
   try{
-    const html = await getText("https://www.scborromeo.org/ccc/para/" + n + ".htm");
-    const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("script,style,nav,header,footer,a[href*='ccc.htm']").forEach((e) => e.remove());
-    let txt = [...doc.querySelectorAll("p")].map((p) => p.textContent.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n\n");
-    if(!txt) txt = (doc.body.textContent || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if(!txt) throw new Error("empty");
-    out.innerHTML = '<div class="reader"><div class="meta">Catechism of the Catholic Church · paragraph ' + n + '</div><div class="para">' + esc(txt) + '</div><p class="row"><button class="ghost" id="cccShare">' + ic("share") + " Share this paragraph</button></p></div>";
-    $("cccShare").onclick = () => share("CCC " + n, "“" + txt.replace(/\s+/g, " ").slice(0, 900) + "” — Catechism of the Catholic Church, §" + n, "ccc:" + n);
-  }catch(e){ out.innerHTML = '<div class="err">Couldn’t load paragraph ' + n + ' right now. <a href="https://www.scborromeo.org/ccc/para/' + n + '.htm" target="_blank" rel="noopener">Open it on the source ↗</a> or use “Show the full text here”.</div>'; }
+    const parts = []; for(let n = a; n <= b; n++) parts.push(await cccPara(n));
+    const lab = a === b ? "§" + a : "§§" + a + "–" + b; const hash = "ccc:" + (a === b ? a : a + "-" + b);
+    out.innerHTML = '<div class="reader"><div class="meta">Catechism of the Catholic Church · ' + lab + "</div>" + parts.map((t, i) => '<div class="para">' + (a === b ? "" : "<b>" + (a + i) + ".</b> ") + esc(t) + "</div>").join("<br>") + '<p class="row"><button class="ghost" id="cccShare">' + ic("share") + ' Share</button><button class="ghost" id="cccCopy">' + ic("link") + " Copy link</button></p></div>";
+    const text = () => "“" + parts.map((t, i) => (a === b ? "" : (a + i) + ". ") + t.replace(/\s+/g, " ")).join(" ").slice(0, 1800) + "” — Catechism of the Catholic Church, " + lab;
+    $("cccShare").onclick = () => share("CCC " + lab, text(), hash); $("cccCopy").onclick = () => copyLink(hash);
+  }catch(e){ out.innerHTML = '<div class="err">Couldn’t load that paragraph right now. <a href="https://www.scborromeo.org/ccc/para/' + a + '.htm" target="_blank" rel="noopener">Open it on the source ↗</a>, read the <a href="https://www.vatican.va/archive/ENG0015/_INDEX.HTM" target="_blank" rel="noopener">official text on vatican.va ↗</a>, or use “Show the full text here”.</div>'; }
 }
 inits.catechism = (force, id, arg) => {
   const root = $("p-catechism");
   if(!root.dataset.ok){ root.dataset.ok = 1; root.innerHTML = '<h1>Catechisms</h1><p class="lead">The Catechism of the Catholic Church, the Baltimore Catechisms and more. Tap Share on a paragraph or answer to send it.</p><div class="chips" id="catSources"></div><div id="catPanel"></div>'; }
-  if(id === "ccc" && arg){ catCur = "ccc"; catState.para = +arg || 1; renderCatSources(); renderCatPanel({ para:+arg }); return; }
+  if(id === "ccc" && arg){ catCur = "ccc"; renderCatSources(); renderCatPanel({ spec:arg }); return; }
+  if(id === "catechism" && arg && /^bal\d:/.test(arg)){ const [cid, rg] = arg.split(":"); const nn = rg.split("-").map(Number); catCur = cid; catState.hl = [nn[0], nn[1] || nn[0]]; catState.hlDone = false; catState.sel.clear(); renderCatSources(); renderCatPanel({}); return; }
   if(CAT_Q){ catCur = "bal2"; const q = CAT_Q; CAT_Q = ""; renderCatSources(); renderCatPanel({ filter:q }); return; }
   if(!$("catPanel").innerHTML){ renderCatSources(); renderCatPanel(); }
 };

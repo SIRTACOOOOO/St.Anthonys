@@ -1,18 +1,150 @@
-// node tools/fetch-data.js — snapshots article headlines and shop products into data/*.json (server-side, so no browser CORS limits).
-// Only titles, links, short excerpts and product listings are stored — never full third-party articles.
+// node tools/fetch-data.js [--only=feeds,shops,readings,bible,catechism]
+// Runs on GitHub Actions (see .github/workflows/update-data.yml), server-side, so browser CORS never applies.
+// It writes static JSON/text under data/ which the site reads first (same origin, works offline).
+//
+// What is stored, and why that is permitted:
+//   feeds.json        headlines, links, ~260-char excerpts from public RSS feeds (never full articles)
+//   shops.json        product title/price/image URL/link from stores' public Shopify catalogs
+//   readings.json     the public catholic-readings-api JSON for the next few weeks
+//   bible/drb/*.json  Douay-Rheims (Challoner, 1899) — public domain
+//   catechism/bal*.txt Baltimore Catechisms 1-3 from Project Gutenberg — public domain
+// NOT stored: the Catechism of the Catholic Church (copyright USCCB/LEV), FishEaters, New Advent articles,
+// full text of any blog post. Those are only ever read live, one page at a time, with a link to the original.
+// A failure never wipes data: whatever was fetched earlier is kept for any source that fails this run.
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,bible,catechism').split(',');
+const root = path.join(__dirname, '..'), out = process.env.DATA_DIR || path.join(root, 'data'); fs.mkdirSync(out, { recursive: true });
 const ctx = {}; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname, 'src/data.js'), 'utf8') + '\n;this.FEEDS=FEEDS;this.STORES=STORES;this.SECTIONS=SECTIONS;', ctx);
-const { FEEDS, STORES } = ctx; const out = path.join(__dirname, '..', 'data'); fs.mkdirSync(out, { recursive: true });
-const get = async (u) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), 20000); try { const r = await fetch(u, { signal: c.signal, headers: { 'user-agent': 'StAnthonysCatholicSearch/1.0 (+snapshot)' } }); if (!r.ok) throw new Error(r.status); return await r.text(); } finally { clearTimeout(t); } };
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'src/data.js'), 'utf8') + '\n;this.FEEDS=FEEDS;this.STORES=STORES;', ctx);
+const { FEEDS, STORES } = ctx;
+// Douay-Rheims book ids/aliases come from the same code the site uses, so they can never drift apart.
+const pg = fs.readFileSync(path.join(__dirname, 'src/pages1.js'), 'utf8'); const bx = {}; vm.createContext(bx);
+vm.runInContext(pg.slice(pg.indexOf('const DRB_SLUGS'), pg.indexOf('const SINGLE_CH')) + '\n;this.DRB_BOOKS=DRB_BOOKS;this.DRB_ALIAS=DRB_ALIAS;this.normName=normName;this.HAO_ALIAS=HAO_ALIAS;', bx);
+const { DRB_BOOKS, DRB_ALIAS, normName, HAO_ALIAS } = bx;
+
+const UA = { 'user-agent': 'StAnthonysCatholicSearch/1.0 (+https://github.com/SIRTACOOOOO/St.Anthonys; static snapshot)' };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function get(u, tries) {
+  let err; tries = tries || 3;
+  for (let i = 0; i < tries; i++) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
+    try {
+      const r = await fetch(u, { signal: c.signal, headers: UA });
+      if (r.status === 429 || r.status >= 500) { err = new Error('HTTP ' + r.status); await sleep((process.env.FAST ? 1 : 1500) * (i + 1) * (r.status === 429 ? 3 : 1)); continue; }
+      if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { final: true });
+      return await r.text();
+    } catch (e) { err = e; if (e.final) break; await sleep((process.env.FAST ? 1 : 1000) * (i + 1)); } finally { clearTimeout(t); }
+  }
+  throw err;
+}
+const jget = async (u, n) => JSON.parse(await get(u, n));
+const readOld = (f, d) => { try { return JSON.parse(fs.readFileSync(path.join(out, f), 'utf8')); } catch (e) { return d; } };
+const write = (f, o) => { const p = path.join(out, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof o === 'string' ? o : JSON.stringify(o)); };
+async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = items[i++]; await fn(k); } })); }
+const manifest = readOld('manifest.json', {}); const now = new Date().toISOString();
+
 const tag = (x, t) => { const m = x.match(new RegExp('<' + t + '[^>]*>([\\s\\S]*?)</' + t + '>', 'i')); return m ? m[1].replace(/<!\[CDATA\[|\]\]>/g, '').trim() : ''; };
-const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#8217;/g, '’').replace(/&#8211;/g, '–').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const ent = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…' };
+const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/&([a-z]+);/gi, (m, n) => ent[n.toLowerCase()] || m).replace(/\s+/g, ' ').trim();
 const host = (u) => new URL(u).hostname.replace(/^www\./, '');
+
+async function doFeeds() {
+  const old = readOld('feeds.json', { items: [], status: {} }); const status = {}, fresh = [];
+  await pool(FEEDS, 4, async (f) => {
+    try {
+      const x = await get(f.url);
+      const its = (x.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/gi) || []).slice(0, 15).map((it) => {
+        let link = tag(it, 'link'); const h = it.match(/<link[^>]*href="([^"]+)"/i); if (h) link = h[1]; const title = text(tag(it, 'title')); if (!title || !link) return null;
+        return { id: f.id + ':' + link, title, link, date: Date.parse(tag(it, 'pubDate') || tag(it, 'published') || tag(it, 'updated')) || 0, source: f.name, host: host(f.site), excerpt: text(tag(it, 'description') || tag(it, 'summary')).slice(0, 260), content: '', mine: false };
+      }).filter(Boolean);
+      if (!its.length) throw new Error('no items in feed'); fresh.push(...its); status[f.id] = 'ok';
+    } catch (e) { status[f.id] = 'fail: ' + e.message; console.log('feed FAIL', f.name, e.message); }
+  });
+  // keep earlier items from any feed that failed this time; drop stale items from feeds that worked
+  const byId = new Map(); old.items.forEach((a) => byId.set(a.id, a)); fresh.forEach((a) => byId.set(a.id, a));
+  const okSources = new Set(FEEDS.filter((f) => status[f.id] === 'ok').map((f) => f.name));
+  let items = [...byId.values()].filter((a) => !okSources.has(a.source) || fresh.some((x) => x.id === a.id) || Date.now() - a.date < 30 * 864e5);
+  items.sort((a, b) => b.date - a.date); items = items.slice(0, 250);
+  write('feeds.json', { updated: now, items, status }); manifest.feeds = { updated: now, items: items.length, feeds_ok: Object.values(status).filter((v) => v === 'ok').length, of: FEEDS.length };
+  console.log('feeds', manifest.feeds);
+}
+
+async function doShops() {
+  const old = readOld('shops.json', { items: [], status: {} }); const status = {}, fresh = [];
+  await pool(STORES.filter((s) => s.kind === 'shopify'), 4, async (s) => {
+    try {
+      const d = await jget(s.site + '/products.json?limit=100'); const ps = (d.products || []).filter((p) => p.variants && p.variants.length);
+      if (!ps.length) throw new Error('empty catalog');
+      ps.forEach((p) => { const v = p.variants[0] || {}; fresh.push({ title: p.title, price: v.price, img: (p.images && p.images[0] && p.images[0].src) || '', url: s.site + '/products/' + p.handle, store: s.id, type: p.product_type || '' }); });
+      status[s.id] = 'ok';
+    } catch (e) { status[s.id] = 'fail: ' + e.message; console.log('shop FAIL', s.name, e.message); }
+  });
+  const items = fresh.concat(old.items.filter((p) => status[p.store] !== 'ok' && STORES.some((s) => s.id === p.store)));
+  write('shops.json', { updated: now, items, status }); manifest.shops = { updated: now, products: items.length, stores_ok: Object.values(status).filter((v) => v === 'ok').length };
+  console.log('shops', manifest.shops);
+}
+
+async function doReadings() {
+  const RAPI = 'https://cpbjr.github.io/catholic-readings-api/readings'; const old = readOld('readings.json', { days: {} }); const days = {};
+  const keep = []; for (let i = -3; i <= 21; i++) keep.push(new Date(Date.now() + i * 864e5).toISOString().slice(0, 10));
+  await pool(keep, 3, async (k) => {
+    try { days[k] = await jget(RAPI + '/' + k.slice(0, 4) + '/' + k.slice(5) + '.json', 2); }
+    catch (e) { if (old.days && old.days[k]) days[k] = old.days[k]; }
+  });
+  if (!Object.keys(days).length) { console.log('readings: nothing fetched, keeping old'); return; }
+  write('readings.json', { updated: now, days }); manifest.readings = { updated: now, days: Object.keys(days).length }; console.log('readings', manifest.readings);
+}
+
+async function doBible() {
+  const dir = path.join(out, 'bible', 'drb'); fs.mkdirSync(dir, { recursive: true });
+  const missing = DRB_BOOKS.filter((b) => !fs.existsSync(path.join(dir, b.id + '.json')));
+  if (!missing.length) { console.log('bible: all books already present'); return; }
+  const HAO = 'https://bible.helloao.org/api';
+  let tid = null, books = [];
+  try {
+    const tr = await jget(HAO + '/available_translations.json'); const list = tr.translations || tr;
+    const t = list.find((x) => /douay|rheims/i.test([x.englishName, x.name].join(' '))) || list.find((x) => /(^|[^a-z])(dra|drv)([^a-z]|$)/i.test(x.id));
+    if (t) { tid = t.id; books = (await jget(HAO + '/' + tid + '/books.json')).books || []; }
+  } catch (e) { console.log('bible: helloao list failed', e.message); }
+  const find = (b) => { const names = [b.name].concat(DRB_ALIAS[b.id] || []).map(normName); return books.find((x) => { const n = [normName(x.commonName || ''), normName(x.name || ''), String(x.id || '').toLowerCase()]; return names.some((m) => n.includes(HAO_ALIAS[m] || m)); }); };
+  const flat = (c) => c == null ? '' : typeof c === 'string' ? c : Array.isArray(c) ? c.map(flat).join('') : typeof c === 'object' ? (c.text || (c.content ? flat(c.content) : '')) : '';
+  let done = 0; const failed = [];
+  for (const b of missing) {
+    const hb = tid && find(b); let chapters = [];
+    try {
+      if (hb) {
+        const n = hb.numberOfChapters || 0; const cs = new Array(n).fill(null);
+        await pool(Array.from({ length: n }, (_, i) => i + 1), 5, async (ch) => {
+          const d = await jget(HAO + '/' + tid + '/' + encodeURIComponent(hb.id) + '/' + ch + '.json'); const vs = [];
+          ((d.chapter && d.chapter.content) || d.content || []).forEach((c) => { if (c.type === 'verse') vs.push({ n: c.number, t: text(flat(c.content)) }); });
+          cs[ch - 1] = vs;
+        }).catch(() => {});
+        chapters = cs;
+      }
+      if (!chapters.length || chapters.some((c) => !c || !c.length)) { // fallback: thedouayrheims.com
+        chapters = []; let miss = 0;
+        for (let ch = 1; ch <= 151 && miss < 2; ch++) {
+          try { const d = await jget('https://thedouayrheims.com/api/chapter/' + b.id + '/' + ch, 2); const vs = (d.verses || []).map((v) => ({ n: v.verse, t: text(v.text || '') })); if (vs.length) { chapters.push(vs); miss = 0; } else miss++; } catch (e) { miss++; }
+        }
+      }
+      if (!chapters.length || chapters.some((c) => !c || !c.length)) throw new Error('incomplete');
+      write('bible/drb/' + b.id + '.json', { book: b.id, name: b.name, source: 'Douay-Rheims (Challoner revision), public domain', chapters }); done++;
+    } catch (e) { failed.push(b.id); console.log('bible FAIL', b.id, e.message); }
+  }
+  manifest.bible = { updated: now, books_written_this_run: done, still_missing: failed }; console.log('bible', manifest.bible);
+}
+
+async function doCatechism() {
+  const ids = { bal1: 14551, bal2: 14552, bal3: 14553 }; const res = {};
+  for (const [id, g] of Object.entries(ids)) {
+    const f = path.join(out, 'catechism', id + '.txt'); if (fs.existsSync(f) && fs.statSync(f).size > 5000) { res[id] = 'present'; continue; }
+    try { const t = await get('https://www.gutenberg.org/cache/epub/' + g + '/pg' + g + '.txt'); if (t.length < 5000) throw new Error('too short'); write('catechism/' + id + '.txt', t); res[id] = 'ok'; } catch (e) { res[id] = 'fail: ' + e.message; console.log('catechism FAIL', id, e.message); }
+  }
+  manifest.catechism = { updated: now, files: res }; console.log('catechism', res);
+}
+
 (async () => {
-  const items = [];
-  await Promise.all(FEEDS.map(async (f) => { try { const x = await get(f.url); (x.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/gi) || []).slice(0, 12).forEach((it) => { let link = tag(it, 'link'); const h = it.match(/<link[^>]*href="([^"]+)"/i); if (h) link = h[1]; const title = text(tag(it, 'title')); if (!title || !link) return; items.push({ id: f.id + ':' + link, title, link, date: Date.parse(tag(it, 'pubDate') || tag(it, 'published') || tag(it, 'updated')) || 0, source: f.name, host: host(f.site), excerpt: text(tag(it, 'description') || tag(it, 'summary')).slice(0, 260), content: '', mine: false }); }); console.log('feed ok', f.name); } catch (e) { console.log('feed FAIL', f.name, e.message); } }));
-  items.sort((a, b) => b.date - a.date); fs.writeFileSync(path.join(out, 'feeds.json'), JSON.stringify({ updated: new Date().toISOString(), items }));
-  const shop = [], status = {};
-  await Promise.all(STORES.filter((s) => s.kind === 'shopify').map(async (s) => { try { const d = JSON.parse(await get(s.site + '/products.json?limit=60')); (d.products || []).forEach((p) => { const v = (p.variants || [])[0] || {}; shop.push({ title: p.title, price: v.price, img: (p.images && p.images[0] && p.images[0].src) || '', url: s.site + '/products/' + p.handle, store: s.id, type: p.product_type || '' }); }); status[s.id] = 'ok'; console.log('shop ok', s.name); } catch (e) { status[s.id] = 'fail'; console.log('shop FAIL', s.name, e.message); } }));
-  fs.writeFileSync(path.join(out, 'shops.json'), JSON.stringify({ updated: new Date().toISOString(), items: shop, status }));
+  const jobs = { feeds: doFeeds, shops: doShops, readings: doReadings, bible: doBible, catechism: doCatechism };
+  for (const k of only) if (jobs[k]) { try { await jobs[k](); } catch (e) { console.log(k, 'crashed:', e.message); manifest[k] = Object.assign(manifest[k] || {}, { error: e.message }); } }
+  write('manifest.json', Object.assign(manifest, { updated: now }));
 })();
