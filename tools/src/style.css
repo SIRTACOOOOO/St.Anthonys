@@ -123,3 +123,6 @@ footer.foot{border-top:1px solid var(--line);color:var(--muted);font-size:13px;p
 .fav{position:relative;display:inline-flex;width:22px;height:22px;flex:none;align-items:center;justify-content:center}
 .fav .i{width:20px;height:20px;transition:opacity .2s}.fav.has .i{opacity:0}
 .favimg{position:absolute;inset:1px;width:20px;height:20px;border-radius:4px;opacity:0;transition:opacity .25s;object-fit:contain}.favimg.ok{opacity:1}
+
+.prodw{position:relative;display:flex}.prodw .prod{flex:1;min-width:0}
+.shbtn{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center;opacity:.92;cursor:pointer;padding:0}.shbtn:hover{border-color:var(--gold)}.shbtn .i{width:18px;height:18px}

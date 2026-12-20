@@ -43,8 +43,11 @@ const PROXIES = [
   { id:"codetabs", f:(u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u) },
   { id:"corsproxy", f:(u) => "https://corsproxy.io/?url=" + encodeURIComponent(u) }
 ];
+const SITE = { helper:"" };   // filled from config.json — the site owner’s own Cloudflare helper, used for everyone
+const helperFn = (h) => (u) => h.indexOf("%s") >= 0 ? h.replace("%s", encodeURIComponent(u)) : h + (h.indexOf("?") >= 0 ? "" : "?url=") + encodeURIComponent(u);
 function proxyList(){
   const l = []; const mine = (S.proxyUrl || "").trim();
+  if(/^https:\/\//i.test(SITE.helper)) l.push({ id:"site helper", f:helperFn(SITE.helper) });
   if(/^https:\/\//i.test(mine)) l.push({ id:"your helper", f:(u) => mine.indexOf("%s") >= 0 ? mine.replace("%s", encodeURIComponent(u)) : mine + encodeURIComponent(u) });
   return l.concat(PROXIES);
 }
@@ -147,8 +150,8 @@ const webSearch = (q) => window.open(searchUrl(q), "_blank", "noopener");
 const siteSearchWeb = (domain, q) => webSearch("site:" + domain + " " + q);
 
 /* ---- share ---- */
-async function share(title, text, hash){
-  const url = location.origin + location.pathname + (hash ? "#" + hash : "");
+async function share(title, text, hash, custom){
+  const url = custom || (location.origin + location.pathname + (hash ? "#" + hash : ""));
   try{ if(navigator.share){ await navigator.share({ title, text, url }); return; } }catch(e){ if(e && e.name === "AbortError") return; }
   try{ await navigator.clipboard.writeText(text + "\n" + url); toast("Copied to clipboard"); }catch(e){ prompt("Copy this:", text + "\n" + url); }
 }

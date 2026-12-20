@@ -23,14 +23,16 @@ GitHub can run a small program for you every 6 hours. It saves articles, shop pr
 
 To see what worked, open `data/manifest.json` in your repo.
 
-## Level 3: your own "helper" (optional, free, 10 minutes)
-Some websites don't allow other websites to read them. The site uses free public helpers for that, which are sometimes busy. Your own helper is more dependable.
+## Level 3: your own "helper" for everyone (recommended, free, 10 minutes)
+Some websites don't allow other websites to read them. The site uses free public helpers for that, which are sometimes busy. Your own helper is dependable, and **once you set it up here it works for every visitor automatically**. Nobody has to change a setting.
 1. Make a free account at **cloudflare.com**.
 2. Dashboard → **Workers & Pages → Create → Create Worker**. Name it (for example `st-anthonys-helper`), click **Deploy**, then **Edit code**.
-3. Delete the sample code, paste in the contents of `tools/cors-worker.js` from the zip, click **Deploy**.
+3. Delete the sample code, paste in the contents of `tools/cors-worker.js` from the zip, click **Deploy**. (When the site gains new sources, paste the newest version of that file again and Deploy.)
 4. Copy the worker's address (it looks like `https://st-anthonys-helper.YOURNAME.workers.dev`).
-5. On the site: **Settings → Your own helper**, paste `https://st-anthonys-helper.YOURNAME.workers.dev/?url=%s` and leave the page. Done.
-The helper only fetches the websites this project uses, and only for your site.
+5. On github.com open `config.json` in your repo, click the pencil (Edit), and change it to:
+   `{ "helper": "https://st-anthonys-helper.YOURNAME.workers.dev/?url=%s" }` then **Commit changes**.
+6. Open the site → Settings → **Connection check** to confirm. Sources that were blocked should now say "works through the site helper".
+The helper only fetches the websites this project uses, and only for requests coming from your site.
 
 ## Things you do NOT need
 - Nothing to install on your computer. Files in `tools/` are only for developers.

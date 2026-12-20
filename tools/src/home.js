@@ -58,13 +58,22 @@ async function homeInit(){
 async function homeReadings(d, f, r){
   const c = $("cRead"); c.innerHTML = '<div class="kicker">' + ic("book") + "Today’s Mass readings</div>";
   if(f === "ef"){
-    c.innerHTML += "<h3>" + esc(r.name) + '</h3><p class="meta">Traditional Latin Mass (1962) — Epistle and Gospel</p><div class="row"><button class="primary" id="rdTlm">' + ic("book") + ' Read the propers</button><a class="ghost" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + " Divinum Officium</a></div>";
+    c.innerHTML += "<h3>" + esc(r.name) + '</h3><div id="rdBody" class="meta">Loading the Epistle and Gospel…</div><div class="row" style="margin-top:10px"><button class="primary" id="rdTlm">' + ic("book") + ' Full propers</button><a class="ghost" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + " Divinum Officium</a></div>";
     $("rdTlm").onclick = () => go("readings");
+    const t = await loadTlm(d); const box = $("rdBody"); if(!box) return;
+    if(!t){ box.innerHTML = '<span class="meta">Today’s Epistle and Gospel couldn’t be loaded right now. Use “Full propers” or Divinum Officium.</span>'; return; }
+    const pr = t.mm[0]; const ep = tlmSec(pr, /epist|lectio|lesson/i, /gospel|evang/i), go_ = tlmSec(pr, /gospel|evang/i, /last|initium|ultim/i);
+    const blk = (lab, secs) => secs.length ? '<div class="reader" style="margin-bottom:10px"><div class="kicker">' + lab + '</div><div class="para">' + snippet(secs.map((x) => tlmText(x)).join("\n\n"), 650) + "</div></div>" : "";
+    box.innerHTML = (blk("Epistle", ep) + blk("Gospel", go_)) || '<span class="meta">Open “Full propers” to read today’s Mass.</span>';
+    box.classList.remove("meta");
   } else {
     c.innerHTML += '<div id="rdBody" class="meta">Loading…</div><div class="row" style="margin-top:10px"><button class="primary" id="rdAll">' + ic("book") + " All readings</button></div>";
     $("rdAll").onclick = () => go("readings");
     const res = await loadDayOF(d);
     $("rdBody").innerHTML = res ? readingRefs(res).map((x) => '<div><b>' + esc(x[0]) + ':</b> <button class="ghost" data-ref="' + esc(x[1]) + '">' + esc(x[1]) + "</button></div>").join("") || '<span class="meta">Open “All readings” to see today’s readings.</span>' : '<span class="meta">Today’s readings could not be loaded. <a href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener">Read them on USCCB ↗</a></span>';
+    if(res){ const g = (k) => { const v = res[k] || (res.readings && res.readings[k]); return v && typeof v === "object" ? v : null; }; const txt = (v) => v ? String(v.text || v.content || v.body || "") : ""; const first = g("firstReading") || g("first_reading") || g("reading1"), second = g("secondReading") || g("second_reading") || g("reading2"), gos = g("gospel");
+      const blk = (lab, v) => v && txt(v) ? '<div class="reader" style="margin:10px 0"><div class="kicker">' + lab + (v.reference || v.citation ? " · " + esc(v.reference || v.citation) : "") + '</div><div class="para">' + snippet(txt(v), 650) + "</div></div>" : "";
+      const extra = blk(second ? "Epistle (Second reading)" : "First reading", second || first) + blk("Gospel", gos); if(extra) $("rdBody").insertAdjacentHTML("beforeend", extra); }
     $("rdBody").querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => go("bible", b.dataset.ref));
   }
 }
@@ -148,6 +157,16 @@ let RD_DATE = null;
 const doUrl = (d) => "https://www.divinumofficium.com/cgi-bin/missa/missa.pl?date=" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + "-" + d.getUTCFullYear() + "&lang2=English&version=Rubrics%201960%20-%201960";
 function loadDayOF(d){ const y = d.getUTCFullYear(), md = pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); return memo("rd" + y + md, async () => { try{ return await getJSON(RAPI + "/readings/" + y + "/" + md + ".json", { ms:10000 }); }catch(e){ const sn = await snap("readings"); const v = sn && sn.days && sn.days[y + "-" + md]; if(v){ v.__snap = sn.updated; return v; } throw e; } }).catch(() => null); }
 const RLAB = [["firstReading","First Reading"],["psalm","Responsorial Psalm"],["secondReading","Second Reading"],["gospelAcclamation","Gospel Acclamation"],["gospel","Gospel"]];
+const tlmStrip = (x) => String(x == null ? "" : x).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+async function loadTlm(d){
+  const dt = Liturgy.ymd(d); let mm = null;
+  try{ mm = JSON.parse(await memo("mm" + dt, () => getText("data/tlm/" + dt + ".json", { direct:true, ms:8000 }))); if(mm && mm.length) return { mm:mm, saved:true }; }catch(e){}
+  try{ mm = JSON.parse(await memo("mml" + dt, () => getText("https://www.missalemeum.com/en/api/v5/proper/" + dt, { ms:15000, check:(t) => /^\s*\[/.test(t) }))); if(Array.isArray(mm) && mm.length) return { mm:mm, saved:false }; }catch(e){}
+  return null;
+}
+const tlmSec = (pr, re, not) => (pr.sections || []).filter((x) => re.test((x.id || "") + " " + (x.label || "")) && !(not && not.test((x.id || "") + " " + (x.label || ""))));
+const tlmText = (sec) => (sec.body || []).map((row) => tlmStrip(Array.isArray(row) ? row[0] : row)).join("\n\n");
+function snippet(t, n){ t = t.trim(); if(t.length <= n) return esc(t).replace(/\n/g, "<br>"); const cut = t.slice(0, n).replace(/\s+\S*$/, ""); return esc(cut).replace(/\n/g, "<br>") + " …"; }
 function readingRefs(res){ return RLAB.map(([k, l]) => { const v = res[k] || (res.readings && res.readings[k]); if(!v) return null; const ref = typeof v === "string" ? v : (v.reference || v.citation || v.ref || ""); return ref && /\d/.test(ref) ? [l, ref] : null; }).filter(Boolean); }
 function readingBlock(label, v){
   if(!v) return ""; const ref = typeof v === "string" ? "" : (v.reference || v.citation || v.ref || v.title || ""); const text = typeof v === "string" ? v : (v.text || v.content || v.body || "");
@@ -170,15 +189,13 @@ inits.readings = async () => {
     out.innerHTML = '<div class="empty">Loading the Traditional Mass propers…</div>';
     const MMU = "https://www.missalemeum.com/en/api/v5/proper/" + dt;
     const links = '<p class="row" style="flex-wrap:wrap"><a class="primary" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + ' Divinum Officium</a><a class="ghost" target="_blank" rel="noopener" href="https://www.missalemeum.com/en/calendar/' + dt + '">Missale Meum ' + ic("external") + '</a></p>';
-    let mm = null, saved = false;
-    try{ const t = await memo("mm" + dt, () => getText("data/tlm/" + dt + ".json", { direct:true, ms:8000 })); mm = JSON.parse(t); saved = true; }catch(e){}
-    if(!Array.isArray(mm) || !mm.length){ mm = null; try{ mm = JSON.parse(await memo("mml" + dt, () => getText(MMU, { ms:15000, check:(t) => /^\s*\[/.test(t) }))); }catch(e){ mm = null; } }
+    const tl = await loadTlm(d); const mm = tl && tl.mm, saved = tl && tl.saved;
     if(Array.isArray(mm) && mm.length){
       const strip = (x) => String(x == null ? "" : x).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
       const lat = load("sa_tlmlat") === "1";
       const one = (pr) => { const i = pr.info || {}; return '<div class="card" style="margin-bottom:12px"><h3>' + esc(strip(i.title || "")) + '</h3><div class="meta">' + esc(strip([i.tempora, i.description].filter(Boolean).join(" · "))) + "</div></div>" +
         (pr.sections || []).map((sec) => '<div class="reader" style="margin-bottom:14px"><div class="kicker">' + esc(strip(sec.label || sec.id || "")) + "</div>" + (sec.body || []).map((row) => { const v = Array.isArray(row) ? row[0] : row, l = Array.isArray(row) ? row[1] : ""; return '<div class="para">' + esc(strip(v)).replace(/\n/g, "<br>") + "</div>" + (lat && l ? '<div class="para" lang="la" style="font-style:italic;opacity:.8">' + esc(strip(l)).replace(/\n/g, "<br>") + "</div>" : ""); }).join("") + "</div>").join(""); };
-      out.innerHTML = '<div class="row" style="margin-bottom:10px"><label class="sw" style="gap:8px"><input type="checkbox" id="tlmLat"' + (lat ? " checked" : "") + '> Show Latin with the English</label></div>' + mm.map(one).join("") + links + '<p class="meta">Mass propers (1962 Missal) from Missale Meum, built on the open-source Divinum Officium texts' + (saved ? " (saved copy)" : "") + ". Scripture is the Douay-Rheims.</p>";
+      out.innerHTML = '<div class="row" style="margin-bottom:10px"><label class="sw" style="gap:8px"><input type="checkbox" id="tlmLat"' + (lat ? " checked" : "") + '> Show Latin with the English</label></div>' + one(mm[0]) + (mm.length > 1 ? '<details class="card" style="margin-bottom:12px"><summary><b>Other Masses listed for this day (' + (mm.length - 1) + ')</b></summary>' + mm.slice(1).map(one).join("") + '</details>' : "") + links + '<p class="meta">Mass propers (1962 Missal) from Missale Meum, built on the open-source Divinum Officium texts' + (saved ? " (saved copy)" : "") + ". Scripture is the Douay-Rheims.</p>";
       $("tlmLat").onchange = () => { store("sa_tlmlat", $("tlmLat").checked ? "1" : "0"); inits.readings(); };
     } else {
     let html = null;

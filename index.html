@@ -139,6 +139,9 @@ footer.foot{border-top:1px solid var(--line);color:var(--muted);font-size:13px;p
 .fav .i{width:20px;height:20px;transition:opacity .2s}.fav.has .i{opacity:0}
 .favimg{position:absolute;inset:1px;width:20px;height:20px;border-radius:4px;opacity:0;transition:opacity .25s;object-fit:contain}.favimg.ok{opacity:1}
 
+.prodw{position:relative;display:flex}.prodw .prod{flex:1;min-width:0}
+.shbtn{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center;opacity:.92;cursor:pointer;padding:0}.shbtn:hover{border-color:var(--gold)}.shbtn .i{width:18px;height:18px}
+
 </style>
 </head>
 <body>
@@ -920,8 +923,11 @@ const PROXIES = [
   { id:"codetabs", f:(u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u) },
   { id:"corsproxy", f:(u) => "https://corsproxy.io/?url=" + encodeURIComponent(u) }
 ];
+const SITE = { helper:"" };   // filled from config.json — the site owner’s own Cloudflare helper, used for everyone
+const helperFn = (h) => (u) => h.indexOf("%s") >= 0 ? h.replace("%s", encodeURIComponent(u)) : h + (h.indexOf("?") >= 0 ? "" : "?url=") + encodeURIComponent(u);
 function proxyList(){
   const l = []; const mine = (S.proxyUrl || "").trim();
+  if(/^https:\/\//i.test(SITE.helper)) l.push({ id:"site helper", f:helperFn(SITE.helper) });
   if(/^https:\/\//i.test(mine)) l.push({ id:"your helper", f:(u) => mine.indexOf("%s") >= 0 ? mine.replace("%s", encodeURIComponent(u)) : mine + encodeURIComponent(u) });
   return l.concat(PROXIES);
 }
@@ -1024,8 +1030,8 @@ const webSearch = (q) => window.open(searchUrl(q), "_blank", "noopener");
 const siteSearchWeb = (domain, q) => webSearch("site:" + domain + " " + q);
 
 /* ---- share ---- */
-async function share(title, text, hash){
-  const url = location.origin + location.pathname + (hash ? "#" + hash : "");
+async function share(title, text, hash, custom){
+  const url = custom || (location.origin + location.pathname + (hash ? "#" + hash : ""));
   try{ if(navigator.share){ await navigator.share({ title, text, url }); return; } }catch(e){ if(e && e.name === "AbortError") return; }
   try{ await navigator.clipboard.writeText(text + "\n" + url); toast("Copied to clipboard"); }catch(e){ prompt("Copy this:", text + "\n" + url); }
 }
@@ -1166,13 +1172,22 @@ async function homeInit(){
 async function homeReadings(d, f, r){
   const c = $("cRead"); c.innerHTML = '<div class="kicker">' + ic("book") + "Today’s Mass readings</div>";
   if(f === "ef"){
-    c.innerHTML += "<h3>" + esc(r.name) + '</h3><p class="meta">Traditional Latin Mass (1962) — Epistle and Gospel</p><div class="row"><button class="primary" id="rdTlm">' + ic("book") + ' Read the propers</button><a class="ghost" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + " Divinum Officium</a></div>";
+    c.innerHTML += "<h3>" + esc(r.name) + '</h3><div id="rdBody" class="meta">Loading the Epistle and Gospel…</div><div class="row" style="margin-top:10px"><button class="primary" id="rdTlm">' + ic("book") + ' Full propers</button><a class="ghost" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + " Divinum Officium</a></div>";
     $("rdTlm").onclick = () => go("readings");
+    const t = await loadTlm(d); const box = $("rdBody"); if(!box) return;
+    if(!t){ box.innerHTML = '<span class="meta">Today’s Epistle and Gospel couldn’t be loaded right now. Use “Full propers” or Divinum Officium.</span>'; return; }
+    const pr = t.mm[0]; const ep = tlmSec(pr, /epist|lectio|lesson/i, /gospel|evang/i), go_ = tlmSec(pr, /gospel|evang/i, /last|initium|ultim/i);
+    const blk = (lab, secs) => secs.length ? '<div class="reader" style="margin-bottom:10px"><div class="kicker">' + lab + '</div><div class="para">' + snippet(secs.map((x) => tlmText(x)).join("\n\n"), 650) + "</div></div>" : "";
+    box.innerHTML = (blk("Epistle", ep) + blk("Gospel", go_)) || '<span class="meta">Open “Full propers” to read today’s Mass.</span>';
+    box.classList.remove("meta");
   } else {
     c.innerHTML += '<div id="rdBody" class="meta">Loading…</div><div class="row" style="margin-top:10px"><button class="primary" id="rdAll">' + ic("book") + " All readings</button></div>";
     $("rdAll").onclick = () => go("readings");
     const res = await loadDayOF(d);
     $("rdBody").innerHTML = res ? readingRefs(res).map((x) => '<div><b>' + esc(x[0]) + ':</b> <button class="ghost" data-ref="' + esc(x[1]) + '">' + esc(x[1]) + "</button></div>").join("") || '<span class="meta">Open “All readings” to see today’s readings.</span>' : '<span class="meta">Today’s readings could not be loaded. <a href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener">Read them on USCCB ↗</a></span>';
+    if(res){ const g = (k) => { const v = res[k] || (res.readings && res.readings[k]); return v && typeof v === "object" ? v : null; }; const txt = (v) => v ? String(v.text || v.content || v.body || "") : ""; const first = g("firstReading") || g("first_reading") || g("reading1"), second = g("secondReading") || g("second_reading") || g("reading2"), gos = g("gospel");
+      const blk = (lab, v) => v && txt(v) ? '<div class="reader" style="margin:10px 0"><div class="kicker">' + lab + (v.reference || v.citation ? " · " + esc(v.reference || v.citation) : "") + '</div><div class="para">' + snippet(txt(v), 650) + "</div></div>" : "";
+      const extra = blk(second ? "Epistle (Second reading)" : "First reading", second || first) + blk("Gospel", gos); if(extra) $("rdBody").insertAdjacentHTML("beforeend", extra); }
     $("rdBody").querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => go("bible", b.dataset.ref));
   }
 }
@@ -1256,6 +1271,16 @@ let RD_DATE = null;
 const doUrl = (d) => "https://www.divinumofficium.com/cgi-bin/missa/missa.pl?date=" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + "-" + d.getUTCFullYear() + "&lang2=English&version=Rubrics%201960%20-%201960";
 function loadDayOF(d){ const y = d.getUTCFullYear(), md = pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); return memo("rd" + y + md, async () => { try{ return await getJSON(RAPI + "/readings/" + y + "/" + md + ".json", { ms:10000 }); }catch(e){ const sn = await snap("readings"); const v = sn && sn.days && sn.days[y + "-" + md]; if(v){ v.__snap = sn.updated; return v; } throw e; } }).catch(() => null); }
 const RLAB = [["firstReading","First Reading"],["psalm","Responsorial Psalm"],["secondReading","Second Reading"],["gospelAcclamation","Gospel Acclamation"],["gospel","Gospel"]];
+const tlmStrip = (x) => String(x == null ? "" : x).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
+async function loadTlm(d){
+  const dt = Liturgy.ymd(d); let mm = null;
+  try{ mm = JSON.parse(await memo("mm" + dt, () => getText("data/tlm/" + dt + ".json", { direct:true, ms:8000 }))); if(mm && mm.length) return { mm:mm, saved:true }; }catch(e){}
+  try{ mm = JSON.parse(await memo("mml" + dt, () => getText("https://www.missalemeum.com/en/api/v5/proper/" + dt, { ms:15000, check:(t) => /^\s*\[/.test(t) }))); if(Array.isArray(mm) && mm.length) return { mm:mm, saved:false }; }catch(e){}
+  return null;
+}
+const tlmSec = (pr, re, not) => (pr.sections || []).filter((x) => re.test((x.id || "") + " " + (x.label || "")) && !(not && not.test((x.id || "") + " " + (x.label || ""))));
+const tlmText = (sec) => (sec.body || []).map((row) => tlmStrip(Array.isArray(row) ? row[0] : row)).join("\n\n");
+function snippet(t, n){ t = t.trim(); if(t.length <= n) return esc(t).replace(/\n/g, "<br>"); const cut = t.slice(0, n).replace(/\s+\S*$/, ""); return esc(cut).replace(/\n/g, "<br>") + " …"; }
 function readingRefs(res){ return RLAB.map(([k, l]) => { const v = res[k] || (res.readings && res.readings[k]); if(!v) return null; const ref = typeof v === "string" ? v : (v.reference || v.citation || v.ref || ""); return ref && /\d/.test(ref) ? [l, ref] : null; }).filter(Boolean); }
 function readingBlock(label, v){
   if(!v) return ""; const ref = typeof v === "string" ? "" : (v.reference || v.citation || v.ref || v.title || ""); const text = typeof v === "string" ? v : (v.text || v.content || v.body || "");
@@ -1278,15 +1303,13 @@ inits.readings = async () => {
     out.innerHTML = '<div class="empty">Loading the Traditional Mass propers…</div>';
     const MMU = "https://www.missalemeum.com/en/api/v5/proper/" + dt;
     const links = '<p class="row" style="flex-wrap:wrap"><a class="primary" target="_blank" rel="noopener" href="' + doUrl(d) + '">' + ic("external") + ' Divinum Officium</a><a class="ghost" target="_blank" rel="noopener" href="https://www.missalemeum.com/en/calendar/' + dt + '">Missale Meum ' + ic("external") + '</a></p>';
-    let mm = null, saved = false;
-    try{ const t = await memo("mm" + dt, () => getText("data/tlm/" + dt + ".json", { direct:true, ms:8000 })); mm = JSON.parse(t); saved = true; }catch(e){}
-    if(!Array.isArray(mm) || !mm.length){ mm = null; try{ mm = JSON.parse(await memo("mml" + dt, () => getText(MMU, { ms:15000, check:(t) => /^\s*\[/.test(t) }))); }catch(e){ mm = null; } }
+    const tl = await loadTlm(d); const mm = tl && tl.mm, saved = tl && tl.saved;
     if(Array.isArray(mm) && mm.length){
       const strip = (x) => String(x == null ? "" : x).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
       const lat = load("sa_tlmlat") === "1";
       const one = (pr) => { const i = pr.info || {}; return '<div class="card" style="margin-bottom:12px"><h3>' + esc(strip(i.title || "")) + '</h3><div class="meta">' + esc(strip([i.tempora, i.description].filter(Boolean).join(" · "))) + "</div></div>" +
         (pr.sections || []).map((sec) => '<div class="reader" style="margin-bottom:14px"><div class="kicker">' + esc(strip(sec.label || sec.id || "")) + "</div>" + (sec.body || []).map((row) => { const v = Array.isArray(row) ? row[0] : row, l = Array.isArray(row) ? row[1] : ""; return '<div class="para">' + esc(strip(v)).replace(/\n/g, "<br>") + "</div>" + (lat && l ? '<div class="para" lang="la" style="font-style:italic;opacity:.8">' + esc(strip(l)).replace(/\n/g, "<br>") + "</div>" : ""); }).join("") + "</div>").join(""); };
-      out.innerHTML = '<div class="row" style="margin-bottom:10px"><label class="sw" style="gap:8px"><input type="checkbox" id="tlmLat"' + (lat ? " checked" : "") + '> Show Latin with the English</label></div>' + mm.map(one).join("") + links + '<p class="meta">Mass propers (1962 Missal) from Missale Meum, built on the open-source Divinum Officium texts' + (saved ? " (saved copy)" : "") + ". Scripture is the Douay-Rheims.</p>";
+      out.innerHTML = '<div class="row" style="margin-bottom:10px"><label class="sw" style="gap:8px"><input type="checkbox" id="tlmLat"' + (lat ? " checked" : "") + '> Show Latin with the English</label></div>' + one(mm[0]) + (mm.length > 1 ? '<details class="card" style="margin-bottom:12px"><summary><b>Other Masses listed for this day (' + (mm.length - 1) + ')</b></summary>' + mm.slice(1).map(one).join("") + '</details>' : "") + links + '<p class="meta">Mass propers (1962 Missal) from Missale Meum, built on the open-source Divinum Officium texts' + (saved ? " (saved copy)" : "") + ". Scripture is the Douay-Rheims.</p>";
       $("tlmLat").onchange = () => { store("sa_tlmlat", $("tlmLat").checked ? "1" : "0"); inits.readings(); };
     } else {
     let html = null;
@@ -1892,11 +1915,12 @@ function drawShop(){
   const list = active.filter((p) => (SHOP.section === "All" || p.section === SHOP.section) && (SHOP.store === "all" || p.store === SHOP.store) && (!SHOP.q || (p.title + " " + p.type).toLowerCase().includes(SHOP.q.toLowerCase())));
   const keep = document.activeElement && document.activeElement.id === "shQ";
   $("shTop").innerHTML = '<div class="field"><input class="f" id="shQ" placeholder="Search products…" value="' + esc(SHOP.q) + '" aria-label="Search products"><select class="f" id="shStore" style="max-width:240px" aria-label="Store"><option value="all">All stores</option>' + stores.filter((s) => s.kind === "shopify").map((s) => '<option value="' + s.id + '"' + (SHOP.store === s.id ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + '</select></div><div class="chips">' + sections.map((s) => '<button class="chip" data-sec="' + esc(s) + '" aria-pressed="' + (SHOP.section === s) + '">' + esc(s) + "</button>").join("") + "</div>";
-  $("shGrid").innerHTML = (!SHOP.loaded || (SHOP.pending > 0 && !list.length)) ? '<div class="empty">Loading products from the stores…</div>' : list.length ? '<div class="grid g3">' + list.slice(0, SHOP.shown).map((p) => '<a class="prod" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + (p.img ? '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(p.img) + '">' : '<div style="aspect-ratio:1"></div>') + "<div><b>" + esc(p.title) + "</b><span>" + esc(money(p.price)) + (p.price ? " · " : "") + esc((STORES.find((s) => s.id === p.store) || {}).name || "") + "</span></div></a>").join("") + "</div>" + (list.length > SHOP.shown ? '<p><button class="ghost" id="shMore">Show more</button></p>' : "") : '<div class="note">No products to show' + (SHOP.q || SHOP.section !== "All" || SHOP.store !== "all" ? " for this filter." : " — stores often block other websites from reading their catalog, and no saved copy has been created yet (the scheduled update does this; see the README).") + ' Use the store links below, which always work.' + (SHOP.why ? '<br><small>' + esc(SHOP.why) + '</small>' : "") + '</div>';
+  $("shGrid").innerHTML = (!SHOP.loaded || (SHOP.pending > 0 && !list.length)) ? '<div class="empty">Loading products from the stores…</div>' : list.length ? '<div class="grid g3">' + list.slice(0, SHOP.shown).map((p, i) => '<div class="prodw"><a class="prod" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + (p.img ? '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(p.img) + '">' : '<div style="aspect-ratio:1"></div>') + "<div><b>" + esc(p.title) + "</b><span>" + esc(money(p.price)) + (p.price ? " · " : "") + esc((STORES.find((s) => s.id === p.store) || {}).name || "") + '</span></div></a><button class="shbtn" data-sh="' + i + '" aria-label="Share ' + esc(p.title) + '" title="Share">' + ic("share") + "</button></div>").join("") + "</div>" + (list.length > SHOP.shown ? '<p><button class="ghost" id="shMore">Show more</button></p>' : "") : '<div class="note">No products to show' + (SHOP.q || SHOP.section !== "All" || SHOP.store !== "all" ? " for this filter." : " — stores often block other websites from reading their catalog, and no saved copy has been created yet (the scheduled update does this; see the README).") + ' Use the store links below, which always work.' + (SHOP.why ? '<br><small>' + esc(SHOP.why) + '</small>' : "") + '</div>';
   $("shDir").innerHTML = '<div class="grid g2">' + stores.map((s) => { const st = SHOP.status[s.id]; const badge = st === "ok" || st === "snapshot" ? '<span class="chip" style="cursor:default">' + ic("check") + " products shown</span>" : st === "fail" ? '<span class="chip" style="cursor:default">' + ic("warn") + " link only</span>" : ""; return '<div class="card"><div class="kicker">' + esc(s.cat) + "</div><h3>" + esc(s.name) + '</h3><p class="meta">' + esc(s.blurb) + '</p><div class="row">' + (s.site ? '<a class="primary" href="' + esc(s.site) + '" target="_blank" rel="noopener">' + ic("external") + " Visit store</a>" : '<button class="primary" data-find="' + esc(s.q) + '">' + ic("search") + " Find it</button>") + badge + "</div></div>"; }).join("") + "</div>";
   $("shQ").oninput = () => { SHOP.q = $("shQ").value; SHOP.shown = 48; drawShop(); }; if(keep){ const e = $("shQ"); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
   $("shStore").onchange = () => { SHOP.store = $("shStore").value; SHOP.shown = 48; drawShop(); };
   $("shTop").querySelectorAll("[data-sec]").forEach((b) => b.onclick = () => { SHOP.section = b.dataset.sec; SHOP.shown = 48; drawShop(); });
+  $("shGrid").querySelectorAll("[data-sh]").forEach((b) => b.onclick = (e) => { e.preventDefault(); const p = list[+b.dataset.sh]; if(!p) return; const st = (STORES.find((x) => x.id === p.store) || {}).name || ""; share(p.title, p.title + (p.price ? " — " + money(p.price) : "") + (st ? " at " + st : "") + "\nFound on St. Anthony’s Catholic Search: " + location.origin + location.pathname + "#shopping", "", p.url); });
   if($("shMore")) $("shMore").onclick = () => { SHOP.shown += 48; drawShop(); };
   $("shDir").querySelectorAll("[data-find]").forEach((b) => b.onclick = () => webSearch(b.dataset.find));
 }
@@ -2026,7 +2050,7 @@ function drawSettings(){
     '<h2 style="margin-top:24px">New or Traditional</h2><div class="card"><div class="sw"><div class="sub"><b>Default form</b><small>Calendar, readings and saint of the day open in this form</small></div><select class="f" id="stDef" style="max-width:220px"><option value="of">Ordinary Form (new)</option><option value="ef">Traditional (1962)</option></select></div>' +
     '<div class="sw"><div class="sub"><b>Show options for</b><small>Hide the other form’s toggles, calendar subscriptions and feast dates everywhere</small></div><select class="f" id="stShow" style="max-width:220px"><option value="both">Both forms</option><option value="ef">Traditional only</option><option value="of">New only</option></select></div></div>' +
     '<h2 style="margin-top:24px">Loading content</h2><div class="card">' + sw("stProxy", "Use helper services when a site blocks direct reading", "Lets the reader view fetch articles, prayers and saints through public CORS helpers. Turn off if you prefer direct connections only.", S.proxy) +
-    '<div class="field"><input class="f" id="stProxyUrl" placeholder="Optional: your own helper, e.g. https://your-worker.workers.dev/?url=%s" value="' + esc(S.proxyUrl || "") + '" aria-label="Your own helper URL"></div><p class="meta">Public helpers are free and sometimes busy. For rock-solid loading, deploy <code>tools/cors-worker.js</code> to Cloudflare Workers (free) and paste its address here. See the README.</p></div>' +
+    '</div>' +
     sw("stFav", "Show website icons in the Catholic Hub", "Small icons load one by one as you scroll. Turn off to avoid contacting icon servers.", S.favicons !== false) + '<h2 style="margin-top:24px">Connection check</h2><div class="card"><p class="meta">Tests each outside source this site uses and tells you which are reachable from your device, which only work through a helper, and which are down.</p><button class="ghost" id="stCheck">' + ic("refresh") + ' Run check</button><div id="stCheckOut" class="list" style="margin-top:10px"></div></div>' +
     '<h2 style="margin-top:24px">Hidden sources</h2><div class="card">' + (muted.length ? '<div class="chips">' + muted.map((h) => '<button class="chip" data-un="' + esc(h) + '">' + ic("eyeoff") + " " + esc(h) + " " + ic("close") + "</button>").join("") + '</div><p class="meta">Tap one to show it again. You can also hide sources in the Catholic Hub.</p>' : '<p class="meta">Nothing is hidden. Use the eye icon in the Catholic Hub to hide a source.</p>') + "</div>" +
     '<h2 style="margin-top:24px">About</h2><div class="card"><p class="meta">St. Anthony’s Catholic Search is a free static website. Icons: GNOME Adwaita symbolic icons (CC-BY-SA 3.0 / LGPL 3.0). Calendar data: General Roman Calendar (Ordinary Form, USA) and the 1960 General Roman Calendar (1962 Missal). Third-party articles and prayers are shown for reading with a link to the original.</p><button class="ghost" id="stFix">' + ic("refresh") + ' Refresh app (clear cached copy)</button> <button class="ghost" id="stReset">' + ic("refresh") + " Reset all settings</button></div>";
@@ -2044,7 +2068,6 @@ function drawSettings(){
   $("stShow").onchange = () => { S.show = $("stShow").value; save(); };
   $("stProxy").onchange = () => { S.proxy = $("stProxy").checked; save(); };
   $("stFav").onchange = () => { S.favicons = $("stFav").checked; save(); };
-  $("stProxyUrl").onchange = () => { S.proxyUrl = $("stProxyUrl").value.trim(); NET.health = {}; save(); };
   $("stCheck").onclick = runCheck;
   root.querySelectorAll("[data-un]").forEach((b) => b.onclick = () => { MUTED.delete(b.dataset.un); saveMuted(); SHOP.loading = null; SHOP.loaded = false; loadAllArticles(true); drawSettings(); });
   $("stReset").onclick = () => { if(confirm("Reset all settings and hidden sources?")){ ["sa_settings", "sa_muted", "sa_form", "sa_hub_custom"].forEach((k) => { try{ localStorage.removeItem(k); }catch(e){} }); location.reload(); } };
@@ -2072,7 +2095,11 @@ const homeDirty = () => { const h = $("p-home"); if(h) h.dataset.f = ""; };
 inits.settings = () => drawSettings();
 
 /* ---------- boot ---------- */
-function boot(){
+async function loadConfig(){
+  try{ const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3000); const r = await fetch("config.json?v=" + Date.now() % 1e7, { signal:ctl.signal, cache:"no-cache" }); clearTimeout(t); if(r.ok){ const c = await r.json(); if(c && typeof c.helper === "string") SITE.helper = c.helper.trim(); } }catch(e){}
+}
+async function boot(){
+  await loadConfig();
   buildNav(); initMenu(); applyLit(); renderChrome(); watchErrors();
   $("formBtn").onclick = () => setForm(form() === "ef" ? "of" : "ef");
   $("litBtn").onclick = () => go("calendar"); $("brand").onclick = () => go("home");

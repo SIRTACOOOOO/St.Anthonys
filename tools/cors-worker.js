@@ -1,12 +1,13 @@
 // Optional, free "helper" for sites that block other websites from reading them (CORS).
 // Deploy: Cloudflare dashboard → Workers & Pages → Create → paste this → Deploy.
-// Then in the site: Settings → "Your own helper" → https://YOUR-NAME.workers.dev/?url=%s
+// Then put its address in config.json ("helper": "https://YOUR-NAME.workers.dev/?url=%s") — it then works for every visitor.
 // It only fetches the hosts listed below, only GET, and only from your own site (set ORIGIN).
 const ORIGIN = 'https://sirtacooooo.github.io';
 const ALLOW = /(^|\.)(abundantlyyours\.org|afc\.org|aleteia\.org|almondrodtoys\.com|aquinasandmore\.com|ascensionpress\.com|avemariapress\.com|beaheart\.com|blackmonkrosaries\.com|catholicbookpublishing\.com|catholiccompany\.com|catholicexchange\.com|catholicfaithstore\.com|catholicfamilycatalog\.com|catholicfamilycrate\.com|catholicgentleman\.com|catholicgiftsandmore\.com|catholicicing\.com|catholicsaintmedals\.com|catholicshop\.com|catholicsupply\.com|catholictothemax\.com|catholicworldreport\.com|crisismagazine\.com|divinumofficium\.com|ewtnreligiouscatalogue\.com|fisheaters\.com|ghirelli\.com|gloriapatri\.com|gloryandshine\.com|guadaluperoastery\.com|gutenberg\.org|houseofjoppa\.com|ignatius\.com|justloveprints\.com|liguori\.org|lilyandlamb\.com|littleroseshop\.com|marianland\.com|missalemeum\.com|mycatholicstore\.com|myshopify\.com|nationalshrineshops\.com|newadvent\.org|osv\.com|pauline\.org|peonyandjune\.com|proudcatholiccompany\.com|ruggedrosaries\.com|scborromeo\.org|sevenweekscoffee\.com|shop\.catholic\.com|shop\.fullycatholic\.com|sockreligious\.com|sophiainstitute\.com|store\.catholicgentleman\.com|stores\.odbgifts\.com|strangenotions\.com|tanbooks\.com|thedouayrheims\.com|vatican\.va|wdtprs\.com|wherepeteris\.com)$/i;
 export default {
   async fetch(req) {
     const cors = { 'access-control-allow-origin': ORIGIN, 'vary': 'origin' };
+    const o = req.headers.get('origin'); if (o && o !== ORIGIN) return new Response('forbidden', { status: 403 });
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'access-control-allow-methods': 'GET' } });
     if (req.method !== 'GET') return new Response('GET only', { status: 405, headers: cors });
     const target = new URL(req.url).searchParams.get('url'); let u; try { u = new URL(target); } catch (e) { return new Response('bad url', { status: 400, headers: cors }); }
