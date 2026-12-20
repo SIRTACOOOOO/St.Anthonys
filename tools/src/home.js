@@ -63,17 +63,16 @@ async function homeReadings(d, f, r){
     const t = await loadTlm(d); const box = $("rdBody"); if(!box) return;
     if(!t){ box.innerHTML = '<span class="meta">Today’s Epistle and Gospel couldn’t be loaded right now. Use “Full propers” or Divinum Officium.</span>'; return; }
     const pr = t.mm[0]; const ep = tlmSec(pr, /epist|lectio|lesson/i, /gospel|evang/i), go_ = tlmSec(pr, /gospel|evang/i, /last|initium|ultim/i);
-    const blk = (lab, secs) => secs.length ? '<div class="reader" style="margin-bottom:10px"><div class="kicker">' + lab + '</div><div class="para">' + snippet(secs.map((x) => tlmText(x)).join("\n\n"), 650) + "</div></div>" : "";
-    box.innerHTML = (blk("Epistle", ep) + blk("Gospel", go_)) || '<span class="meta">Open “Full propers” to read today’s Mass.</span>';
+    const refOf = (sec) => { const row = (sec.body || [])[0]; const r = tlmStrip(Array.isArray(row) ? row[0] : row).split("\n")[0].replace(/^!+\s*/, "").trim(); return r && r.length <= 60 && /\d/.test(r) ? r : ""; };
+    const line = (lab, secs) => { const refs = secs.map(refOf).filter(Boolean); return refs.length ? "<div><b>" + lab + ":</b> " + refs.map((r) => '<button class="ghost" data-ref="' + esc(r) + '">' + esc(r) + "</button>").join(" ") + "</div>" : ""; };
+    box.innerHTML = (line("Epistle", ep) + line("Gospel", go_)) || '<span class="meta">Open “Full propers” to read today’s Mass.</span>';
+    box.querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => go("bible", b.dataset.ref));
     box.classList.remove("meta");
   } else {
     c.innerHTML += '<div id="rdBody" class="meta">Loading…</div><div class="row" style="margin-top:10px"><button class="primary" id="rdAll">' + ic("book") + " All readings</button></div>";
     $("rdAll").onclick = () => go("readings");
     const res = await loadDayOF(d);
     $("rdBody").innerHTML = res ? readingRefs(res).map((x) => '<div><b>' + esc(x[0]) + ':</b> <button class="ghost" data-ref="' + esc(x[1]) + '">' + esc(x[1]) + "</button></div>").join("") || '<span class="meta">Open “All readings” to see today’s readings.</span>' : '<span class="meta">Today’s readings could not be loaded. <a href="https://bible.usccb.org/daily-bible-reading" target="_blank" rel="noopener">Read them on USCCB ↗</a></span>';
-    if(res){ const g = (k) => { const v = res[k] || (res.readings && res.readings[k]); return v && typeof v === "object" ? v : null; }; const txt = (v) => v ? String(v.text || v.content || v.body || "") : ""; const first = g("firstReading") || g("first_reading") || g("reading1"), second = g("secondReading") || g("second_reading") || g("reading2"), gos = g("gospel");
-      const blk = (lab, v) => v && txt(v) ? '<div class="reader" style="margin:10px 0"><div class="kicker">' + lab + (v.reference || v.citation ? " · " + esc(v.reference || v.citation) : "") + '</div><div class="para">' + snippet(txt(v), 650) + "</div></div>" : "";
-      const extra = blk(second ? "Epistle (Second reading)" : "First reading", second || first) + blk("Gospel", gos); if(extra) $("rdBody").insertAdjacentHTML("beforeend", extra); }
     $("rdBody").querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => go("bible", b.dataset.ref));
   }
 }

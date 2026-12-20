@@ -20,6 +20,7 @@ const STORES = [
   { id:"icing", name:"Catholic Icing", site:"https://catholicicing.com", kind:"shopify", cat:"Family & kids", blurb:"Crafts, printables and books for Catholic kids." },
   { id:"joppa", name:"House of Joppa", site:"https://houseofjoppa.com", kind:"shopify", cat:"Gifts & family", blurb:"Catholic gifts and home goods." },
   { id:"beaheart", name:"Beaheart", site:"https://beaheart.com", kind:"shopify", cat:"Jewelry", blurb:"Catholic jewelry and gifts." },
+  { id:"mysticmonk", name:"Mystic Monk Coffee", site:"https://mysticmonkcoffee.com", kind:"shopify", cat:"Coffee", blurb:"Coffee roasted by the Carmelite Monks of Wyoming." },
   { id:"sevenweeks", name:"Seven Weeks Coffee", site:"https://sevenweekscoffee.com", kind:"shopify", cat:"Coffee", blurb:"Catholic coffee." },
   { id:"guadalupe", name:"Guadalupe Roastery", site:"https://www.guadaluperoastery.com", kind:"shopify", cat:"Coffee", blurb:"Catholic coffee." },
   { id:"gloriapatri", name:"Gloria Patri Coffee", site:"https://gloriapatri.com", kind:"shopify", cat:"Coffee", blurb:"Catholic coffee." },

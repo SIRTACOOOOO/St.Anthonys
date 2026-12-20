@@ -12,7 +12,7 @@ function feastChips(name){
   return f.map((x) => '<span class="chip" style="cursor:default" title="' + esc(x.name + " — " + x.label) + '">' + dotc(x.color) + " " + (x.form === "of" ? "New" : "TLM 1962") + ": " + x.date + "</span>").join("");
 }
 const SA = { src:"built", q:"" };
-async function loadFESaints(){
+async function loadFECustoms(){
   return memo("fecust", async () => {
     const html = await getText(FE + "customs.html", { ms:25000 }); const doc = new DOMParser().parseFromString(html, "text/html"); const items = [], seen = new Set();
     doc.querySelectorAll("tr").forEach((tr) => {
@@ -23,6 +23,23 @@ async function loadFESaints(){
     });
     if(items.length < 5) throw new Error("no items"); return items;
   });
+}
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+async function loadFESanctoral(){
+  return memo("fesanct", async () => {
+    const html = await getText(FE + "sanctoral.html", { ms:25000 }); const doc = new DOMParser().parseFromString(html, "text/html"); const items = []; let mon = "";
+    doc.querySelectorAll("tr").forEach((tr) => {
+      const tds = [...tr.children].map((c) => c.textContent.replace(/\s+/g, " ").trim()); if(tds.length > 3 || tds.length < 1) return;
+      const mm = tds.join(" ").match(new RegExp("^(" + MONTHS.join("|") + ")\\b", "i")); if(mm && !/^\d/.test(tds[0]) && tds.join(" ").length < 120){ mon = mm[1].slice(0, 3); return; }
+      if(tds.length >= 2 && /^\d{1,2}$/.test(tds[0]) && tds[1] && tds[1].length < 140) items.push({ name:tds[1].replace(/\s*\/\s*/g, " / "), date:(mon ? mon + " " : "") + tds[0], href:"" });
+    });
+    if(items.length < 20) throw new Error("no items"); return items;
+  });
+}
+async function loadFESaints(){
+  const all = [], seen = new Set(); let ok = false;
+  for(const f of [loadFESanctoral, loadFECustoms]){ try{ (await f()).forEach((x) => { const k = x.name.toLowerCase(); if(!seen.has(k)){ seen.add(k); all.push(x); } }); ok = true; }catch(e){} }
+  if(!ok) throw new Error("no items"); return all;
 }
 async function loadNALetter(l){ return memo("na" + l, async () => { const html = await getText("https://www.newadvent.org/cathen/" + l + ".htm", { ms:25000 }); const doc = new DOMParser().parseFromString(html, "text/html"); const out = []; doc.querySelectorAll("a[href]").forEach((a) => { const h = a.getAttribute("href"); if(/^\d{5}[a-z]\.htm$/.test(h)) out.push({ name:a.textContent.replace(/\s+/g, " ").trim(), href:"https://www.newadvent.org/cathen/" + h }); }); return out; }); }
 async function searchNA(q){
@@ -42,7 +59,7 @@ async function openSaint(name, pref, direct){
   const order = pref === "na" ? ["na", "fe"] : ["fe", "na"];
   for(const s of order){
     try{
-      if(s === "fe" && !isMuted(FE)){ const hit = direct && direct.href ? direct : bestMatch(await loadFESaints(), name); if(hit){ await showSaintPage(hit.name, hit.href, "FishEaters", []); return; } }
+      if(s === "fe" && !isMuted(FE)){ const hit = direct && direct.href ? direct : bestMatch((await loadFESaints()).filter((x) => x.href), name); if(hit && hit.href){ await showSaintPage(hit.name, hit.href, "FishEaters", []); return; } }
       if(s === "na" && !isMuted("https://www.newadvent.org")){ const hit = direct && direct.href && /newadvent/.test(direct.href) ? direct : bestMatch(await searchNA(name), name); if(hit){ await showSaintPage(hit.name, hit.href, "New Advent (Catholic Encyclopedia)", ["#springfield2", ".entry-content"]); return; } }
     }catch(e){}
   }
@@ -52,7 +69,7 @@ async function openSaint(name, pref, direct){
 const saintCardHTML = (c, i) => '<div class="card"><h3>' + esc(c.name) + "</h3>" + (c.sub ? '<div class="meta">' + esc(c.sub) + "</div>" : "") + '<div class="chips">' + (c.date ? '<span class="chip" style="cursor:default">FishEaters: ' + esc(c.date) + "</span>" : "") + feastChips(c.name) + '</div><div class="row"><button class="primary" data-o="' + i + '">' + ic("docs") + ' Read here</button><button class="ghost" data-w="' + i + '">' + ic("external") + " Web</button></div></div>";
 async function drawSaints(){
   const root = $("p-saints"); const q = SA.q.trim();
-  root.innerHTML = '<h1>Saints</h1><p class="lead">Search saints and read about them here. Every card shows the feast day in the New calendar and the Traditional 1962 calendar.</p>' +
+  root.innerHTML = '<h1>Saints</h1><p class="lead">Search saints and read about them here. The directory combines our patron saints with the full FishEaters calendar. Every card shows the feast day in the New calendar and the Traditional 1962 calendar.</p>' +
     '<div class="chips"><button class="chip" data-s="built" aria-pressed="' + (SA.src === "built") + '">Saint directory</button><button class="chip" data-s="fe" aria-pressed="' + (SA.src === "fe") + '">FishEaters</button><button class="chip" data-s="na" aria-pressed="' + (SA.src === "na") + '">New Advent</button></div>' +
     '<form class="field" id="saForm"><input class="f" id="saQ" value="' + esc(SA.q) + '" placeholder="' + (SA.src === "na" ? "Name of a saint (Catholic Encyclopedia)" : "Search saints and feasts") + '" aria-label="Search saints"><button class="primary" type="submit">' + ic("search") + " Search</button></form><div id=\"saintView\"></div><div id=\"saList\" style=\"margin-top:14px\"></div>";
   root.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { SA.src = b.dataset.s; drawSaints(); });
@@ -63,13 +80,20 @@ async function fillSaintList(){
   const box = $("saList"); if(!box) return; const q = SA.q.trim().toLowerCase(); let cards = [];
   const bind = (cs) => { box.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => openSaint(cs[+b.dataset.o].name, SA.src === "na" ? "na" : "fe", cs[+b.dataset.o])); box.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => webSearch("Saint " + cs[+b.dataset.w].name.replace(/^(St\.?|Saint|Feast of)\s*/i, "") + " biography")); };
   if(SA.src === "built"){
-    cards = SAINTS.filter((s) => !q || (s[0] + " " + s[1]).toLowerCase().includes(q)).map((s) => ({ name:"St. " + s[0].replace(/^(Joachim and Anne|Cyril and Methodius)$/, "$1"), sub:"Patron of " + s[1], key:s[0] }));
-    if(!cards.length){ box.innerHTML = '<div class="empty">No saint in the directory matches “' + esc(q) + '”. Try the FishEaters or New Advent tabs for a wider search.</div>'; return; }
-    box.innerHTML = '<div class="grid g2">' + cards.map(saintCardHTML).join("") + "</div>"; bind(cards);
+    const norm = (n) => n.toLowerCase().replace(/^(st\.?|saint|feast of|the)\s+/, "").replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+    const base = SAINTS.filter((s) => !q || (s[0] + " " + s[1]).toLowerCase().includes(q)).map((s) => ({ name:"St. " + s[0], sub:"Patron of " + s[1], key:s[0] }));
+    const paint = (extra, note) => {
+      const keys = base.map((c) => norm(c.name)); const more = extra.filter((x) => { const k = norm(x.name); return k && !keys.some((b) => k === b || k.startsWith(b + " ")); });
+      cards = base.concat(more).sort((a, b) => norm(a.name).localeCompare(norm(b.name)));
+      box.innerHTML = (note || "") + (cards.length ? '<div class="grid g2">' + cards.map(saintCardHTML).join("") + "</div>" : '<div class="empty">No saint matches “' + esc(q) + "”. Try the New Advent tab for a wider search.</div>"); bind(cards);
+    };
+    paint([], isMuted(FE) ? "" : '<div class="note">Loading more saints from FishEaters…</div>');
+    if(!isMuted(FE)) loadFESaints().then((items) => { if(box.isConnected && SA.src === "built") paint(items.filter((x) => !q || x.name.toLowerCase().includes(q)).map((x) => ({ name:x.name, date:x.date, href:x.href }))); })
+      .catch(() => { if(box.isConnected && SA.src === "built") paint([], '<div class="note">Showing the built-in saints. FishEaters’ longer list couldn’t be loaded right now.</div>'); });
   } else if(SA.src === "fe"){
     if(isMuted(FE)){ box.innerHTML = '<div class="note">FishEaters is muted in the Catholic Hub.</div>'; return; }
     box.innerHTML = '<div class="empty">Loading the FishEaters liturgical year…</div>';
-    try{ const items = await loadFESaints(); cards = items.filter((x) => !q || x.name.toLowerCase().includes(q)).slice(0, 80).map((x) => ({ name:x.name, date:x.date, href:x.href }));
+    try{ const items = await loadFESaints(); cards = items.filter((x) => !q || x.name.toLowerCase().includes(q)).slice(0, 400).map((x) => ({ name:x.name, date:x.date, href:x.href }));
       box.innerHTML = cards.length ? '<div class="grid g2">' + cards.map(saintCardHTML).join("") + "</div>" : '<div class="empty">Nothing matches “' + esc(q) + "”.</div>"; bind(cards);
     }catch(e){ box.innerHTML = '<div class="err">FishEaters couldn’t be read from here right now. <a href="' + FE + 'customs.html" target="_blank" rel="noopener">Open the FishEaters calendar ↗</a> or use the Saint directory.</div>'; }
   } else {
@@ -114,11 +138,25 @@ function drawShop(){
   $("shQ").oninput = () => { SHOP.q = $("shQ").value; SHOP.shown = 48; drawShop(); }; if(keep){ const e = $("shQ"); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
   $("shStore").onchange = () => { SHOP.store = $("shStore").value; SHOP.shown = 48; drawShop(); };
   $("shTop").querySelectorAll("[data-sec]").forEach((b) => b.onclick = () => { SHOP.section = b.dataset.sec; SHOP.shown = 48; drawShop(); });
-  $("shGrid").querySelectorAll("[data-sh]").forEach((b) => b.onclick = (e) => { e.preventDefault(); const p = list[+b.dataset.sh]; if(!p) return; const st = (STORES.find((x) => x.id === p.store) || {}).name || ""; share(p.title, p.title + (p.price ? " — " + money(p.price) : "") + (st ? " at " + st : "") + "\nFound on St. Anthony’s Catholic Search: " + location.origin + location.pathname + "#shopping", "", p.url); });
+  $("shGrid").querySelectorAll("[data-sh]").forEach((b) => b.onclick = (e) => { e.preventDefault(); const p = list[+b.dataset.sh]; if(!p) return; shareProduct(p); });
   if($("shMore")) $("shMore").onclick = () => { SHOP.shown += 48; drawShop(); };
   $("shDir").querySelectorAll("[data-find]").forEach((b) => b.onclick = () => webSearch(b.dataset.find));
 }
-inits.shopping = () => { drawShop(); loadShop().then(drawShop); };
+const b64e = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64d = (t) => { try{ return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, "+").replace(/_/g, "/"))))); }catch(e){ return null; } };
+const okUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "";
+function shareProduct(p){
+  const st = (STORES.find((x) => x.id === p.store) || {}).name || "";
+  share(p.title, p.title + (p.price ? " — " + money(p.price) : "") + (st ? " at " + st : ""), "shopping:p=" + b64e({ t:p.title, p:p.price || "", i:p.img || "", u:p.url, s:p.store }));
+}
+function showSharedProduct(arg){
+  let box = $("shShared"); if(!box){ box = document.createElement("div"); box.id = "shShared"; const lead = $("p-shopping").querySelector(".lead"); if(lead) lead.after(box); else $("p-shopping").prepend(box); }
+  const o = /^p=/.test(arg || "") ? b64d(arg.slice(2)) : null; if(!o || !okUrl(o.u)){ box.innerHTML = ""; return; }
+  const st = (STORES.find((x) => x.id === o.s) || {}).name || "";
+  box.innerHTML = '<div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px;border-color:var(--gold)"><div class="kicker" style="width:100%">' + ic("share") + "Shared with you</div>" + (okUrl(o.i) ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(o.i) + '" style="width:120px;height:120px;object-fit:cover;border-radius:12px">' : "") + '<div style="flex:1;min-width:200px"><h3>' + esc(o.t || "") + '</h3><div class="meta">' + esc(money(o.p)) + (o.p && st ? " · " : "") + esc(st) + '</div><div class="row" style="margin-top:10px"><a class="primary" target="_blank" rel="noopener" href="' + esc(o.u) + '">' + ic("external") + " View on the store</a><button class=\"ghost\" id=\"shClose\">Close</button></div></div></div>";
+  $("shClose").onclick = () => { box.innerHTML = ""; history.replaceState(null, "", "#shopping"); };
+}
+inits.shopping = (force, id, arg) => { drawShop(); showSharedProduct(arg); loadShop().then(drawShop); };
 
 /* ---------- Articles ---------- */
 const ART = { items:[], loaded:false, loading:null, open:null, errors:[] };
