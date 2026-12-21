@@ -126,3 +126,6 @@ footer.foot{border-top:1px solid var(--line);color:var(--muted);font-size:13px;p
 
 .prodw{position:relative;display:flex}.prodw .prod{flex:1;min-width:0}
 .shbtn{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center;opacity:.92;cursor:pointer;padding:0}.shbtn:hover{border-color:var(--gold)}.shbtn .i{width:18px;height:18px}
+.pod{display:flex;gap:14px;align-items:flex-start}.podart{flex:0 0 84px;width:84px;height:84px;border-radius:12px;background:var(--card2,rgba(128,128,128,.15));display:grid;place-items:center;overflow:hidden}.podart img{width:100%;height:100%;object-fit:cover}.podart svg{width:34px;height:34px;opacity:.5}.podbody{min-width:0}.podbody h3{margin:0 0 2px}.podbody p{margin:6px 0 10px}
+.edstrip{margin-bottom:14px}.edcard{border-left:4px solid var(--gold,#b8923a)}.edrow{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.edchip{cursor:pointer;text-decoration:none}.edchip img{border-radius:4px;vertical-align:middle}
+.ep{margin:10px 0}.ep audio{width:100%;margin-top:4px;height:36px}.podeps{margin-top:8px}.bkgrp{margin-bottom:10px}.bkgrp summary{cursor:pointer;padding:4px 0}.pinb[aria-pressed=true]{border-color:var(--gold,#b8923a)}

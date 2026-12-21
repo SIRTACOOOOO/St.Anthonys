@@ -5,7 +5,7 @@ const ic = (n, c) => '<svg class="i ' + (c || "") + '" aria-hidden="true"><use h
 const store = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 const load = (k) => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const jparse = (s, d) => { try{ const v = JSON.parse(s); return v == null ? d : v; }catch(e){ return d; } };
-const S = Object.assign({ icon:"anthony", engine:"google", custom:"", proxy:true, theme:"auto", seasonal:true, proxyUrl:"", litColor:"today", defForm:"of", show:"both" }, jparse(load("sa_settings"), {}));
+const S = Object.assign({ icon:"anthony", engine:"google", custom:"", proxy:true, theme:"auto", seasonal:true, proxyUrl:"", litColor:"today", defForm:"of", show:"both", editors:false, tabs:{ books:false }, pins:[] }, jparse(load("sa_settings"), {}));
 if(S.iconV !== 2){ S.iconV = 2; S.icon = "anthony"; try{ store("sa_settings", JSON.stringify(S)); }catch(e){} }
 const saveS = () => store("sa_settings", JSON.stringify(S));
 let MUTED = new Set(jparse(load("sa_muted"), []));
@@ -203,13 +203,14 @@ function initMenu(){
 /* ---- router ---- */
 const PAGES = [
   ["home","Home","home",""],["calendar","Calendar","calendar","Today"],["readings","Daily Readings","book","Today"],["prayers","Prayers","heart","Pray & Read"],["bible","Bible","book","Pray & Read"],
-  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],
+  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],["podcasts","Podcasts","headphones","Discover"],["books","Books","docs","Discover"],
   ["mass","Find Mass","church","Discover"],["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
 ];
 const inits = {};
+const tabOn = (id) => id === "home" || id === "settings" || (S.tabs && id in S.tabs ? !!S.tabs[id] : true);
 function buildNav(){
   const n = $("side"); let g = null, h = "";
-  PAGES.forEach((p) => { if(p[3] !== g){ g = p[3]; if(g) h += '<div class="grp">' + g + "</div>"; } h += '<button data-p="' + p[0] + '">' + ic(p[2]) + "<span>" + p[1] + "</span></button>"; });
+  PAGES.filter((p) => tabOn(p[0])).forEach((p) => { if(p[3] !== g){ g = p[3]; if(g) h += '<div class="grp">' + g + "</div>"; } h += '<button data-p="' + p[0] + '">' + ic(p[2]) + "<span>" + p[1] + "</span></button>"; });
   n.innerHTML = h; n.querySelectorAll("button").forEach((b) => b.onclick = () => { go(b.dataset.p); if(isNarrow()) setMenu(false); });
 }
 function go(id, arg){ location.hash = arg ? id + ":" + arg : id; }
@@ -217,10 +218,11 @@ function route(force){
   const raw = decodeURIComponent((location.hash || "#home").slice(1)); const i = raw.indexOf(":");
   const id = i > 0 ? raw.slice(0, i) : raw, arg = i > 0 ? raw.slice(i + 1) : "";
   let page = id; if(id === "ccc") page = "catechism"; else if(id === "saint") page = "saints"; else if(id === "prayer") page = "prayers"; else if(id === "latinmass") page = "mass";
-  if(!PAGES.some((p) => p[0] === page)) page = "home";
+  if(!PAGES.some((p) => p[0] === page) || !tabOn(page)) page = "home";
   document.querySelectorAll(".page").forEach((p) => p.classList.toggle("on", p.id === "p-" + page));
   document.querySelectorAll("#side button").forEach((b) => { if(b.dataset.p === page) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   if(inits[page]) inits[page](force, id, arg);
+  if(typeof edRender === "function") edRender(page);
   if(!force) window.scrollTo(0, 0);
 }
 function renderChrome(){

@@ -8,12 +8,13 @@
 //   readings.json     the public catholic-readings-api JSON for the next few weeks
 //   tlm/<date>.json  Traditional Mass propers (Missale Meum API, MIT; texts from open-source Divinum Officium)
 //   bible/drb/*.json  Douay-Rheims (Challoner, 1899) — public domain
+//   books.json        title + link list of FishEaters' Catholic Library (links only; files stay on FishEaters)
 //   catechism/bal*.txt Baltimore Catechisms 1-3 from Project Gutenberg — public domain
 // NOT stored: the Catechism of the Catholic Church (copyright USCCB/LEV), FishEaters, New Advent articles,
 // full text of any blog post. Those are only ever read live, one page at a time, with a link to the original.
 // A failure never wipes data: whatever was fetched earlier is kept for any source that fails this run.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism').split(',');
+const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism,books').split(',');
 const root = path.join(__dirname, '..'), out = process.env.DATA_DIR || path.join(root, 'data'); fs.mkdirSync(out, { recursive: true });
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'src/data.js'), 'utf8') + '\n;this.FEEDS=FEEDS;this.STORES=STORES;', ctx);
@@ -157,8 +158,16 @@ async function doCatechism() {
   manifest.catechism = { updated: now, files: res }; console.log('catechism', res);
 }
 
+async function doBooks() {
+  const { parseLibrary } = require('./src/books.js');
+  const html = await get('https://www.fisheaters.com/catholiclibrary.html');
+  const items = parseLibrary(html, 'https://www.fisheaters.com/');
+  if (items.length < 20) throw new Error('library page changed: only ' + items.length + ' links found');
+  write('books.json', { updated: now, source: 'https://www.fisheaters.com/catholiclibrary.html', items }); manifest.books = { updated: now, items: items.length }; console.log('books', manifest.books);
+}
+
 (async () => {
-  const jobs = { feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
+  const jobs = { books: doBooks, feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
   for (const k of only) if (jobs[k]) { try { await jobs[k](); } catch (e) { console.log(k, 'crashed:', e.message); manifest[k] = Object.assign(manifest[k] || {}, { error: e.message }); } }
   write('manifest.json', Object.assign(manifest, { updated: now }));
 })();

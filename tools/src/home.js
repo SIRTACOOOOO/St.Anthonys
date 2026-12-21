@@ -62,9 +62,19 @@ async function homeReadings(d, f, r){
     $("rdTlm").onclick = () => go("readings");
     const t = await loadTlm(d); const box = $("rdBody"); if(!box) return;
     if(!t){ box.innerHTML = '<span class="meta">Today’s Epistle and Gospel couldn’t be loaded right now. Use “Full propers” or Divinum Officium.</span>'; return; }
-    const pr = t.mm[0]; const ep = tlmSec(pr, /epist|lectio|lesson/i, /gospel|evang/i), go_ = tlmSec(pr, /gospel|evang/i, /last|initium|ultim/i);
-    const refOf = (sec) => { const row = (sec.body || [])[0]; const r = tlmStrip(Array.isArray(row) ? row[0] : row).split("\n")[0].replace(/^!+\s*/, "").trim(); return r && r.length <= 60 && /\d/.test(r) ? r : ""; };
-    const line = (lab, secs) => { const refs = secs.map(refOf).filter(Boolean); return refs.length ? "<div><b>" + lab + ":</b> " + refs.map((r) => '<button class="ghost" data-ref="' + esc(r) + '">' + esc(r) + "</button>").join(" ") + "</div>" : ""; };
+    const pr = t.mm[0]; const ep = tlmSec(pr, /epist|lectio|lesson/i, /gospel|evang/i), go_ = tlmSec(pr, /gospel|evang/i, /last|initium|ultim|communion|offertory/i);
+    const REF = /\b((?:[1-3]|I{1,3})?\s?[A-Z][A-Za-z]{1,14}\.?(?:\s+of\s+[A-Z][a-z]+)?)\s+(\d{1,3}\s*[:,.]\s*\d{1,3}(?:\s*[-–,]\s*\d{1,3}[a-z]?)*)/;
+    const refOf = (sec) => {
+      const rows = (sec.body || []).slice(0, 4);
+      for(const row of rows) for(const cell of (Array.isArray(row) ? row : [row])){
+        for(const ln of tlmStrip(cell).split("\n")){ const t = ln.replace(/^[!+\s]+/, "").trim(); if(t.length <= 60){ const m = t.match(REF); if(m) return (m[1] + " " + m[2]).replace(/\s+/g, " ").replace(/\s*:\s*/, ":"); } }
+      }
+      const txt = rows.map((row) => tlmStrip(Array.isArray(row) ? row.join(" ") : row)).join(" ");
+      const m = txt.match(/(?:according to|secundum)\s+(?:St\.?\s+|S\.\s+)?(Matthew|Mark|Luke|John|Matth[aä]e?um|Marcum|Luc[aä]m|Ioannem|Joannem)/i);
+      if(m){ const k = m[1].toLowerCase(); return k.startsWith("matt") ? "Matthew" : k.startsWith("mar") ? "Mark" : k.startsWith("luc") ? "Luke" : "John"; }
+      return "";
+    };
+    const line = (lab, secs) => { const refs = secs.map(refOf).filter(Boolean); return refs.length ? "<div><b>" + lab + ":</b> " + refs.map((r) => '<button class="ghost" data-ref="' + esc(r) + '">' + esc(r) + "</button>").join(" ") + "</div>" : "<div><b>" + lab + ':</b> <span class="meta">see Full propers</span></div>'; };
     box.innerHTML = (line("Epistle", ep) + line("Gospel", go_)) || '<span class="meta">Open “Full propers” to read today’s Mass.</span>';
     box.querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => go("bible", b.dataset.ref));
     box.classList.remove("meta");

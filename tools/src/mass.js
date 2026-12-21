@@ -36,25 +36,54 @@ function churchCard(e, lat, lon){
   const t = e.tags || {}; const la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon;
   const site = t.website || t["contact:website"] || t.url || ""; const phone = t.phone || t["contact:phone"] || "";
   const addr = [[t["addr:housenumber"], t["addr:street"]].filter(Boolean).join(" "), t["addr:city"], t["addr:state"], t["addr:postcode"]].filter(Boolean).join(", ");
-  const times = t.service_times || t["service_times:mass"] || "";
-  const safeSite = /^https?:\/\//i.test(site) ? site : (site ? "https://" + site.replace(/^\/+/, "") : "");
+  const times = t.service_times || t["service_times:mass"] || ""; const hours = t.opening_hours || "";
+  const safeSite = safeUrl(site);
   return '<div class="card"><h3>' + esc(t.name || "Catholic church") + '</h3><div class="meta">' + (la != null ? dist(lat, lon, la, lo).toFixed(1) + " mi" : "") + (addr ? " · " + esc(addr) : "") + "</div>" +
-    (times ? '<p><b>Mass times (as tagged on OpenStreetMap):</b> ' + esc(times) + '</p>' : '<p class="meta">No Mass times are listed for this church on OpenStreetMap. Check its website or bulletin.</p>') +
+    (times ? '<p><b>Mass times:</b> ' + esc(times) + '</p>' : "") + (hours ? '<p><b>Hours:</b> ' + esc(hours) + '</p>' : "") + (!times && !hours ? '<p class="meta">No hours are listed for this church. Check its website or bulletin.</p>' : "") +
     '<div class="row" style="flex-wrap:wrap">' + (safeSite ? '<a class="primary" target="_blank" rel="noopener" href="' + esc(safeSite) + '">' + ic("external") + " Website &amp; Mass times</a>" : '<a class="ghost" target="_blank" rel="noopener" href="' + esc(gsearch((t.name || "Catholic church") + " " + (addr || "") + " Mass times")) + '">' + ic("search") + " Find website</a>") +
     (phone ? '<a class="ghost" href="tel:' + esc(phone.replace(/[^\d+]/g, "")) + '">' + esc(phone) + "</a>" : "") +
     (la != null ? '<a class="ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + la + "," + lo + '">Directions ' + ic("external") + "</a>" : "") + "</div></div>";
 }
-async function runFinder(root){
-  const q = $("mfQ").value.trim(); const out = $("mfOut"); if(!q){ out.innerHTML = '<div class="note">Enter a ZIP code, city or address.</div>'; return; }
-  const miles = +$("mfR").value; out.innerHTML = '<div class="empty">Searching…</div>';
+let LEAF = null;
+function loadLeaflet(){
+  if(window.L && window.L.map) return Promise.resolve(window.L);
+  if(LEAF) return LEAF;
+  LEAF = new Promise((ok, no) => {
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"; document.head.appendChild(css);
+    const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"; s.onload = () => (window.L && window.L.map ? ok(window.L) : no(new Error("leaflet"))); s.onerror = () => { LEAF = null; no(new Error("leaflet")); }; document.head.appendChild(s);
+  });
+  return LEAF;
+}
+let LMAPOBJ = null;
+async function drawMap(lat, lon, items){
+  const box = $("mfMap"); if(!box) return;
   try{
-    const g = await geocode(q); const els = (await overpass(g.lat, g.lon, Math.round(miles * MILE))).filter((e) => e.tags && e.tags.name);
-    els.sort((a, b) => { const A = a.lat != null ? a : a.center, Bc = b.lat != null ? b : b.center; return dist(g.lat, g.lon, A.lat, A.lon) - dist(g.lat, g.lon, Bc.lat, Bc.lon); });
-    const withTimes = els.filter((e) => e.tags.service_times || e.tags["service_times:mass"]).length;
-    out.innerHTML = '<p class="meta">' + els.length + " Catholic churches within " + miles + " mi of " + esc(g.name.split(",").slice(0, 3).join(",")) + (withTimes ? " · " + withTimes + " with Mass times listed" : "") + '. Always confirm times on the parish website.</p>' +
-      (els.length ? els.slice(0, 40).map((e) => churchCard(e, g.lat, g.lon)).join("") : '<div class="empty">Nothing found in that radius. Try a larger radius, or use the directories below.</div>') + dirCards(q);
+    const L = await loadLeaflet(); box.innerHTML = '<div id="mfLeaf" style="height:420px;border:1px solid var(--line);border-radius:12px;margin-top:12px"></div><p class="meta">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</p>';
+    if(LMAPOBJ){ try{ LMAPOBJ.remove(); }catch(e){} } const map = LMAPOBJ = L.map("mfLeaf").setView([lat, lon], 12);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:"© OpenStreetMap" }).addTo(map);
+    const pts = [[lat, lon]]; L.circleMarker([lat, lon], { radius:7, color:"#2563eb", fillOpacity:.9 }).addTo(map).bindPopup("Your search");
+    items.forEach((e) => { const t = e.tags || {}; const la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon; if(la == null) return; pts.push([la, lo]);
+      const site = safeUrl(t.website || t["contact:website"] || t.url || ""); const el = document.createElement("div"); el.innerHTML = "<b></b><br><span></span>"; el.querySelector("b").textContent = t.name || "Catholic church"; el.querySelector("span").textContent = t.service_times || t["service_times:mass"] || t.opening_hours || "";
+      if(site){ const a = document.createElement("a"); a.href = site; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Website"; el.appendChild(document.createElement("br")); el.appendChild(a); }
+      L.marker([la, lo]).addTo(map).bindPopup(el); });
+    if(pts.length > 1) map.fitBounds(pts, { padding:[24, 24], maxZoom:15 });
   }catch(e){
-    out.innerHTML = '<div class="err">' + (e.message === "nf" ? "Couldn’t find that place. Try a ZIP code or “City, State”." : "The free map servers are busy right now (they limit how often they can be asked). Wait a minute and try again — results you’ve already loaded are remembered on this device. The links below work in the meantime.") + "</div>" + dirCards(q);
+    const d = 0.06; box.innerHTML = '<iframe title="Map" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:380px;border:1px solid var(--line);border-radius:12px;margin-top:12px" src="https://www.openstreetmap.org/export/embed.html?bbox=' + [lon - d, lat - d, lon + d, lat + d].join("%2C") + "&layer=mapnik&marker=" + lat + "%2C" + lon + '"></iframe>';
+  }
+}
+const safeUrl = (s) => { s = String(s || "").trim(); if(!s) return ""; if(!/^https?:\/\//i.test(s)) s = "https://" + s.replace(/^\/+/, ""); try{ const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : ""; }catch(e){ return ""; } };
+async function runFinder(lat, lon, label, q){
+  const out = $("mfOut"); const miles = +($("mfR") ? $("mfR").value : 10) || 10; out.innerHTML = '<div class="empty">Looking for Catholic churches near you…</div>';
+  try{
+    const els = (await overpass(lat, lon, Math.round(miles * MILE))).filter((e) => e.tags && e.tags.name);
+    const pos = (e) => e.lat != null ? e : e.center; els.sort((a, b) => dist(lat, lon, pos(a).lat, pos(a).lon) - dist(lat, lon, pos(b).lat, pos(b).lon));
+    const shown = els.slice(0, 40); $("mfOpen").href = USCCB(lat, lon); drawMap(lat, lon, shown);
+    const withTimes = els.filter((e) => e.tags.service_times || e.tags["service_times:mass"] || e.tags.opening_hours).length;
+    out.innerHTML = '<p class="meta">' + els.length + " Catholic churches within " + miles + " mi of " + esc(String(label || "").split(",").slice(0, 3).join(",")) + (withTimes ? " · " + withTimes + " with hours listed" : "") + '. Hours come from OpenStreetMap volunteers and may be missing or out of date, so always confirm on the parish website.</p>' +
+      (els.length ? shown.map((e) => churchCard(e, lat, lon)).join("") : '<div class="empty">Nothing found in that radius. Try a larger distance, or use the directories below.</div>') + dirCards(q || label || "");
+  }catch(e){
+    drawMap(lat, lon, []);
+    out.innerHTML = '<div class="err">The free map servers are busy right now (they limit how often they can be asked). Wait a minute and try again. The links below work meanwhile.</div>' + dirCards(q || label || "");
   }
 }
 function dirCards(q){
@@ -76,15 +105,12 @@ function mountMass(root){
     '<div id="massParish"></div><div id="massLatin"></div>';
   root.querySelectorAll("#massTabs [data-t]").forEach((b) => b.onclick = () => { history.replaceState(null, "", "#mass:" + b.dataset.t); setMassTab(b.dataset.t, root); });
   const P = $("massParish");
-  P.innerHTML = '<form class="card row" id="mfForm" style="flex-wrap:wrap"><input class="f" id="mfQ" placeholder="ZIP code, city or address" style="flex:1;min-width:200px" aria-label="Location"><button class="primary" type="submit">' + ic("search") + ' Find Mass</button><button class="ghost" type="button" id="mfGeo">Use my location</button></form>' +
-    '<div class="row" style="flex-wrap:wrap;margin-top:12px"><a class="primary" id="mfOpen" target="_blank" rel="noopener" href="' + USCCB() + '">' + ic("external") + ' Open the USCCB Mass times map</a><button class="ghost" id="mfShow">Show the map here</button><button class="ghost" id="mfList">List nearby churches</button></div>' +
-    '<div id="mfFrame"></div><div class="note" style="margin-top:10px">Map and Mass times come from the U.S. Conference of Catholic Bishops. If the map stays blank here, the site doesn’t allow embedding — use “Open the USCCB Mass times map”. “List nearby churches” uses OpenStreetMap and shows Mass times only where volunteers added them.</div><div id="mfOut" style="margin-top:14px"></div>';
-  let at = null;
-  const place = async (lat, lon) => { at = [lat, lon]; $("mfOpen").href = USCCB(lat, lon); $("mfFrame").innerHTML = frameHTML(USCCB(lat, lon), "USCCB Mass times", "If the map stays blank, use “Open the USCCB Mass times map”."); };
-  $("mfForm").onsubmit = async (e) => { e.preventDefault(); const q = $("mfQ").value.trim(); if(!q) return; $("mfFrame").innerHTML = '<div class="empty">Finding that place…</div>'; try{ const g = await geocode(q); await place(g.lat, g.lon); }catch(er){ $("mfFrame").innerHTML = '<div class="err">' + (er.message === "nf" ? "Couldn’t find that place. Try a ZIP code or “City, State”." : "The place-lookup service is busy. Try again in a minute, or open the USCCB map and search there.") + "</div>"; } };
-  $("mfGeo").onclick = () => { if(!navigator.geolocation){ toast("Location isn’t available here"); return; } navigator.geolocation.getCurrentPosition((p) => { $("mfQ").value = p.coords.latitude.toFixed(4) + ", " + p.coords.longitude.toFixed(4); place(p.coords.latitude, p.coords.longitude); }, () => toast("Couldn’t get your location"), { timeout:10000 }); };
-  $("mfShow").onclick = () => { $("mfFrame").innerHTML = frameHTML(at ? USCCB(at[0], at[1]) : USCCB(), "USCCB Mass times", "If the map stays blank, use “Open the USCCB Mass times map”."); };
-  $("mfList").onclick = () => runFinder(root);
+  P.innerHTML = '<form class="card row" id="mfForm" style="flex-wrap:wrap"><input class="f" id="mfQ" placeholder="ZIP code, city or address" style="flex:1;min-width:200px" aria-label="Location"><select class="f" id="mfR" aria-label="Distance" style="width:auto"><option value="5">5 mi</option><option value="10" selected>10 mi</option><option value="25">25 mi</option></select><button class="primary" type="submit">' + ic("search") + ' Find Mass</button><button class="ghost" type="button" id="mfGeo">Use my location</button></form>' +
+    '<div class="row" style="flex-wrap:wrap;margin-top:12px"><a class="ghost" id="mfOpen" target="_blank" rel="noopener" href="' + USCCB() + '">' + ic("external") + ' USCCB Mass times map</a></div>' +
+    '<div id="mfMap"></div><div id="mfOut" style="margin-top:14px"></div>';
+  const place = (lat, lon, label, q) => runFinder(lat, lon, label, q);
+  $("mfForm").onsubmit = async (e) => { e.preventDefault(); const q = $("mfQ").value.trim(); if(!q) return; $("mfOut").innerHTML = '<div class="empty">Finding that place…</div>'; try{ const g = await geocode(q); await place(g.lat, g.lon, g.name, q); }catch(er){ $("mfOut").innerHTML = '<div class="err">' + (er.message === "nf" ? "Couldn’t find that place. Try a ZIP code or “City, State”." : "The place-lookup service is busy. Try again in a minute.") + "</div>" + dirCards(q); } };
+  $("mfGeo").onclick = () => { if(!navigator.geolocation){ toast("Location isn’t available here"); return; } navigator.geolocation.getCurrentPosition((p) => { $("mfQ").value = p.coords.latitude.toFixed(4) + ", " + p.coords.longitude.toFixed(4); place(p.coords.latitude, p.coords.longitude, "your location"); }, () => toast("Couldn’t get your location"), { timeout:10000 }); };
   $("mfOut").innerHTML = dirCards("");
   const L = $("massLatin");
   L.innerHTML = '<div class="card"><h3>Latin Mass map — latinmass.com</h3><p class="meta">The most complete map of Traditional Latin Masses, kept by Latin Mass Magazine. Click a pin for the parish, Mass times and a link to its website.</p><div class="row" style="flex-wrap:wrap"><a class="primary" target="_blank" rel="noopener" href="' + LMAP + '">' + ic("external") + ' Open the map</a><a class="ghost" target="_blank" rel="noopener" href="https://www.latinmass.com/find-latin-mass">latinmass.com page ' + ic("external") + '</a><a class="ghost" target="_blank" rel="noopener" href="https://www.latinmass.com/map-update">Submit a correction</a></div>' + frameHTML(LMAP, "Latin Mass map", "If the map stays blank, the site doesn’t allow embedding — use “Open the map”.") + '</div>' +

@@ -1,3 +1,15 @@
 {
-  "helper": "https://stanthonys.sirtaco.workers.dev/?url=%s"
+  "helper": "https://stanthonys.sirtaco.workers.dev/?url=%s",
+  "editors": {
+    "prayers": [],
+    "bible": [],
+    "catechism": [],
+    "saints": [],
+    "shopItems": [],
+    "shopStores": [],
+    "articles": [],
+    "writers": [],
+    "podcasts": [],
+    "hub": []
+  }
 }

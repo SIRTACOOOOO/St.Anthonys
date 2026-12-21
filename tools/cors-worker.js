@@ -3,7 +3,7 @@
 // Then put its address in config.json ("helper": "https://YOUR-NAME.workers.dev/?url=%s") — it then works for every visitor.
 // It only fetches the hosts listed below, only GET, and only from your own site (set ORIGIN).
 const ORIGIN = 'https://sirtacooooo.github.io';
-const ALLOW = /(^|\.)(abundantlyyours\.org|afc\.org|aleteia\.org|almondrodtoys\.com|aquinasandmore\.com|ascensionpress\.com|avemariapress\.com|beaheart\.com|bible\.helloao\.org|blackmonkrosaries\.com|catholicbookpublishing\.com|catholiccompany\.com|catholicexchange\.com|catholicfaithstore\.com|catholicfamilycatalog\.com|catholicfamilycrate\.com|catholicgentleman\.com|catholicgiftsandmore\.com|catholicicing\.com|catholicsaintmedals\.com|catholicshop\.com|catholicsupply\.com|catholictothemax\.com|catholicworldreport\.com|crisismagazine\.com|divinumofficium\.com|ewtnreligiouscatalogue\.com|fisheaters\.com|ghirelli\.com|gloriapatri\.com|gloryandshine\.com|guadaluperoastery\.com|gutenberg\.org|houseofjoppa\.com|icons\.duckduckgo\.com|ignatius\.com|justloveprints\.com|liguori\.org|lilyandlamb\.com|littleroseshop\.com|marianland\.com|missalemeum\.com|mycatholicstore\.com|myshopify\.com|mysticmonkcoffee\.com|nationalshrineshops\.com|newadvent\.org|osv\.com|pauline\.org|peonyandjune\.com|proudcatholiccompany\.com|ruggedrosaries\.com|scborromeo\.org|sevenweekscoffee\.com|shop\.catholic\.com|shop\.fullycatholic\.com|sockreligious\.com|sophiainstitute\.com|store\.catholicgentleman\.com|stores\.odbgifts\.com|strangenotions\.com|tanbooks\.com|thedouayrheims\.com|vatican\.va|wdtprs\.com|wherepeteris\.com)$/i;
+const ALLOW = /(^|\.)(abundantlyyours\.org|aleteia\.org|almondrodtoys\.com|apostolate-for-family-consecration-inc\.square\.site|aquinasandmore\.com|ascensionpress\.com|avemariapress\.com|beaheart\.com|bible\.helloao\.org|blackmonkrosaries\.com|catholicbookpublishing\.com|catholiccompany\.com|catholicexchange\.com|catholicfaithstore\.com|catholicfamilycatalog\.com|catholicfamilycrate\.com|catholicgentleman\.com|catholicgiftsandmore\.com|catholicicing\.com|catholicsaintmedals\.com|catholicshop\.com|catholicsupply\.com|catholictothemax\.com|catholicworldreport\.com|crisismagazine\.com|divinumofficium\.com|ewtnreligiouscatalogue\.com|fisheaters\.com|ghirelli\.com|gloriapatri\.com|gloryandshine\.com|guadaluperoastery\.com|gutenberg\.org|houseofjoppa\.com|icons\.duckduckgo\.com|ignatius\.com|justloveprints\.com|liguori\.org|lilyandlamb\.com|littleroseshop\.com|marianland\.com|missalemeum\.com|mycatholicstore\.com|myshopify\.com|mysticmonkcoffee\.com|nationalshrineshops\.com|newadvent\.org|osv\.com|pauline\.org|peonyandjune\.com|prayinglatin\.com|proudcatholiccompany\.com|ruggedrosaries\.com|scborromeo\.org|sevenweekscoffee\.com|shop\.catholic\.com|shop\.fullycatholic\.com|sockreligious\.com|sophiainstitute\.com|store\.catholicgentleman\.com|stores\.odbgifts\.com|strangenotions\.com|tanbooks\.com|thedouayrheims\.com|vatican\.va|wdtprs\.com|wherepeteris\.com)$/i;
 export default {
   async fetch(req) {
     const cors = { 'access-control-allow-origin': ORIGIN, 'vary': 'origin' };
@@ -11,7 +11,14 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'access-control-allow-methods': 'GET' } });
     if (req.method !== 'GET') return new Response('GET only', { status: 405, headers: cors });
     const target = new URL(req.url).searchParams.get('url'); let u; try { u = new URL(target); } catch (e) { return new Response('bad url', { status: 400, headers: cors }); }
-    if (u.protocol !== 'https:' || !ALLOW.test(u.hostname)) return new Response('host not allowed', { status: 403, headers: cors });
+    if (u.protocol !== 'https:') return new Response('https only', { status: 403, headers: cors });
+    if (!ALLOW.test(u.hostname)) {
+      // Not on the list: only hand back podcast / RSS feeds (XML), so this can't be used as a general proxy.
+      const f = await fetch(u, { headers: { 'user-agent': 'StAnthonysCatholicSearch/1.0 (helper)', accept: 'application/rss+xml, application/xml, text/xml' }, redirect: 'follow' });
+      const txt = (await f.text()).slice(0, 6000000);
+      if (!f.ok || !/^\s*(<\?xml|<rss|<feed)/i.test(txt)) return new Response('host not allowed', { status: 403, headers: cors });
+      return new Response(txt, { status: 200, headers: { ...cors, 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=900' } });
+    }
     const r = await fetch(u, { headers: { 'user-agent': 'StAnthonysCatholicSearch/1.0 (helper)' }, cf: { cacheTtl: 3600, cacheEverything: true } });
     return new Response(r.body, { status: r.status, headers: { ...cors, 'content-type': r.headers.get('content-type') || 'text/plain', 'cache-control': 'public, max-age=3600' } });
   }

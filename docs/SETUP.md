@@ -46,3 +46,24 @@ The helper only fetches the websites this project uses, and only for requests co
 
 ## Copyright notes
 The Douay-Rheims Bible, the Baltimore Catechisms and the Traditional Mass texts are public domain or open source and are saved in your repo. The Catechism of the Catholic Church, FishEaters, New Advent and full blog articles are **not** copied: they are read live with a link to the original.
+
+## Editor's choice (optional)
+
+Open `config.json` on GitHub (pencil icon) and add your picks inside `"editors"`. Each list can hold plain names or, where it says so, small objects. Keep the commas and quotes exactly as they are in the file.
+
+```json
+"editors": {
+  "prayers":    ["Hail Mary", "Memorare"],
+  "bible":      ["John 3:16", "Psalm 23"],
+  "catechism":  ["CCC 2558"],
+  "saints":     ["St. Joseph"],
+  "shopItems":  [{ "title": "Pocket rosary", "url": "https://example.com/rosary", "price": "$9", "img": "https://example.com/rosary.jpg" }],
+  "shopStores": ["joppa"],
+  "articles":   [{ "title": "A good article", "url": "https://example.com/article" }],
+  "writers":    ["Fr. Z"],
+  "podcasts":   ["Pints With Aquinas"],
+  "hub":        ["USCCB", "https://www.vatican.va"]
+}
+```
+
+Visitors only see these if they turn on **Settings → Editor's choice** (off by default). Podcasts and Catholic Hub picks are moved to the top and tagged; the other kinds appear in a gold "Editor's choice" box at the top of their page. Writers must match a source name exactly as shown in the Articles filter.

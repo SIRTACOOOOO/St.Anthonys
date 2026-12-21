@@ -320,11 +320,11 @@ inits.catechism = (force, id, arg) => {
 
 /* ---------- Prayers ---------- */
 const FE = "https://www.fisheaters.com/";
-const PR = { src:"built", q:"", lang:"en", open:null, fe:null };
+const PR = { src:"built", q:"", lang:"en", open:null, fe:null, plOpen:null };
 const PRAYER_LINKS = [
   ["USCCB — Prayers","https://www.usccb.org/prayers","Prayers for every occasion"],["EWTN — Devotions & Prayers","https://www.ewtn.com/catholicism/devotions","Rosary, chaplets and novenas"],
   ["Vatican — Compendium prayers","https://www.vatican.va/archive/ENG0015/__P7C.HTM","Prayers from the Catechism"],["New Advent — Prayers","https://www.newadvent.org/prayers/","Classic prayers"],
-  ["Divinum Officium","https://www.divinumofficium.com","The Divine Office, 1962 and other rubrics"],["Hallow","https://hallow.com","Prayer app"]
+  ["Divinum Officium","https://www.divinumofficium.com","The Divine Office, 1962 and other rubrics"],["Praying Latin","https://www.prayinglatin.com","Latin prayers and devotions"],["Hallow","https://hallow.com","Prayer app"]
 ];
 async function loadFEPrayers(){
   return memo("feprayers", async () => {
@@ -347,20 +347,50 @@ function drawPrayers(){
   if(PR.src === "built"){
     const q = PR.q.toLowerCase(); const list = PRAYERS.filter((p) => !q || (p.t + " " + p.en + " " + (p.tags || "")).toLowerCase().includes(q));
     body = list.length ? (PR.open ? list.filter((p) => p.id === PR.open) : list.slice(0, 40)).map(prayerCard).join("") + (PR.open ? '<p><button class="ghost" id="allPr">Show all prayers</button></p>' : "") : '<div class="empty">No prayers match.</div>';
+  } else if(PR.src === "pl"){
+    body = '<div id="plBox"></div>';
   } else if(PR.src === "fe"){
     body = '<div id="feBox"><div class="empty">Loading prayers from FishEaters…</div></div>';
   } else body = '<div class="list">' + PRAYER_LINKS.map((l) => '<a class="item" href="' + l[1] + '" target="_blank" rel="noopener"><span><b>' + l[0] + "</b><small>" + l[2] + '</small></span><span class="go">Open ' + ic("external") + "</span></a>").join("") + '</div><p class="field"><input class="f" id="prWeb" placeholder="Search the web for a prayer…"><button class="ghost" id="prWebGo">Search</button></p>';
   root.innerHTML = '<h1>Prayers</h1><p class="lead">Classic Catholic prayers — a built-in library that works offline, FishEaters (the main source), and links to more.</p>' +
-    '<div class="chips"><button class="chip" data-s="built" aria-pressed="' + (PR.src === "built") + '">Built-in library</button><button class="chip" data-s="fe" aria-pressed="' + (PR.src === "fe") + '">FishEaters</button><button class="chip" data-s="more" aria-pressed="' + (PR.src === "more") + '">More sources</button></div>' +
+    '<div class="chips"><button class="chip" data-s="built" aria-pressed="' + (PR.src === "built") + '">Built-in library</button><button class="chip" data-s="fe" aria-pressed="' + (PR.src === "fe") + '">FishEaters</button><button class="chip" data-s="pl" aria-pressed="' + (PR.src === "pl") + '">Praying Latin</button><button class="chip" data-s="more" aria-pressed="' + (PR.src === "more") + '">More sources</button></div>' +
     (PR.src !== "more" ? '<div class="field"><input class="f" id="prQ" placeholder="Find a prayer (Hail Mary, rosary, Mary, Latin…)" value="' + esc(PR.q) + '"></div>' : "") + body;
   root.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { PR.src = b.dataset.s; PR.open = null; drawPrayers(); });
-  if($("prQ")) $("prQ").oninput = () => { PR.q = $("prQ").value; PR.open = null; const pos = $("prQ").selectionStart; if(PR.src === "built") drawPrayers(); else drawFE(); const e = $("prQ"); if(e){ e.focus(); e.setSelectionRange(pos, pos); } };
+  if($("prQ")) $("prQ").oninput = () => { PR.q = $("prQ").value; PR.open = null; const pos = $("prQ").selectionStart; if(PR.src === "built") drawPrayers(); else if(PR.src === "pl") drawPL(); else drawFE(); const e = $("prQ"); if(e){ e.focus(); e.setSelectionRange(pos, pos); } };
   root.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { PR.lang = b.dataset.l; drawPrayers(); });
   root.querySelectorAll("[data-sh]").forEach((b) => b.onclick = () => { const p = PRAYERS.find((x) => x.id === b.dataset.sh); share(p.t, p.t + "\n\n" + (PR.lang === "la" && p.la ? p.la : p.en), "prayer:" + p.id); });
   root.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { const p = PRAYERS.find((x) => x.id === b.dataset.cp); try{ await navigator.clipboard.writeText(p.t + "\n\n" + (PR.lang === "la" && p.la ? p.la : p.en)); toast("Copied"); }catch(e){} });
   if($("allPr")) $("allPr").onclick = () => { PR.open = null; drawPrayers(); };
   if($("prWebGo")) $("prWebGo").onclick = () => { const v = $("prWeb").value.trim(); if(v) webSearch(v + " Catholic prayer"); };
   if(PR.src === "fe") drawFE();
+  if(PR.src === "pl") drawPL();
+}
+
+/* ---- Praying Latin (prayinglatin.com) ---- */
+const PL = "https://www.prayinglatin.com/";
+const PL_PAGES = [
+  ["The Holy Rosary in Latin","the-holy-rosary/"],["Prayers to Our Lord Jesus","prayers-to-our-Lord-Jesus"],["The Holy Face Chaplet","the-holy-face-chaplet/"],["Prayers to the Holy Ghost","prayers-to-the-holy-ghost"],
+  ["Adoration & Divine Praises","divine-praises-adoration"],["Prayers Imploring Mercy","prayers-imploring-mercy/"],["Act of Contrition and Confiteor","act-of-contrition-and-confiteor"],["Acts of Faith, Hope, Charity","acts-of-faith-hope-charity"],
+  ["Creeds of the Church","creeds-of-the-church"],["Prayers to the Saints","prayers-to-the-saints/"],["Prayers to Our Lady","prayers-to-our-lady/"],["Prayers to St. Joseph","prayers-to-st-joseph/"],
+  ["Prayers to the Angels","prayers-to-the-angels/"],["Prayers to St. Michael","st-michael-prayers"],["Prayers for Meals","prayers-for-meals/"],["Traditional Latin Mass Prayers","traditional-latin-mass-prayers"],
+  ["Prayers Before and After Mass","prayers-before-and-after-mass/"],["Blessing of Holy Water","blessed-holy-water/"],["St. Benedict Medal","st-benedict-medal/"],["Traditional Chaplets","traditional-chaplets/"],
+  ["The Divine Office","the-divine-office/"],["How to Pray the Rosary","how-to-pray-the-rosary/"],["Why Pray in Latin","why-pray-in-latin/"]
+];
+async function drawPL(){
+  const box = $("plBox"); if(!box) return; const q = PR.q.toLowerCase();
+  if(isMuted(PL)){ box.innerHTML = '<div class="note">Praying Latin is muted in the Catholic Hub.</div>'; return; }
+  if(PR.plOpen){
+    const it = PL_PAGES.find((x) => x[1] === PR.plOpen); const url = PL + PR.plOpen;
+    box.innerHTML = '<p><button class="ghost" id="plBack">' + ic("prev") + ' All Praying Latin prayers</button></p><div class="reader"><h2>' + esc(it ? it[0] : "Praying Latin") + '</h2><div id="plBody"><div class="empty">Loading…</div></div></div>';
+    $("plBack").onclick = () => { PR.plOpen = null; drawPL(); };
+    try{ const html = await getText(url, { ms:25000 }); const body = clean(mainOf(html, [".entry-content", "article", "main"]), url); if(body.replace(/<[^>]+>/g, "").trim().length < 80) throw new Error("short");
+      $("plBody").innerHTML = body + '<p class="meta">From Praying Latin; all rights remain with its authors. <a href="' + esc(url) + '" target="_blank" rel="noopener">Open the original ↗</a></p>'; }
+    catch(e){ if($("plBody")) $("plBody").innerHTML = '<div class="err">Couldn’t read this page here. <a href="' + esc(url) + '" target="_blank" rel="noopener">Open it on Praying Latin ↗</a></div>'; }
+    return;
+  }
+  const list = PL_PAGES.filter((x) => !q || x[0].toLowerCase().includes(q));
+  box.innerHTML = '<p class="meta">Latin prayers and devotions from <a href="' + PL + '" target="_blank" rel="noopener">prayinglatin.com</a>, shown here for reading.</p>' + (list.length ? '<div class="list">' + list.map((x) => '<button class="item" data-pl="' + esc(x[1]) + '"><span><b>' + esc(x[0]) + '</b></span><span class="go">Read ' + ic("next") + "</span></button>").join("") + "</div>" : '<div class="empty">Nothing matches.</div>');
+  box.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => { PR.plOpen = b.dataset.pl; drawPL(); window.scrollTo(0, 0); });
 }
 async function drawFE(){
   const box = $("feBox"); if(!box) return;
