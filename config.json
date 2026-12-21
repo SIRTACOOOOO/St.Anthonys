@@ -1,15 +1,19 @@
 {
   "helper": "https://stanthonys.sirtaco.workers.dev/?url=%s",
   "editors": {
+<<<<<<< HEAD
     "prayers": [],
+=======
+    "prayers": ["Hail, Holy Queen (Salve Regina)"],
+>>>>>>> c988b03 (Editors choice)
     "bible": ["1 Corinthians 11:27-29"],
     "catechism": [],
     "saints": [],
     "shopItems": [],
-    "shopStores": [],
-    "articles": [],
-    "writers": [],
-    "podcasts": [],
-    "hub": []
+    "shopStores": ["Proud Catholic Company", "Catholic to the Max", "Sock Religious", "Mystic Monk Coffee"],
+    "articles": [{ "title": "O antiphons", "url": "https://sirtacooooo.github.io/St.Anthonys/" }],
+    "writers": ["Fr. Z"],
+    "podcasts": ["Pints With Aquinas", "The Bible in a Year", "The Great Works of Blessed Fulton Sheen"],
+    "hub": ["Fr. Z's Blog", "The Catholic Gentleman", "FishEaters", "Pints With Aquinas", "TAN Books", "Ignatius Press", "Mass of the Ages", "Proud Catholic Company", "Catholic to the Max", "Sock Religious", "Mystic Monk Coffee", "afc.org"]
   }
 }
