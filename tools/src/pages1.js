@@ -144,7 +144,7 @@ async function bibleRefGo(text, forceSrc){
   await loadChapter(id, p.ch, p.v1 ? [p.v1, p.v2 || p.v1] : null);
 }
 async function initBible(){
-  $("p-bible").innerHTML = '<h1>The Bible</h1><p class="lead">Read Scripture in the Douay-Rheims and other translations. Tap the share icon beside any verse to share it.</p>' +
+  $("p-bible").innerHTML = '<h1>The Bible</h1><p class="lead">Read Scripture in the Douay-Rheims and other Catholic translations. Tap the share icon beside any verse to share it.</p>' +
     '<div class="card"><div class="field"><select class="f" id="bibleTr" aria-label="Translation" style="max-width:340px"><option value="drb">Douay-Rheims (Challoner)</option></select><select class="f" id="bibleBook" aria-label="Book" style="max-width:260px"></select><input class="f" type="number" min="1" id="bibleCh" value="1" style="max-width:90px" aria-label="Chapter"><button class="primary" id="bibleGo">Read</button></div>' +
     '<div class="field"><input class="f" id="bibleRef" placeholder="Go to a reference, e.g. John 3:16" aria-label="Reference"><button class="ghost" id="bibleRefGo">Go</button></div>' +
     '<div class="field"><input class="f" id="bibleSearch" aria-label="Search"><button class="ghost" id="bibleSearchGo">' + ic("search") + ' Search</button></div><div class="meta" id="bibleNote"></div></div>' +
@@ -184,6 +184,7 @@ const CATS_SRC = [
   { id:"bal1", name:"Baltimore Catechism No. 1", short:"Baltimore 1", kind:"qa", gut:14551, about:"The classic question-and-answer catechism for young children, used in American schools for generations.", src:"https://www.gutenberg.org/ebooks/14551", srcName:"Project Gutenberg", embed:"https://www.gutenberg.org/cache/epub/14551/pg14551-images.html" },
   { id:"bal2", name:"Baltimore Catechism No. 2", short:"Baltimore 2", kind:"qa", gut:14552, about:"The Baltimore Catechism for First Communion and confirmation classes. Public domain.", src:"https://www.gutenberg.org/ebooks/14552", srcName:"Project Gutenberg", embed:"https://www.gutenberg.org/cache/epub/14552/pg14552-images.html" },
   { id:"bal3", name:"Baltimore Catechism No. 3", short:"Baltimore 3", kind:"qa", gut:14553, about:"The fuller Baltimore Catechism for older students. Public domain.", src:"https://www.gutenberg.org/ebooks/14553", srcName:"Project Gutenberg", embed:"https://www.gutenberg.org/cache/epub/14553/pg14553-images.html" },
+  { id:"canon", name:"Code of Canon Law (1983)", short:"Canon Law", kind:"canon", about:"The law of the Latin Church, from the Vatican. Look up a canon by number, or browse and search the table of contents.", src:"https://www.vatican.va/archive/cod-iuris-canonici/cic_index_en.html", srcName:"Vatican" },
   { id:"comp", name:"Compendium of the Catechism", short:"Compendium", kind:"link", about:"A short question-and-answer summary of the Catechism of the Catholic Church (2005).", src:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html", srcName:"Vatican", embed:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html" },
   { id:"trent", name:"Roman Catechism (Council of Trent)", short:"Trent", kind:"find", q:"Catechism of the Council of Trent Roman Catechism full text", about:"The catechism of the Council of Trent (1566), written for parish priests." },
   { id:"pius", name:"Catechism of St. Pius X", short:"Pius X", kind:"find", q:"Catechism of Saint Pius X full text", about:"A short, classic catechism issued in 1908." }
@@ -215,14 +216,15 @@ async function renderCatPanel(opt){
   let h = '<div class="card"><h3>' + esc(s.name) + "</h3><p>" + esc(s.about) + "</p>";
   if(s.kind === "find"){ h += '<button class="primary" id="catFind">Find it online with ' + esc(engine().name) + " ↗</button></div>"; box.innerHTML = h; $("catFind").onclick = () => webSearch(s.q); return; }
   if(s.kind === "link"){ h += '<div class="chips">' + srcButtons(s) + '</div><div id="catEmbed"></div></div>'; box.innerHTML = h; bindEmbed(s); return; }
+  if(s.kind === "canon"){ h += '<div class="chips">' + srcButtons(s) + '</div></div><div id="canonBox" style="margin-top:14px"></div>'; box.innerHTML = h; drawCanon(opt); return; }
   if(s.kind === "ccc"){
     h += '<div class="field"><button class="ghost" id="cccPrev" aria-label="Previous">' + ic("prev") + '</button><input class="f" style="max-width:150px" inputmode="numeric" id="cccNum" value="' + (opt.spec || catState.para) + '" placeholder="1324 or 1324-1327" aria-label="Paragraph number or range"><button class="ghost" id="cccNext" aria-label="Next">' + ic("next") + '</button><button class="primary" id="cccGo">Read paragraph</button></div>' +
-      '<div class="field"><input class="f" id="cccWord" placeholder="Search the Catechism for a word or phrase" aria-label="Search the Catechism"><button class="ghost" id="cccWordGo">Search</button></div><div class="chips">' + srcButtons(s) + '<a class="chip" href="https://www.scborromeo.org/ccc.htm" target="_blank" rel="noopener">Browse by topic ↗</a></div><div id="catEmbed"></div></div><div id="cccOut" style="margin-top:14px"></div>';
+      '<div class="field"><input class="f" id="cccWord" placeholder="Search the Catechism by topic (e.g. Eucharist, purgatory)" aria-label="Search the Catechism"><button class="ghost" id="cccWordGo">Search</button><button class="ghost" id="cccTocBtn">Contents</button></div><div class="chips">' + srcButtons(s) + '<a class="chip" href="https://www.scborromeo.org/ccc.htm" target="_blank" rel="noopener">Browse by topic ↗</a></div><div id="catEmbed"></div></div><div id="cccOut" style="margin-top:14px"></div>';
     box.innerHTML = h; bindEmbed(s);
     const gon = () => readCCC($("cccNum").value);
     $("cccGo").onclick = gon; $("cccNum").addEventListener("keydown", (e) => { if(e.key === "Enter") gon(); });
     $("cccPrev").onclick = () => { const r = parseCCC($("cccNum").value) || [1, 1]; $("cccNum").value = Math.max(1, r[0] - 1); gon(); }; $("cccNext").onclick = () => { const r = parseCCC($("cccNum").value) || [1, 1]; $("cccNum").value = Math.min(2865, r[1] + 1); gon(); };
-    const word = () => { const q = $("cccWord").value.trim(); if(q) siteSearchWeb("vatican.va/content/catechism/en", q); }; $("cccWordGo").onclick = word; $("cccWord").addEventListener("keydown", (e) => { if(e.key === "Enter") word(); });
+    bindCccSearch(opt);
     readCCC(opt.spec || catState.para); return;
   }
   h += '<div class="field"><input class="f" id="qaFilter" placeholder="Search this catechism…" value="' + esc(opt.filter || catState.qaFilter) + '" aria-label="Search this catechism"></div><div class="chips">' + srcButtons(s) + '</div><div id="catEmbed"></div></div><div id="qaOut" style="margin-top:14px"><div class="empty">Loading…</div></div>';
@@ -312,6 +314,8 @@ async function readCCC(spec){
 inits.catechism = (force, id, arg) => {
   const root = $("p-catechism");
   if(!root.dataset.ok){ root.dataset.ok = 1; root.innerHTML = '<h1>Catechisms</h1><p class="lead">The Catechism of the Catholic Church, the Baltimore Catechisms and more. Tap Share on a paragraph or answer to send it.</p><div class="chips" id="catSources"></div><div id="catPanel"></div>'; }
+  if(id === "catechism" && arg && arg.indexOf("toc:") === 0){ catCur = "ccc"; renderCatSources(); renderCatPanel({ tocPage:arg.slice(4) }); return; }
+  if(id === "catechism" && arg && arg.indexOf("canon:") === 0){ catCur = "canon"; renderCatSources(); renderCatPanel({ canon:arg.slice(6) }); return; }
   if(id === "ccc" && arg){ catCur = "ccc"; renderCatSources(); renderCatPanel({ spec:arg }); return; }
   if(id === "catechism" && arg && /^bal\d:/.test(arg)){ const [cid, rg] = arg.split(":"); const nn = rg.split("-").map(Number); catCur = cid; catState.hl = [nn[0], nn[1] || nn[0]]; catState.hlDone = false; catState.sel.clear(); renderCatSources(); renderCatPanel({}); return; }
   if(CAT_Q){ catCur = "bal2"; const q = CAT_Q; CAT_Q = ""; renderCatSources(); renderCatPanel({ filter:q }); return; }
@@ -345,15 +349,15 @@ function drawPrayers(){
   const root = $("p-prayers"); const f = S.show;
   let body = "";
   if(PR.src === "built"){
-    const q = PR.q.toLowerCase(); const list = PRAYERS.filter((p) => !q || (p.t + " " + p.en + " " + (p.tags || "")).toLowerCase().includes(q));
+    const q = PR.q.toLowerCase(); const list = PRAYERS.filter((p) => !q || fz(q, p.t + " " + p.en + " " + (p.tags || "")));
     body = list.length ? (PR.open ? list.filter((p) => p.id === PR.open) : list.slice(0, 40)).map(prayerCard).join("") + (PR.open ? '<p><button class="ghost" id="allPr">Show all prayers</button></p>' : "") : '<div class="empty">No prayers match.</div>';
   } else if(PR.src === "pl"){
     body = '<div id="plBox"></div>';
   } else if(PR.src === "fe"){
     body = '<div id="feBox"><div class="empty">Loading prayers from FishEaters…</div></div>';
   } else body = '<div class="list">' + PRAYER_LINKS.map((l) => '<a class="item" href="' + l[1] + '" target="_blank" rel="noopener"><span><b>' + l[0] + "</b><small>" + l[2] + '</small></span><span class="go">Open ' + ic("external") + "</span></a>").join("") + '</div><p class="field"><input class="f" id="prWeb" placeholder="Search the web for a prayer…"><button class="ghost" id="prWebGo">Search</button></p>';
-  root.innerHTML = '<h1>Prayers</h1><p class="lead">Classic Catholic prayers — a built-in library that works offline, FishEaters (the main source), and links to more.</p>' +
-    '<div class="chips"><button class="chip" data-s="built" aria-pressed="' + (PR.src === "built") + '">Built-in library</button><button class="chip" data-s="fe" aria-pressed="' + (PR.src === "fe") + '">FishEaters</button><button class="chip" data-s="pl" aria-pressed="' + (PR.src === "pl") + '">Praying Latin</button><button class="chip" data-s="more" aria-pressed="' + (PR.src === "more") + '">More sources</button></div>' +
+  root.innerHTML = '<h1>Prayers</h1><p class="lead">Classic Catholic prayers in English and Latin.</p>' +
+    '<div class="chips"><button class="chip" data-s="built" aria-pressed="' + (PR.src === "built") + '">Common prayers</button><button class="chip" data-s="fe" aria-pressed="' + (PR.src === "fe") + '">FishEaters</button><button class="chip" data-s="pl" aria-pressed="' + (PR.src === "pl") + '">Praying Latin</button><button class="chip" data-s="more" aria-pressed="' + (PR.src === "more") + '">More sources</button></div>' +
     (PR.src !== "more" ? '<div class="field"><input class="f" id="prQ" placeholder="Find a prayer (Hail Mary, rosary, Mary, Latin…)" value="' + esc(PR.q) + '"></div>' : "") + body;
   root.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { PR.src = b.dataset.s; PR.open = null; drawPrayers(); });
   if($("prQ")) $("prQ").oninput = () => { PR.q = $("prQ").value; PR.open = null; const pos = $("prQ").selectionStart; if(PR.src === "built") drawPrayers(); else if(PR.src === "pl") drawPL(); else drawFE(); const e = $("prQ"); if(e){ e.focus(); e.setSelectionRange(pos, pos); } };
@@ -388,7 +392,7 @@ async function drawPL(){
     catch(e){ if($("plBody")) $("plBody").innerHTML = '<div class="err">Couldn’t read this page here. <a href="' + esc(url) + '" target="_blank" rel="noopener">Open it on Praying Latin ↗</a></div>'; }
     return;
   }
-  const list = PL_PAGES.filter((x) => !q || x[0].toLowerCase().includes(q));
+  const list = PL_PAGES.filter((x) => !q || fz(q, x[0]));
   box.innerHTML = '<p class="meta">Latin prayers and devotions from <a href="' + PL + '" target="_blank" rel="noopener">prayinglatin.com</a>, shown here for reading.</p>' + (list.length ? '<div class="list">' + list.map((x) => '<button class="item" data-pl="' + esc(x[1]) + '"><span><b>' + esc(x[0]) + '</b></span><span class="go">Read ' + ic("next") + "</span></button>").join("") + "</div>" : '<div class="empty">Nothing matches.</div>');
   box.querySelectorAll("[data-pl]").forEach((b) => b.onclick = () => { PR.plOpen = b.dataset.pl; drawPL(); window.scrollTo(0, 0); });
 }
@@ -396,10 +400,10 @@ async function drawFE(){
   const box = $("feBox"); if(!box) return;
   if(isMuted(FE)){ box.innerHTML = '<div class="note">FishEaters is muted in the Catholic Hub. Unmute it there to use it here.</div>'; return; }
   try{
-    const items = await loadFEPrayers(); const q = PR.q.toLowerCase(); const list = items.filter((x) => !q || x.t.toLowerCase().includes(q));
+    const items = await loadFEPrayers(); const q = PR.q.toLowerCase(); const list = items.filter((x) => !q || fz(q, x.t));
     if(PR.feOpen){ const x = items.find((y) => y.id === PR.feOpen); if(x){ box.innerHTML = '<p><button class="ghost" id="feBack">' + ic("prev") + ' All FishEaters prayers</button></p><div class="reader"><h2>' + esc(x.t) + "</h2>" + x.html + '<p class="meta">Source: <a href="' + FE + "prayers.html#" + esc(x.id) + '" target="_blank" rel="noopener">FishEaters ↗</a> — shown here for reading; all rights remain with the site.</p><p><button class="ghost" id="feSh">' + ic("share") + " Share</button></p></div>"; $("feBack").onclick = () => { PR.feOpen = null; drawFE(); }; $("feSh").onclick = () => share(x.t, x.t + " — FishEaters", ""); return; } }
     box.innerHTML = list.length ? '<div class="list">' + list.map((x) => '<button class="item" data-id="' + esc(x.id) + '"><span><b>' + esc(x.t) + '</b></span><span class="go">Read ' + ic("next") + "</span></button>").join("") + "</div>" : '<div class="empty">No FishEaters prayers match.</div>';
     box.querySelectorAll("[data-id]").forEach((b) => b.onclick = () => { PR.feOpen = b.dataset.id; drawFE(); window.scrollTo(0, 0); });
-  }catch(e){ box.innerHTML = '<div class="err">Couldn’t load FishEaters from here right now (sites often block direct reading). <a href="' + FE + 'prayers.html" target="_blank" rel="noopener">Open FishEaters prayers ↗</a> — the built-in library works offline.</div>'; }
+  }catch(e){ box.innerHTML = '<div class="err">Couldn’t load the FishEaters prayers right now. <a href="' + FE + 'prayers.html" target="_blank" rel="noopener">Open FishEaters prayers ↗</a> — the built-in library works offline.</div>'; }
 }
 inits.prayers = (force, id, arg) => { if(id === "prayer" && arg){ PR.src = "built"; PR.open = arg; PR.q = ""; } if(force !== true || !$("p-prayers").innerHTML || id === "prayer") drawPrayers(); };

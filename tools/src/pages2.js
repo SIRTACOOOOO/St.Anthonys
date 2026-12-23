@@ -11,7 +11,7 @@ function feastChips(name){
   const seen = new Set(); f = f.filter((x) => { const k = x.form + x.date; if(seen.has(k)) return false; seen.add(k); return true; });
   return f.map((x) => '<span class="chip" style="cursor:default" title="' + esc(x.name + " — " + x.label) + '">' + dotc(x.color) + " " + (x.form === "of" ? "New" : "TLM 1962") + ": " + x.date + "</span>").join("");
 }
-const SA = { src:"fe", q:"" };
+const SA = { src:"fe", q:"", sort:"cal" };
 async function loadFECustoms(){
   return memo("fecust", async () => {
     const html = await getText(FE + "customs.html", { ms:25000 }); const doc = new DOMParser().parseFromString(html, "text/html"); const items = [], seen = new Set();
@@ -27,14 +27,20 @@ async function loadFECustoms(){
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 async function loadFESanctoral(){
   return memo("fesanct", async () => {
+    const sn = await snap("fe-saints"); if(sn && sn.items && sn.items.length > 20) return sn.items;
+    try{ return await liveSanctoral(); }catch(e){ try{ const c = JSON.parse(localStorage.getItem("sa_fesanct") || "[]"); if(c.length > 20) return c; }catch(_){} throw e; }
+  });
+}
+async function liveSanctoral(){
+  {
     const html = await getText(FE + "sanctoral.html", { ms:25000 }); const doc = new DOMParser().parseFromString(html, "text/html"); const items = []; let mon = "";
     doc.querySelectorAll("tr").forEach((tr) => {
       const tds = [...tr.children].map((c) => c.textContent.replace(/\s+/g, " ").trim()); if(tds.length > 3 || tds.length < 1) return;
       const mm = tds.join(" ").match(new RegExp("^(" + MONTHS.join("|") + ")\\b", "i")); if(mm && !/^\d/.test(tds[0]) && tds.join(" ").length < 120){ mon = mm[1].slice(0, 3); return; }
       if(tds.length >= 2 && /^\d{1,2}$/.test(tds[0]) && tds[1] && tds[1].length < 140) items.push({ name:tds[1].replace(/\s*\/\s*/g, " / "), date:(mon ? mon + " " : "") + tds[0], href:"" });
     });
-    if(items.length < 20) throw new Error("no items"); return items;
-  });
+    if(items.length < 20) throw new Error("no items"); try{ localStorage.setItem("sa_fesanct", JSON.stringify(items)); }catch(e){} return items;
+  }
 }
 async function loadFESaints(){
   const all = [], seen = new Set(); let ok = false;
@@ -52,7 +58,7 @@ async function showSaintPage(title, url, srcName, sel){
   const html = await getText(url, { ms:25000 }); const body = clean(mainOf(html, sel), url);
   if(body.replace(/<[^>]+>/g, "").trim().length < 200) throw new Error("short");
   v.innerHTML = '<p><button class="ghost" id="svBack">' + ic("prev") + ' Back to saints</button></p><div class="reader"><div class="kicker">' + ic("star") + esc(srcName) + "</div><h2>" + esc(title) + '</h2><div class="row" style="margin-bottom:10px">' + feastChips(title) + "</div>" + body + '<p class="meta">Shown here for reading; all rights remain with ' + esc(srcName) + '. <a href="' + esc(url) + '" target="_blank" rel="noopener">Open the original ↗</a></p><p class="row"><button class="ghost" id="svShare">' + ic("share") + " Share</button></p></div>";
-  $("svBack").onclick = () => { v.innerHTML = ""; }; $("svShare").onclick = () => share(title, title + " — " + srcName + " " + url, "");
+  $("svBack").onclick = () => { v.innerHTML = ""; }; $("svShare").onclick = () => share(title, title + " — Saints", "saint:" + encodeURIComponent(title));
 }
 async function openSaint(name, pref, direct){
   const v = $("saintView"); v.innerHTML = '<div class="empty">Finding “' + esc(name) + "”…</div>"; v.scrollIntoView({ block:"start" });
@@ -71,9 +77,11 @@ async function drawSaints(){
   const root = $("p-saints"); const q = SA.q.trim();
   root.innerHTML = '<h1>Saints</h1><p class="lead">Search saints and read about them here. Every card shows the feast day in the New calendar and the Traditional 1962 calendar.</p>' +
     '<div class="chips"><button class="chip" data-s="fe" aria-pressed="' + (SA.src === "fe") + '">FishEaters</button><button class="chip" data-s="na" aria-pressed="' + (SA.src === "na") + '">New Advent</button></div>' +
-    '<form class="field" id="saForm"><input class="f" id="saQ" value="' + esc(SA.q) + '" placeholder="' + (SA.src === "na" ? "Name of a saint (Catholic Encyclopedia)" : "Search saints and feasts") + '" aria-label="Search saints"><button class="primary" type="submit">' + ic("search") + " Search</button></form><div id=\"saintView\"></div><div id=\"saList\" style=\"margin-top:14px\"></div>";
+    '<form class="field" id="saForm"><input class="f" id="saQ" value="' + esc(SA.q) + '" placeholder="' + (SA.src === "na" ? "Name of a saint (Catholic Encyclopedia)" : "Search saints and feasts") + '" aria-label="Search saints"><button class="primary" type="submit">' + ic("search") + " Search</button>" + (SA.src === "fe" ? '<select class="f" id="saSort" style="max-width:210px" aria-label="Sort saints"><option value="cal">Sort: calendar date</option><option value="az">Sort: A to Z</option><option value="patron">Sort: patron saints first</option></select>' : "") + "</form><div id=\"saintView\"></div><div id=\"saList\" style=\"margin-top:14px\"></div>";
   root.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { SA.src = b.dataset.s; drawSaints(); });
   $("saForm").onsubmit = (e) => { e.preventDefault(); SA.q = $("saQ").value; fillSaintList(); };
+  $("saQ").oninput = () => { clearTimeout(SA.t); SA.t = setTimeout(() => { SA.q = $("saQ").value; fillSaintList(); }, 200); };
+  if($("saSort")){ $("saSort").value = SA.sort; $("saSort").onchange = () => { SA.sort = $("saSort").value; fillSaintList(); }; }
   fillSaintList();
 }
 async function fillSaintList(){
@@ -82,7 +90,10 @@ async function fillSaintList(){
   if(SA.src === "fe"){
     if(isMuted(FE)){ box.innerHTML = '<div class="note">FishEaters is muted in the Catholic Hub.</div>'; return; }
     box.innerHTML = '<div class="empty">Loading the FishEaters liturgical year…</div>';
-    try{ const items = await loadFESaints(); cards = items.filter((x) => !q || x.name.toLowerCase().includes(q)).slice(0, 400).map((x) => ({ name:x.name, date:x.date, href:x.href }));
+    try{ const items = await loadFESaints(); cards = items.map((x) => ({ name:x.name, date:x.date, href:x.href, sub:patronOf(x.name) ? "Patron of " + patronOf(x.name) : "" })).filter((x) => !q || fz(q, x.name + " " + x.sub));
+      const MO = { Jan:1, Feb:2, Mar:3, Apr:4, May:5, Jun:6, Jul:7, Aug:8, Sep:9, Oct:10, Nov:11, Dec:12 }; const dk = (c) => { const m = String(c.date || "").match(/^([A-Za-z]{3})\w*\s+(\d+)/); return m && MO[m[1]] ? MO[m[1]] * 100 + +m[2] : 9999; };
+      if(SA.sort === "az") cards.sort((a, b) => fzNorm(a.name).localeCompare(fzNorm(b.name))); else if(SA.sort === "patron") cards.sort((a, b) => (!!b.sub - !!a.sub) || (dk(a) - dk(b))); else cards.sort((a, b) => dk(a) - dk(b));
+      cards = cards.slice(0, 500);
       box.innerHTML = cards.length ? '<div class="grid g2">' + cards.map(saintCardHTML).join("") + "</div>" : '<div class="empty">Nothing matches “' + esc(q) + "”.</div>"; bind(cards);
     }catch(e){ box.innerHTML = '<div class="err">FishEaters couldn’t be read from here right now. <a href="' + FE + 'customs.html" target="_blank" rel="noopener">Open the FishEaters calendar ↗</a>.</div>'; }
   } else {
@@ -116,15 +127,19 @@ function loadShop(){
 }
 const money = (v) => v != null && v !== "" && !isNaN(+v) ? "$" + (+v).toFixed(2) : "";
 function drawShop(){
-  const root = $("p-shopping"); if(!root.dataset.ok){ root.dataset.ok = 1; root.innerHTML = '<h1>Shopping</h1><p class="lead">Catholic shops in one place. Products load straight from the stores that allow it; every store is also listed below with a direct link.</p><div id="shTop"></div><div id="shGrid"></div><h2 style="margin-top:28px">All Catholic shops</h2><div id="shDir"></div>'; }
+  const root = $("p-shopping"); if(!root.dataset.ok){ root.dataset.ok = 1; root.innerHTML = '<h1>Shopping</h1><p class="lead">Catholic shops in one place. Every store is listed below with a direct link.</p><div id="shTop"></div><div id="shGrid"></div><h2 style="margin-top:28px">All Catholic shops</h2><div id="shDir"></div>'; }
   const stores = STORES.filter((s) => !isMuted(s.site || s.name)); const sections = ["All"].concat(SECTIONS.map((s) => s[0]), "More");
   const active = SHOP.items.filter((p) => stores.some((s) => s.id === p.store));
-  const list = active.filter((p) => (SHOP.section === "All" || p.section === SHOP.section) && (SHOP.store === "all" || p.store === SHOP.store) && (!SHOP.q || (p.title + " " + p.type).toLowerCase().includes(SHOP.q.toLowerCase())));
-  const keep = document.activeElement && document.activeElement.id === "shQ";
-  $("shTop").innerHTML = '<div class="field"><input class="f" id="shQ" placeholder="Search products…" value="' + esc(SHOP.q) + '" aria-label="Search products"><select class="f" id="shStore" style="max-width:240px" aria-label="Store"><option value="all">All stores</option>' + stores.filter((s) => s.kind === "shopify").map((s) => '<option value="' + s.id + '"' + (SHOP.store === s.id ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + '</select></div><div class="chips">' + sections.map((s) => '<button class="chip" data-sec="' + esc(s) + '" aria-pressed="' + (SHOP.section === s) + '">' + esc(s) + "</button>").join("") + "</div>";
+  const list = active.filter((p) => (SHOP.section === "All" || p.section === SHOP.section) && (SHOP.store === "all" || p.store === SHOP.store) && (!SHOP.q || fz(SHOP.q, p.title + " " + p.type + " " + (p.section || "") + " " + ((STORES.find((s) => s.id === p.store) || {}).name || ""))));
+  if(!$("shopQ")){
+    $("shTop").innerHTML = '<div class="field"><input class="f" id="shopQ" type="search" autocomplete="off" placeholder="Search products…" value="' + esc(SHOP.q) + '" aria-label="Search products"><select class="f" id="shStore" style="max-width:240px" aria-label="Store"><option value="all">All stores</option>' + stores.filter((s) => s.kind === "shopify").map((s) => '<option value="' + s.id + '"' + (SHOP.store === s.id ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + '</select></div><div class="chips">' + sections.map((s) => '<button class="chip" data-sec="' + esc(s) + '" aria-pressed="' + (SHOP.section === s) + '">' + esc(s) + "</button>").join("") + "</div>";
+    let tm = 0; $("shopQ").oninput = () => { clearTimeout(tm); tm = setTimeout(() => { SHOP.q = $("shopQ").value; SHOP.shown = 48; drawShop(); }, 150); };
+    $("shopQ").onkeydown = (e) => { if(e.key === "Enter"){ clearTimeout(tm); SHOP.q = $("shopQ").value; SHOP.shown = 48; drawShop(); } };
+      }
+  $("shTop").querySelectorAll("[data-sec]").forEach((b) => b.setAttribute("aria-pressed", SHOP.section === b.dataset.sec));
+  if(document.activeElement !== $("shopQ")) $("shopQ").value = SHOP.q; $("shStore").value = SHOP.store;
   $("shGrid").innerHTML = (!SHOP.loaded || (SHOP.pending > 0 && !list.length)) ? '<div class="empty">Loading products from the stores…</div>' : list.length ? '<div class="grid g3">' + list.slice(0, SHOP.shown).map((p, i) => '<div class="prodw"><a class="prod" href="' + esc(p.url) + '" target="_blank" rel="noopener">' + (p.img ? '<img loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(p.img) + '">' : '<div style="aspect-ratio:1"></div>') + "<div><b>" + esc(p.title) + "</b><span>" + esc(money(p.price)) + (p.price ? " · " : "") + esc((STORES.find((s) => s.id === p.store) || {}).name || "") + '</span></div></a><button class="shbtn" data-sh="' + i + '" aria-label="Share ' + esc(p.title) + '" title="Share">' + ic("share") + "</button></div>").join("") + "</div>" + (list.length > SHOP.shown ? '<p><button class="ghost" id="shMore">Show more</button></p>' : "") : '<div class="note">No products to show' + (SHOP.q || SHOP.section !== "All" || SHOP.store !== "all" ? " for this filter." : " — stores often block other websites from reading their catalog, and no saved copy has been created yet (the scheduled update does this; see the README).") + ' Use the store links below, which always work.' + (SHOP.why ? '<br><small>' + esc(SHOP.why) + '</small>' : "") + '</div>';
-  $("shDir").innerHTML = '<div class="grid g2">' + stores.map((s) => { const st = SHOP.status[s.id]; const badge = st === "ok" || st === "snapshot" ? '<span class="chip" style="cursor:default">' + ic("check") + " products shown</span>" : st === "fail" ? '<span class="chip" style="cursor:default">' + ic("warn") + " link only</span>" : ""; return '<div class="card"><div class="kicker">' + esc(s.cat) + "</div><h3>" + esc(s.name) + '</h3><p class="meta">' + esc(s.blurb) + '</p><div class="row">' + (s.site ? '<a class="primary" href="' + esc(s.site) + '" target="_blank" rel="noopener">' + ic("external") + " Visit store</a>" : '<button class="primary" data-find="' + esc(s.q) + '">' + ic("search") + " Find it</button>") + badge + "</div></div>"; }).join("") + "</div>";
-  $("shQ").oninput = () => { SHOP.q = $("shQ").value; SHOP.shown = 48; drawShop(); }; if(keep){ const e = $("shQ"); e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
+  $("shDir").innerHTML = '<div class="grid g2">' + stores.map((s) => { const st = SHOP.status[s.id]; const badge = st === "ok" || st === "snapshot" ? '<span class="chip" style="cursor:default">' + ic("check") + " products listed</span>" : st === "fail" ? '<span class="chip" style="cursor:default">' + ic("warn") + " visit the store</span>" : ""; return '<div class="card"><div class="kicker">' + esc(s.cat) + "</div><h3>" + esc(s.name) + '</h3><p class="meta">' + esc(s.blurb) + '</p><div class="row">' + (s.site ? '<a class="primary" href="' + esc(s.site) + '" target="_blank" rel="noopener">' + ic("external") + " Visit store</a>" : '<button class="primary" data-find="' + esc(s.q) + '">' + ic("search") + " Find it</button>") + badge + "</div></div>"; }).join("") + "</div>";
   $("shStore").onchange = () => { SHOP.store = $("shStore").value; SHOP.shown = 48; drawShop(); };
   $("shTop").querySelectorAll("[data-sec]").forEach((b) => b.onclick = () => { SHOP.section = b.dataset.sec; SHOP.shown = 48; drawShop(); });
   $("shGrid").querySelectorAll("[data-sh]").forEach((b) => b.onclick = (e) => { e.preventDefault(); const p = list[+b.dataset.sh]; if(!p) return; shareProduct(p); });
@@ -211,8 +226,9 @@ function loadAllArticles(force){
   return ART.loading;
 }
 const fmtDate = (t) => t ? new Date(t).toLocaleDateString(undefined, { year:"numeric", month:"short", day:"numeric" }) : "";
-const articleRow = (a, i) => '<button class="item" data-a="' + esc(a.id) + '">' + ic(a.mine ? "edit" : "article") + "<span><small>" + esc(a.source) + (a.mine ? " · Our Articles" : "") + (a.date ? " · " + fmtDate(a.date) : "") + "</small><b>" + esc(a.title) + "</b><small>" + esc(a.excerpt.slice(0, 150)) + '</small></span><span class="go">Read ' + ic("next") + "</span></button>";
-const bindArticleRows = (root, items) => root.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => openArticle(items.find((a) => a.id === b.dataset.a)));
+const srcIcon = (a) => a.mine || !a.host || S.favicons === false ? ic(a.mine ? "edit" : "article") : favHTML({ dom:a.host, c:"Articles" });
+const articleRow = (a, i) => '<button class="item" data-a="' + esc(a.id) + '">' + srcIcon(a) + "<span><small>" + esc(a.source) + (a.mine ? " · Our Articles" : "") + (a.date ? " · " + fmtDate(a.date) : "") + "</small><b>" + esc(a.title) + "</b><small>" + esc(a.excerpt.slice(0, 150)) + '</small></span><span class="go">Read ' + ic("next") + "</span></button>";
+const bindArticleRows = (root, items) => { bindFavs(root); root.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => openArticle(items.find((a) => a.id === b.dataset.a))); };
 function openArticle(a){ if(!a) return; ART.open = a; if(location.hash === "#articles") inits.articles(true); else go("articles"); }
 async function drawArticleView(a, box){
   box.innerHTML = '<p><button class="ghost" id="avBack">' + ic("prev") + ' All articles</button></p><div class="reader"><div class="kicker">' + ic("article") + esc(a.source) + (a.date ? " · " + fmtDate(a.date) : "") + "</div><h2>" + esc(a.title) + '</h2><div id="avBody"><div class="empty">Loading the article…</div></div></div>';
@@ -222,22 +238,24 @@ async function drawArticleView(a, box){
   if(!body && a.link){ try{ const html = await getText(a.link, { ms:20000 }); body = clean(mainOf(html, ["article .entry-content", ".entry-content", ".post-content", ".article-content", "article", "main"]), a.link); }catch(e){} }
   const plain = body.replace(/<[^>]+>/g, "").trim();
   $("avBody").innerHTML = plain.length > 200 ? body : (a.excerpt ? '<p>' + esc(a.excerpt) + ' …</p>' : "") + '<div class="note">' + ic("info") + ' This site doesn’t allow its full article to be read here (it blocks outside readers, or didn’t answer). Use “Open on the original site” below.</div>';
-  $("avShare").onclick = () => share(a.title, a.title + (a.link ? " — " + a.link : ""), a.link ? "" : "articles");
+  $("avShare").onclick = () => share(a.title, a.title + " — " + a.source, "articles:" + (a.mine ? "m=" + encodeURIComponent(a.id) : "a=" + b64e({ t:a.title, u:a.link, s:a.source, h:a.host })));
   if($("avMute")) $("avMute").onclick = () => { MUTED.add(a.host); saveMuted(); ART.open = null; loadAllArticles(true).then(() => inits.articles(true)); toast("Hidden: " + a.source); };
   window.scrollTo(0, 0);
 }
-inits.articles = async (force) => {
+inits.articles = async (force, id, arg) => {
   const root = $("p-articles");
+  if(arg && arg.indexOf("a=") === 0){ const o = b64d(arg.slice(2)); if(o && /^https?:\/\//.test(o.u || "")){ ART.open = { id:"s:" + o.u, title:o.t || "Article", link:o.u, source:o.s || hostOf(o.u), host:o.h || hostOf(o.u), date:0, excerpt:"", content:"", mine:false }; } }
+  else if(arg && arg.indexOf("m=") === 0){ const mid = decodeURIComponent(arg.slice(2)); const all = await loadAllArticles(); const f = all.find((x) => x.id === mid); if(f) ART.open = f; }
   if(ART.open){ root.innerHTML = '<div id="avBox"></div>'; drawArticleView(ART.open, $("avBox")); return; }
   root.innerHTML = '<h1>Articles</h1><p class="lead">Fresh writing from Catholic blogs and magazines, together with our own articles — all readable here. Hide any source from the Catholic Hub or from an article.</p><div class="field"><input class="f" id="arQ" placeholder="Filter articles…" aria-label="Filter articles"><select class="f" id="arSrc" style="max-width:220px" aria-label="Source"><option value="">All sources</option></select><select class="f" id="arSort" style="max-width:170px" aria-label="Sort"><option value="new">Newest first</option><option value="src">By source</option></select><button class="ghost" id="arRe">' + ic("refresh") + ' Refresh</button></div><div id="arList"><div class="empty">Loading articles…</div></div>';
   const draw = (items) => { const q = $("arQ").value.toLowerCase(); const srcSel = $("arSrc"); const cur = srcSel.value; const srcs = [...new Set(items.map((a) => a.mine ? "★ Our Articles" : a.source))].sort(); if(srcSel.options.length !== srcs.length + 1){ srcSel.innerHTML = '<option value="">All sources</option>' + srcs.map((x) => "<option>" + esc(x) + "</option>").join(""); srcSel.value = cur; }
-    let l = items.filter((a) => (!q || (a.title + " " + a.source + " " + a.excerpt).toLowerCase().includes(q)) && (!srcSel.value || (a.mine ? "★ Our Articles" : a.source) === srcSel.value)); if($("arSort").value === "src") l = l.slice().sort((x, y) => x.source.localeCompare(y.source) || y.date - x.date); $("arList").innerHTML = (ART.errors.length ? '<div class="note" style="margin-bottom:10px">Couldn’t reach: ' + esc(ART.errors.join(", ")) + ". Other sources are shown.</div>" : "") + (l.length ? '<div class="list">' + l.map(articleRow).join("") + "</div>" : '<div class="empty">No articles to show.</div>'); bindArticleRows($("arList"), l); };
+    let l = items.filter((a) => (!q || fz(q, a.title + " " + a.source + " " + a.excerpt)) && (!srcSel.value || (a.mine ? "★ Our Articles" : a.source) === srcSel.value)); if($("arSort").value === "src") l = l.slice().sort((x, y) => x.source.localeCompare(y.source) || y.date - x.date); $("arList").innerHTML = (ART.errors.length ? '<div class="note" style="margin-bottom:10px">Couldn’t reach: ' + esc(ART.errors.join(", ")) + ". Other sources are shown.</div>" : "") + (l.length ? '<div class="list">' + l.map(articleRow).join("") + "</div>" : '<div class="empty">No articles to show.</div>'); bindArticleRows($("arList"), l); };
   loadAllArticles().then(draw); $("arQ").oninput = () => draw(ART.items); $("arSrc").onchange = $("arSort").onchange = () => draw(ART.items); $("arRe").onclick = () => { $("arList").innerHTML = '<div class="empty">Refreshing…</div>'; loadAllArticles(true).then(draw); };
 };
 inits.mine = async () => {
   const root = $("p-mine"); root.innerHTML = '<h1>Our Articles</h1><p class="lead">Articles written for this site — by the owner and by friends. They also appear in the main Articles list.</p><div id="miList"><div class="empty">Loading…</div></div>';
   const items = (await loadAllArticles()).filter((a) => a.mine);
-  $("miList").innerHTML = items.length ? '<div class="list">' + items.map(articleRow).join("") + "</div>" : '<div class="card"><h3>No articles yet</h3><p>Add a Markdown file to the <b>articles</b> folder of your GitHub repository and list its name in <b>articles/index.json</b>. Use <b>articles/TEMPLATE.md</b> as a guide: it shows the title, author, date and summary lines at the top. Everyone’s articles show up together here and in Articles.</p><a class="ghost" target="_blank" rel="noopener" href="articles/TEMPLATE.md">See the template ↗</a></div>';
+  $("miList").innerHTML = items.length ? '<div class="list">' + items.map(articleRow).join("") + "</div>" : '<div class="card"><h3>No articles yet</h3><p>Check back soon.</p></div>';
   bindArticleRows($("miList"), items);
 };
 
@@ -258,11 +276,11 @@ const isPinned = (x) => (S.pins || []).includes(x.u || x.n);
 const hubPick = (x) => S.editors && edList("hub").some((e) => { e = String(e.url || e.title || e).toLowerCase(); return e === (x.n || "").toLowerCase() || (x.u && hostOf(x.u) === hostOf(e.startsWith("http") ? e : "https://" + e)); }) ? 1 : 0;
 function drawHub(){
   const root = $("p-hub"); const all = hubItems(); const cats = ["All"].concat([...new Set(all.map((x) => x.c))]); const q = HUBS.q.toLowerCase();
-  const list = all.filter((x) => (HUBS.cat === "All" || x.c === HUBS.cat) && (!q || (x.n + " " + x.d + " " + x.c).toLowerCase().includes(q))).map((x, i) => ({ x, i })).sort((a, b) => (isPinned(b.x) - isPinned(a.x)) || (hubPick(b.x) - hubPick(a.x)) || (a.i - b.i)).map((o) => o.x);
+  const list = all.filter((x) => (HUBS.cat === "All" || x.c === HUBS.cat) && (!q || fz(q, x.n + " " + x.d + " " + x.c))).map((x, i) => ({ x, i })).sort((a, b) => (isPinned(b.x) - isPinned(a.x)) || (hubPick(b.x) - hubPick(a.x)) || (a.i - b.i)).map((o) => o.x);
   root.innerHTML = '<h1>Catholic Hub</h1><p class="lead">Every Catholic website we can pull from — and a search for all of them. Use the eye to <b>hide a source</b>: its articles, shops and saints stop appearing across the site.</p>' +
     '<div class="field"><input class="f" id="hubq" placeholder="Filter this list" value="' + esc(HUBS.q) + '" aria-label="Filter sites"></div><div class="field"><input class="f" id="hubsq" placeholder="Search inside a site: type here, then press “Search here” on a site" value="' + esc(HUBS.sq) + '"></div>' +
     '<div class="chips">' + cats.map((c) => '<button class="chip" data-c="' + esc(c) + '" aria-pressed="' + (HUBS.cat === c) + '">' + esc(c) + "</button>").join("") + '</div><div class="list">' +
-    list.map((x, i) => { const m = x.u && isMuted(x.u); return '<div class="item" style="cursor:default;' + (m ? "opacity:.55" : "") + '">' + favHTML(x) + "<span><b>" + esc(x.n) + "</b><small>" + esc(x.d) + "</small><small>" + esc(x.c) + (x.dom ? " · " + esc(x.dom) : "") + '</small></span><span class="go row"><button class="ghost pinb" data-pin="' + esc(x.u || x.n) + '" aria-pressed="' + isPinned(x) + '" title="Pin to top">' + (isPinned(x) ? "★ Pinned" : "☆ Pin") + "</button>" + (x.u ? '<a class="ghost" href="' + esc(x.u) + '" target="_blank" rel="noopener">Open ' + ic("external") + "</a>" : '<button class="ghost" data-find="' + i + '">Find it</button>') + (x.use === "search" && x.dom ? '<button class="ghost" data-here="' + i + '">Search here</button>' : "") + (x.u ? '<button class="ghost" data-mute="' + i + '" aria-pressed="' + !!m + '" title="' + (m ? "Show this source again" : "Hide this source everywhere") + '">' + ic(m ? "eyeoff" : "eye") + "</button>" : "") + (x.mine ? '<button class="ghost" data-del="' + i + '" aria-label="Remove">' + ic("close") + "</button>" : "") + "</span></div>"; }).join("") + "</div>" +
+    list.map((x, i) => { const m = x.u && isMuted(x.u); return '<div class="item" style="cursor:default;' + (m ? "opacity:.55" : "") + '">' + favHTML(x) + "<span><b>" + esc(x.n) + "</b>" + (hubPick(x) ? ' <span class="chip" style="cursor:default">★ Editor’s choice</span>' : "") + "<small>" + esc(x.d) + "</small><small>" + esc(x.c) + (x.dom ? " · " + esc(x.dom) : "") + '</small></span><span class="go row"><button class="ghost pinb" data-pin="' + esc(x.u || x.n) + '" aria-pressed="' + isPinned(x) + '" title="Pin to top">' + (isPinned(x) ? "★ Pinned" : "☆ Pin") + "</button>" + (x.u ? '<a class="ghost" href="' + esc(x.u) + '" target="_blank" rel="noopener">Open ' + ic("external") + "</a>" : '<button class="ghost" data-find="' + i + '">Find it</button>') + (x.use === "search" && x.dom ? '<button class="ghost" data-here="' + i + '">Search here</button>' : "") + (x.u ? '<button class="ghost" data-mute="' + i + '" aria-pressed="' + !!m + '" title="' + (m ? "Show this source again" : "Hide this source everywhere") + '">' + ic(m ? "eyeoff" : "eye") + "</button>" : "") + (x.mine ? '<button class="ghost" data-del="' + i + '" aria-label="Remove">' + ic("close") + "</button>" : "") + "</span></div>"; }).join("") + "</div>" +
     '<div class="card" style="margin-top:18px"><h3>Add a site</h3><div class="field"><input class="f" id="hubN" placeholder="Name"><input class="f" id="hubU" placeholder="https://example.com"><button class="primary" id="hubAdd">' + ic("add") + " Add</button></div></div>";
   bindFavs(root);
   $("hubq").oninput = () => { HUBS.q = $("hubq").value; drawHub(); const e = $("hubq"); e.focus(); e.setSelectionRange(e.value.length, e.value.length); };
@@ -281,7 +299,7 @@ inits.hub = (force) => { if(force !== true || !$("p-hub").innerHTML) drawHub(); 
 function sw(id, label, sub, on){ return '<div class="sw"><div class="sub"><b>' + label + "</b><small>" + sub + '</small></div><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + ' style="width:22px;height:22px"></div>'; }
 function drawSettings(){
   const root = $("p-settings"); const muted = [...MUTED];
-  root.innerHTML = '<h1>Settings</h1><p class="lead">Saved only in this browser.</p><div class="card"><div class="sw"><div class="sub"><b>Search engine</b><small>Used by the Home search and every “search the web” button</small></div><select class="f" id="stEng" style="max-width:220px">' + Object.keys(ENGINES).map((k) => '<option value="' + k + '"' + (S.engine === k ? " selected" : "") + ">" + ENGINES[k].name + "</option>").join("") + "</select></div>" +
+  root.innerHTML = '<h1>Settings</h1><p class="lead">Saved on this device only.</p><div class="card"><div class="sw"><div class="sub"><b>Search engine</b><small>Used by the Home search and every “search the web” button</small></div><select class="f" id="stEng" style="max-width:220px">' + Object.keys(ENGINES).map((k) => '<option value="' + k + '"' + (S.engine === k ? " selected" : "") + ">" + ENGINES[k].name + "</option>").join("") + "</select></div>" +
     '<div class="field" id="stCustomRow"' + (S.engine === "custom" ? "" : " hidden") + '><input class="f" id="stCustom" placeholder="https://search.example.com/?q=%s" value="' + esc(S.custom) + '"></div>' +
     '<div class="sw"><div class="sub"><b>Appearance</b><small>Light, dark or follow your device</small></div><select class="f" id="stTheme" style="max-width:220px"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></div>' +
     '<div class="sw"><div class="sub"><b>App icon</b><small>Shown in the header and browser tab, always in the color of the day</small></div><select class="f" id="stIcon" style="max-width:220px"><option value="anthony">St. Anthony (default)</option><option value="medal">Benedict medal</option></select></div>' +
@@ -291,11 +309,11 @@ function drawSettings(){
     '<div class="sw"><div class="sub"><b>Show options for</b><small>Hide the other form’s toggles, calendar subscriptions and feast dates everywhere</small></div><select class="f" id="stShow" style="max-width:220px"><option value="both">Both forms</option><option value="ef">Traditional only</option><option value="of">New only</option></select></div></div>' +
     '<h2 style="margin-top:24px">Pages</h2><div class="card"><p class="meta" style="margin-top:0">Choose which pages appear in the menu. Home and Settings are always on.</p>' + PAGES.filter((q) => q[0] !== "home" && q[0] !== "settings").map((q) => sw("tab_" + q[0], q[1], "", tabOn(q[0]))).join("") + '</div>' +
     '<h2 style="margin-top:24px">Editor’s choice</h2><div class="card">' + sw("stEd", "Show the editor’s choice", "The site’s editor can recommend prayers, Bible passages, saints, shop items, articles, podcasts and websites. Off by default.", !!S.editors) + '</div>' +
-    '<h2 style="margin-top:24px">Loading content</h2><div class="card">' + sw("stProxy", "Use helper services when a site blocks direct reading", "Lets the reader view fetch articles, prayers and saints through public CORS helpers. Turn off if you prefer direct connections only.", S.proxy) +
+    '<div id="stExtra"></div><h2 style="margin-top:24px">Loading content</h2><div class="card">' + sw("stProxy", "Read articles and prayers inside the site", "Lets the site open articles, prayers and saints from other websites even when they don’t allow direct access.", S.proxy) +
     '</div>' +
-    sw("stFav", "Show website icons in the Catholic Hub", "Small icons load one by one as you scroll. Turn off to avoid contacting icon servers.", S.favicons !== false) + '<h2 style="margin-top:24px">Connection check</h2><div class="card"><p class="meta">Tests each outside source this site uses and tells you which are reachable from your device, which only work through a helper, and which are down.</p><button class="ghost" id="stCheck">' + ic("refresh") + ' Run check</button><div id="stCheckOut" class="list" style="margin-top:10px"></div></div>' +
+    sw("stFav", "Show website icons in the Catholic Hub", "Small icons load one by one as you scroll. Turn off to avoid contacting icon servers.", S.favicons !== false) + '<details class="card" style="margin-top:24px"><summary><b>Something not loading?</b></summary><p class="meta">This checks each website the app uses and shows which ones can be reached.</p><button class="ghost" id="stCheck">' + ic("refresh") + ' Run check</button><div id="stCheckOut" class="list" style="margin-top:10px"></div></details>' +
     '<h2 style="margin-top:24px">Hidden sources</h2><div class="card">' + (muted.length ? '<div class="chips">' + muted.map((h) => '<button class="chip" data-un="' + esc(h) + '">' + ic("eyeoff") + " " + esc(h) + " " + ic("close") + "</button>").join("") + '</div><p class="meta">Tap one to show it again. You can also hide sources in the Catholic Hub.</p>' : '<p class="meta">Nothing is hidden. Use the eye icon in the Catholic Hub to hide a source.</p>') + "</div>" +
-    '<h2 style="margin-top:24px">About</h2><div class="card"><p class="meta">St. Anthony’s Catholic Search is a free static website. Icons: GNOME Adwaita symbolic icons (CC-BY-SA 3.0 / LGPL 3.0). Calendar data: General Roman Calendar (Ordinary Form, USA) and the 1960 General Roman Calendar (1962 Missal). Third-party articles and prayers are shown for reading with a link to the original.</p><button class="ghost" id="stFix">' + ic("refresh") + ' Refresh app (clear cached copy)</button> <button class="ghost" id="stReset">' + ic("refresh") + " Reset all settings</button></div>";
+    '<h2 style="margin-top:24px">About</h2><div class="card"><p class="meta">St. Anthony’s Catholic Search is a free website for Catholics. Icons: GNOME Adwaita symbolic icons (CC-BY-SA 3.0 / LGPL 3.0). Calendar data: General Roman Calendar (Ordinary Form, USA) and the 1960 General Roman Calendar (1962 Missal). Third-party articles and prayers are shown for reading with a link to the original.</p><button class="ghost" id="stFix">' + ic("refresh") + ' Refresh the app</button> <button class="ghost" id="stReset">' + ic("refresh") + " Reset all settings</button></div>";
   $("stTheme").value = S.theme; $("stLit").value = S.seasonal === false ? "plain" : (S.litColor || "today"); $("stIcon").value = S.icon; $("stDef").value = S.defForm; $("stShow").value = S.show;
   const save = () => { saveS(); applyLit(); renderChrome(); homeDirty(); };
   $("stEng").onchange = () => { S.engine = $("stEng").value; $("stCustomRow").hidden = S.engine !== "custom"; save(); };
@@ -310,7 +328,8 @@ function drawSettings(){
   $("stShow").onchange = () => { S.show = $("stShow").value; save(); };
   $("stProxy").onchange = () => { S.proxy = $("stProxy").checked; save(); };
   $("stFav").onchange = () => { S.favicons = $("stFav").checked; save(); };
-  $("stEd").onchange = () => { S.editors = $("stEd").checked; save(); };
+  $("stEd").onchange = () => { S.editors = $("stEd").checked; save(); settingsExtras(root); edRender(); };
+  settingsExtras(root);
   PAGES.forEach((q) => { const el = $("tab_" + q[0]); if(el) el.onchange = () => { S.tabs = S.tabs || {}; S.tabs[q[0]] = el.checked; save(); buildNav(); route(true); }; });
   $("stCheck").onclick = runCheck;
   root.querySelectorAll("[data-un]").forEach((b) => b.onclick = () => { MUTED.delete(b.dataset.un); saveMuted(); SHOP.loading = null; SHOP.loaded = false; loadAllArticles(true); drawSettings(); });
@@ -319,9 +338,9 @@ function drawSettings(){
 async function checkOne(url){
   try{ await tfetch(url, 9000); return ["ok", "Reachable directly"]; }
   catch(e){
-    const d = whyOf(e); if(e.status === 404) return ["fail", url.indexOf("data/") === 0 ? "No saved data yet. Run the “Refresh data” workflow in GitHub → Actions (see the README)." : "Not found (HTTP 404)"]; if(!S.proxy) return ["fail", "Direct: " + d + " (helpers are turned off)"];
-    for(const p of proxyList()){ try{ const t = await tfetch(p.f(url), 10000); if(!looksBad(t)) return ["helper", "Blocked directly (" + d + ") but works through " + p.id]; }catch(_){} }
-    return ["fail", "Direct: " + d + "; every helper failed too"];
+    const d = whyOf(e); if(e.status === 404) return ["fail", url.indexOf("data/") === 0 ? "Not available yet" : "Not found (HTTP 404)"]; if(!S.proxy) return ["fail", "Direct: " + d + " (helpers are turned off)"];
+    for(const p of proxyList()){ try{ const t = await tfetch(p.f(url), 10000); if(!looksBad(t)) return ["helper", "Works (through a helper)"]; }catch(_){} }
+    return ["fail", "Can’t be reached right now (" + d + ")"];
   }
 }
 async function runCheck(){
@@ -344,7 +363,7 @@ async function loadConfig(){
 }
 async function boot(){
   await loadConfig();
-  buildNav(); initMenu(); applyLit(); renderChrome(); watchErrors();
+  buildNav(); initMenu(); applyLit(); renderChrome(); watchErrors(); topSearchInit();
   $("formBtn").onclick = () => setForm(form() === "ef" ? "of" : "ef");
   $("litBtn").onclick = () => go("calendar"); $("brand").onclick = () => go("home");
   $("themeBtn").onclick = () => { const dark = document.documentElement.dataset.theme === "dark"; S.theme = dark ? "light" : "dark"; saveS(); applyLit(); };
@@ -362,21 +381,22 @@ const podKey = (p) => p[0];
 const podWords = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !/^(the|with|and|show|podcast)$/.test(w));
 async function podLookup(p){
   const k = podKey(p); if(POD.art[k] && POD.art[k].t > Date.now() - 30 * 864e5) return POD.art[k];
-  const j = await getJSON("https://itunes.apple.com/search?media=podcast&limit=5&term=" + encodeURIComponent(p[4] || p[0]), { direct:true, ms:9000 });
+  const byId = p[5] && p[5].id; const j = await getJSON(byId ? "https://itunes.apple.com/lookup?id=" + byId : "https://itunes.apple.com/search?media=podcast&limit=5&term=" + encodeURIComponent(p[4] || p[0]), { direct:true, ms:9000 });
   const w = podWords(p[0]); let best = null;
-  (j.results || []).forEach((r) => { const n = (r.collectionName || "").toLowerCase(); if(!best && w.length && w.every((x) => n.includes(x))) best = r; });
+  (j.results || []).forEach((r) => { const n = (r.collectionName || "").toLowerCase(); if(!best && (byId || (w.length && w.every((x) => n.includes(x))))) best = r; });
   const out = best ? { img:best.artworkUrl100 ? best.artworkUrl100.replace(/100x100/, "300x300") : "", apple:best.collectionViewUrl || "", rss:best.feedUrl || "", t:Date.now() } : { img:"", apple:"", rss:"", t:Date.now() };
   POD.art[k] = out; podSave(); return out;
 }
+const podSlug = (p) => p[0].toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const podOwn = (p) => !!(p[5] && p[5].own);
 function podCard(p, i, flag){
   const a = POD.art[podKey(p)] || {}; const own = podOwn(p), canPlay = (p[5] && p[5].eps) || a.rss;
-  const apple = a.apple || "https://podcasts.apple.com/us/search?term=" + encodeURIComponent(p[4] || p[0]);
+  const apple = a.apple || (p[5] && p[5].id ? "https://podcasts.apple.com/us/podcast/id" + p[5].id : "https://podcasts.apple.com/us/search?term=" + encodeURIComponent(p[4] || p[0]));
   return '<div class="card pod" data-i="' + i + '"><div class="podart">' + (a.img ? '<img src="' + esc(a.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : ic("headphones")) + '</div><div class="podbody"><h3>' + esc(p[0]) + (flag ? ' <span class="chip" style="cursor:default">' + flag + "</span>" : "") + '</h3><div class="meta">' + esc(p[1]) + "</div><p>" + esc(p[2]) + '</p><div class="row">' +
-    (canPlay ? '<button class="primary" data-play="' + i + '">' + ic("headphones") + " Episodes</button>" : "") +
+    (canPlay ? '<a class="primary" href="#podcasts:' + podSlug(p) + '">' + ic("headphones") + " Episodes</a>" : "") +
     (own ? "" : '<a class="' + (canPlay ? "ghost" : "primary") + '" target="_blank" rel="noopener" href="' + esc(apple) + '">Apple Podcasts ↗</a><a class="ghost" target="_blank" rel="noopener" href="https://open.spotify.com/search/' + encodeURIComponent(p[4] || p[0]) + '">Spotify ↗</a>') +
     (p[3] ? '<a class="ghost" target="_blank" rel="noopener" href="' + esc(p[3]) + '">Website ↗</a>' : "") +
-    (a.rss ? '<a class="ghost" target="_blank" rel="noopener" href="' + esc(a.rss) + '">RSS ↗</a>' : "") + '</div><div class="podeps" id="pe' + i + '"></div></div></div>';
+    (a.rss ? '<a class="ghost" target="_blank" rel="noopener" href="' + esc(a.rss) + '">RSS ↗</a>' : "") + '</div></div></div>';
 }
 function parseEpisodes(xml){
   const doc = new DOMParser().parseFromString(xml, "text/xml"); if(doc.querySelector("parsererror")) throw new Error("bad feed");
@@ -385,45 +405,36 @@ function parseEpisodes(xml){
     let url = "", enc = it.getElementsByTagName("enclosure")[0]; if(enc) url = enc.getAttribute("url") || "";
     if(!url) [...it.getElementsByTagName("link")].forEach((l) => { if(l.getAttribute("rel") === "enclosure") url = l.getAttribute("href") || url; });
     url = url.replace(/^http:\/\//i, "https://");
-    return { t:cleanText(g("title")), u:url, d:new Date(g("pubDate") || g("published") || g("updated") || 0).getTime() || 0, g:"" };
+    let dur = g("itunes:duration") || g("duration"); if(/^\d+$/.test(dur)) dur = +dur; else if(/^\d+(:\d+){1,2}$/.test(dur)) dur = dur.split(":").reduce((a, x) => a * 60 + +x, 0); else dur = 0;
+    return { t:cleanText(g("title")), u:url, d:new Date(g("pubDate") || g("published") || g("updated") || 0).getTime() || 0, g:"", s:cleanText(g("description") || g("summary") || g("itunes:summary") || "").slice(0, 220), n:dur };
   }).filter((e) => e.t && /^https:\/\//.test(e.u));
 }
-function epRows(list, n){
-  const grp = list.some((e) => e.g); let last = null;
-  return list.slice(0, n).map((e) => { const h = grp && e.g !== last ? (last = e.g, '<div class="meta" style="margin-top:10px"><b>' + esc(e.g) + "</b></div>") : ""; return h + '<div class="ep"><div><b>' + esc(e.t) + "</b>" + (e.d ? ' <span class="meta">' + fmtDate(e.d) + "</span>" : "") + '</div><audio controls preload="none" src="' + esc(e.u) + '"></audio></div>'; }).join("");
-}
-async function openEps(i){
-  const p = PODCASTS[i], box = $("pe" + i); if(!box) return; if(box.dataset.open){ box.innerHTML = ""; delete box.dataset.open; return; }
-  box.dataset.open = "1"; box.innerHTML = '<div class="empty">Loading episodes…</div>';
-  try{
-    let list = POD.eps[p[0]];
-    if(!list){ if(p[5] && p[5].eps) list = p[5].eps.map((e) => ({ t:e[0], u:e[1], d:0, g:e[2] })); else { const a = POD.art[podKey(p)] || {}; list = parseEpisodes(await getText(a.rss, { ms:20000, check:(t) => /<(rss|feed)\b/i.test(t) })); } POD.eps[p[0]] = list; }
-    if(!list.length) throw new Error("none");
-    let n = 12; const draw = () => { box.innerHTML = epRows(list, n) + (list.length > n ? '<p><button class="ghost" id="pm' + i + '">Show more (' + (list.length - n) + ")</button></p>" : '<p class="meta">Audio streams straight from the show’s own host.</p>'); const m = $("pm" + i); if(m) m.onclick = () => { n += 20; draw(); }; };
-    draw();
-    box.addEventListener("play", (ev) => { document.querySelectorAll("#p-podcasts audio").forEach((au) => { if(au !== ev.target) au.pause(); }); }, true);
-  }catch(e){ box.innerHTML = '<div class="err">Couldn’t load the episode list (some podcast hosts block outside readers). Use the Apple Podcasts or Website links.</div>'; delete box.dataset.open; }
+async function podEpisodes(i){
+  const p = PODCASTS[i]; let list = POD.eps[p[0]]; if(list) return list;
+  if(p[5] && p[5].eps) list = p[5].eps.map((e) => ({ t:e[0], u:e[1], d:0, g:e[2], s:"", n:0, kf:!!e[3] }));
+  else { let a = POD.art[podKey(p)]; if(!a || !a.rss){ a = await podLookup(p); } if(!a.rss) throw new Error("no feed"); list = parseEpisodes(await getText(a.rss, { ms:25000, check:(t) => /<(rss|feed)\b/i.test(t) })); }
+  POD.eps[p[0]] = list; return list;
 }
 function podList(){
   const q = POD.q.trim().toLowerCase(); const ed = edList("podcasts").map((x) => String(x.title || x).toLowerCase());
-  let list = PODCASTS.map((p, i) => ({ p, i, pick:S.editors && ed.some((e) => p[0].toLowerCase() === e) })).filter((x) => !q || (x.p[0] + " " + x.p[1] + " " + x.p[2]).toLowerCase().includes(q));
+  let list = PODCASTS.map((p, i) => ({ p, i, pick:S.editors && ed.some((e) => p[0].toLowerCase() === e) })).filter((x) => !q || fz(q, x.p[0] + " " + x.p[1] + " " + x.p[2]));
   return list.sort((a, b) => (b.pick - a.pick));
 }
 function drawPodList(){
   const box = $("podList"); if(!box) return; const list = podList();
   box.innerHTML = list.length ? '<div class="grid g2">' + list.map((x) => podCard(x.p, x.i, x.pick ? "★ Editor’s choice" : "")).join("") + "</div>" : '<div class="empty">No podcast matches “' + esc(POD.q) + "”.</div>";
-  box.querySelectorAll("[data-play]").forEach((b) => b.onclick = () => openEps(+b.dataset.play));
 }
 async function fillPodArt(){
   for(const p of PODCASTS){
     if(!$("podList")) return; if(podOwn(p)) continue; const had = POD.art[podKey(p)];
-    try{ const a = await podLookup(p); if((!had || !had.img) && a.img){ const i = PODCASTS.indexOf(p), el = document.querySelector('.pod[data-i="' + i + '"]'); if(el && !(el.querySelector(".podeps") || {}).dataset.open){ const pick = podList().find((x) => x.i === i); el.outerHTML = podCard(p, i, pick && pick.pick ? "★ Editor’s choice" : ""); const nb = document.querySelector('.pod[data-i="' + i + '"] [data-play]'); if(nb) nb.onclick = () => openEps(i); } } }catch(e){}
+    try{ const a = await podLookup(p); if((!had || !had.img) && a.img){ const i = PODCASTS.indexOf(p), el = document.querySelector('.pod[data-i="' + i + '"]'); if(el){ const pick = podList().find((x) => x.i === i); el.outerHTML = podCard(p, i, pick && pick.pick ? "★ Editor’s choice" : ""); } } }catch(e){}
   }
 }
 function drawPodcasts(){
+  delete $("p-podcasts").dataset.show;
   $("p-podcasts").innerHTML = '<h1>Podcasts</h1><p class="lead">Catholic podcasts and where to find them. Press Episodes to listen here, or tap a link to open the show in your podcast app.</p><form class="field" id="poForm"><input class="f" id="poQ" value="' + esc(POD.q) + '" placeholder="Search podcasts" aria-label="Search podcasts"><button class="primary" type="submit">' + ic("search") + ' Search</button></form><div id="podList" style="margin-top:14px"></div><p class="meta">Cover art comes from Apple Podcasts and belongs to each show. Podcasts are not run by this site.</p>';
   $("poForm").onsubmit = (e) => { e.preventDefault(); POD.q = $("poQ").value; drawPodList(); };
   $("poQ").oninput = () => { POD.q = $("poQ").value; drawPodList(); };
   drawPodList(); fillPodArt();
 }
-inits.podcasts = (force) => { if(!$("p-podcasts").innerHTML || force !== true) drawPodcasts(); };
+inits.podcasts = (force, id, arg) => { const pi = arg ? PODCASTS.findIndex((p) => podSlug(p) === arg) : -1; if(pi >= 0){ drawPodShow(pi); return; } if(!$("p-podcasts").innerHTML || force !== true || $("p-podcasts").dataset.show) drawPodcasts(); };

@@ -14,7 +14,7 @@
 // full text of any blog post. Those are only ever read live, one page at a time, with a link to the original.
 // A failure never wipes data: whatever was fetched earlier is kept for any source that fails this run.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism,books').split(',');
+const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism,books,fesaints').split(',');
 const root = path.join(__dirname, '..'), out = process.env.DATA_DIR || path.join(root, 'data'); fs.mkdirSync(out, { recursive: true });
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'src/data.js'), 'utf8') + '\n;this.FEEDS=FEEDS;this.STORES=STORES;', ctx);
@@ -158,6 +158,12 @@ async function doCatechism() {
   manifest.catechism = { updated: now, files: res }; console.log('catechism', res);
 }
 
+async function doFeSaints() {
+  const { parseSanctoral } = require('./src/books.js');
+  const items = parseSanctoral(await get('https://www.fisheaters.com/sanctoral.html'));
+  if (items.length < 40) throw new Error('sanctoral page changed: only ' + items.length + ' rows');
+  write('fe-saints.json', { updated: now, source: 'https://www.fisheaters.com/sanctoral.html', items }); manifest.feSaints = { updated: now, items: items.length }; console.log('fe-saints', manifest.feSaints);
+}
 async function doBooks() {
   const { parseLibrary } = require('./src/books.js');
   const html = await get('https://www.fisheaters.com/catholiclibrary.html');
@@ -167,7 +173,7 @@ async function doBooks() {
 }
 
 (async () => {
-  const jobs = { books: doBooks, feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
+  const jobs = { books: doBooks, fesaints: doFeSaints, feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
   for (const k of only) if (jobs[k]) { try { await jobs[k](); } catch (e) { console.log(k, 'crashed:', e.message); manifest[k] = Object.assign(manifest[k] || {}, { error: e.message }); } }
   write('manifest.json', Object.assign(manifest, { updated: now }));
 })();

@@ -203,9 +203,28 @@ function initMenu(){
 /* ---- router ---- */
 const PAGES = [
   ["home","Home","home",""],["calendar","Calendar","calendar","Today"],["readings","Daily Readings","book","Today"],["prayers","Prayers","heart","Pray & Read"],["bible","Bible","book","Pray & Read"],
-  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],["podcasts","Podcasts","headphones","Discover"],["books","Books","docs","Discover"],
+  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],["podcasts","Podcasts","headphones","Discover"],["books","Books","docs","Discover"],["miracles","Eucharistic Miracles","star","Discover"],
   ["mass","Find Mass","church","Discover"],["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
 ];
+
+/* ---------- Fuzzy search: forgives typos, accents and word order ---------- */
+function fzNorm(s){ return String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim(); }
+function fzLev(a, b, max){
+  if(Math.abs(a.length - b.length) > max) return max + 1; let prev = []; for(let j = 0; j <= b.length; j++) prev[j] = j;
+  for(let i = 1; i <= a.length; i++){ const cur = [i]; let low = i; for(let j = 1; j <= b.length; j++){ const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); cur[j] = v; if(v < low) low = v; } if(low > max) return max + 1; prev = cur; }
+  return prev[b.length];
+}
+function fzScore(q, text){
+  const qt = fzNorm(q).split(" ").filter(Boolean); if(!qt.length) return 1; const t = fzNorm(text), words = t.split(" "); let score = 0;
+  for(const w of qt){
+    if(t.indexOf(w) >= 0){ score += words.indexOf(w) >= 0 ? 3 : 2; continue; }
+    if(w.length >= 4){ const max = w.length >= 8 ? 2 : 1; let ok = false; for(const x of words){ if(Math.abs(x.length - w.length) <= max && fzLev(w, x, max) <= max){ ok = true; break; } if(x.length > w.length && fzLev(w, x.slice(0, w.length), max) <= max){ ok = true; break; } } if(ok){ score += 1; continue; } }
+    return 0;
+  }
+  return score;
+}
+const fz = (q, text) => fzScore(q, text) > 0;
+
 const inits = {};
 const tabOn = (id) => id === "home" || id === "settings" || (S.tabs && id in S.tabs ? !!S.tabs[id] : true);
 function buildNav(){

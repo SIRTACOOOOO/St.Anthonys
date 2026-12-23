@@ -67,3 +67,9 @@ Open `config.json` on GitHub (pencil icon) and add your picks inside `"editors"`
 ```
 
 Visitors only see these if they turn on **Settings → Editor's choice** (off by default). Podcasts and Catholic Hub picks are moved to the top and tagged; the other kinds appear in a gold "Editor's choice" box at the top of their page. Writers must match a source name exactly as shown in the Articles filter.
+
+## Newer options (Settings)
+
+- **Top bar search**, **Home page** section toggles, and (when Editor’s choice is on) **show on the right side** and per-kind choices are all in Settings.
+- Run **Actions → Refresh data** once so the Books list and the FishEaters saints snapshot are created.
+- Paste the newest `tools/cors-worker.js` into your Cloudflare Worker and press Deploy (adds keepthefaith.org, miracolieucaristici.org and PDF page-range support for the book reader).

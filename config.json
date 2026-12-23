@@ -7,9 +7,9 @@
     "saints": [],
     "shopItems": [],
     "shopStores": ["Proud Catholic Company", "Catholic to the Max", "Sock Religious", "Mystic Monk Coffee"],
-    "articles": [{"title": "O antiphons", "url": "https://wdtprs.com/o-antiphons/"}, {"title": "Saint Anthony's Catholic Search", "url": "https://sirtacooooo.github.io/St.Anthonys/#mine"}],
+    "articles": [{"title": "O antiphons", "url": "https://wdtprs.com/o-antiphons/"}, {"title": "Saint Anthony's Catholic Search", "url": "https://sirtacooooo.github.io/St.Anthonys/#articles:m=mine%3Asaint-anthonys.md"}],
     "writers": ["Fr. Z"],
-    "podcasts": ["Pints With Aquinas", "The Bible in a Year", "The Great Works of Blessed Fulton Sheen"],
+    "podcasts": ["Pints With Aquinas", "The Bible in a Year", "The Great Works of Blessed Fulton Sheen", "The Catholic Gentleman", "Fr. Z’s Podcazts"],
     "hub": ["Fr. Z's Blog", "The Catholic Gentleman", "FishEaters", "Pints With Aquinas", "TAN Books", "Ignatius Press", "Mass of the Ages", "Proud Catholic Company", "Catholic to the Max", "Sock Religious", "Mystic Monk Coffee", "afc.org"]
   }
 }

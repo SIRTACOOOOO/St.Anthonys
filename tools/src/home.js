@@ -27,14 +27,15 @@ async function homeInit(){
     '<button class="primary" type="submit" id="goWeb">' + ic("external") + '<span>Search ' + esc(engine().name) + '</span></button><button class="primary" type="button" id="goSite" style="background:var(--brand2);color:var(--onbrand)">' + ic("church") + '<span>Search this site</span></button></form>' +
     '<div class="row tryrow" style="margin-top:10px;font-size:13px;opacity:.85"><span>Try:</span> <button class="ghost" data-try="John 3:16">John 3:16</button><button class="ghost" data-try="CCC 1324">CCC 1324</button><button class="ghost" data-try="Memorare">Memorare</button><button class="ghost" data-try="Aquinas">Aquinas</button></div></section>' +
     '<div id="siteRes"></div>' +
-    '<h2>Today</h2><div class="grid g2" id="dash">' +
+    '<h2 id="hTodayH">Today</h2><div class="grid g2" id="dash">' +
       '<div class="card" id="cToday"></div><div class="card" id="cRead"></div><div class="card" id="cSaint"></div>' +
-      '<div class="card"><div class="kicker">' + ic("quote") + 'Quote of the day</div><p class="quote">“' + esc(q[0]) + '”</p><div class="meta">— ' + esc(q[1]) + ' · ' + esc(q[2]) + '</div><div class="row" style="margin-top:10px"><button class="ghost" id="shQ">' + ic("share") + ' Share</button><button class="ghost" id="nxQ">' + ic("refresh") + ' Another</button></div></div>' +
-    '</div>' +
-    '<h2 style="margin-top:26px">Latest articles</h2><div id="homeArts"><div class="empty">Loading articles…</div></div><p><button class="ghost" data-go="articles">All articles ' + ic("next") + '</button></p>' +
-    '<h2 style="margin-top:26px">Explore the library</h2><div class="grid g3">' +
-    [["book","Daily Readings","Mass readings, new and traditional","readings"],["heart","Prayers","Classic prayers, FishEaters and more","prayers"],["book","The Bible","Douay-Rheims and other translations","bible"],["docs","Catechisms","CCC, Baltimore and more","catechism"],["star","Saints","Search saints with feast days","saints"],["box","Shopping","Catholic shops in one place","shopping"],["church","Find Mass","Parish and Latin Mass near you","mass"],["network","Catholic Hub","Every Catholic site, searchable","hub"],["calendar","Calendar","Feasts and colors — subscribable","calendar"]]
-      .map((t) => '<button class="tile" data-go="' + t[3] + '">' + ic(t[0]) + "<b>" + t[1] + "</b><span>" + t[2] + "</span></button>").join("") + "</div>";
+      '<div class="card" id="cQuote"><div class="kicker">' + ic("quote") + 'Quote of the day</div><p class="quote">“' + esc(q[0]) + '”</p><div class="meta">— ' + esc(q[1]) + ' · ' + esc(q[2]) + '</div><div class="row" style="margin-top:10px"><button class="ghost" id="shQ">' + ic("share") + ' Share</button><button class="ghost" id="nxQ">' + ic("refresh") + ' Another</button></div></div>' +
+    '</div><div id="hEd"></div>' +
+    '<div id="hArtsWrap"><h2 style="margin-top:26px">Latest articles</h2><div id="homeArts"><div class="empty">Loading articles…</div></div><p><button class="ghost" data-go="articles">All articles ' + ic("next") + '</button></p></div>' +
+    '<div id="hLib"><h2 style="margin-top:26px">Explore the library</h2><div class="grid g3">' +
+    [["book","Daily Readings","Mass readings, new and traditional","readings"],["heart","Prayers","Classic prayers, FishEaters and more","prayers"],["book","The Bible","Douay-Rheims and other translations","bible"],["docs","Catechisms","CCC, Baltimore and more","catechism"],["star","Saints","Search saints with feast days","saints"],["box","Shopping","Catholic shops in one place","shopping"],["church","Find Mass","Parish and Latin Mass near you","mass"],["network","Catholic Hub","Every Catholic site, searchable","hub"],["calendar","Calendar","Feasts and colors — subscribable","calendar"],["headphones","Podcasts","Catholic shows you can play here","podcasts"],["docs","Books","Free Catholic library and reader","books"],["star","Eucharistic Miracles","Miracles of the world","miracles"]]
+      .map((t) => '<button class="tile" data-go="' + t[3] + '">' + ic(t[0]) + "<b>" + t[1] + "</b><span>" + t[2] + "</span></button>").join("") + "</div></div>";
+  homeApply(root); edRender("home");
   $("homeForm").onsubmit = (e) => { e.preventDefault(); const v = $("homeQ").value.trim(); if(v) webSearch(v); };
   $("goSite").onclick = () => runSiteSearch($("homeQ").value.trim());
   root.querySelectorAll("[data-try]").forEach((b) => b.onclick = () => { $("homeQ").value = b.dataset.try; runSiteSearch(b.dataset.try); });
@@ -53,7 +54,7 @@ async function homeInit(){
   // Readings card
   homeReadings(d, f, r);
   // Articles
-  loadAllArticles().then((items) => { $("homeArts").innerHTML = items.length ? '<div class="list">' + items.slice(0, 5).map(articleRow).join("") + "</div>" : '<div class="empty">No articles could be loaded right now. Open the Articles page to retry.</div>'; bindArticleRows($("homeArts"), items.slice(0, 5)); });
+  if(homeOn("articles")) loadAllArticles().then((items) => { $("homeArts").innerHTML = items.length ? '<div class="list">' + items.slice(0, 5).map(articleRow).join("") + "</div>" : '<div class="empty">No articles could be loaded right now. Open the Articles page to retry.</div>'; bindArticleRows($("homeArts"), items.slice(0, 5)); });
 }
 async function homeReadings(d, f, r){
   const c = $("cRead"); c.innerHTML = '<div class="kicker">' + ic("book") + "Today’s Mass readings</div>";
@@ -76,7 +77,7 @@ async function homeReadings(d, f, r){
     };
     const line = (lab, secs) => { const refs = secs.map(refOf).filter(Boolean); return refs.length ? "<div><b>" + lab + ":</b> " + refs.map((r) => '<button class="ghost" data-ref="' + esc(r) + '">' + esc(r) + "</button>").join(" ") + "</div>" : "<div><b>" + lab + ':</b> <span class="meta">see Full propers</span></div>'; };
     box.innerHTML = (line("Epistle", ep) + line("Gospel", go_)) || '<span class="meta">Open “Full propers” to read today’s Mass.</span>';
-    box.querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => go("bible", b.dataset.ref));
+    box.querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => go("readings"));
     box.classList.remove("meta");
   } else {
     c.innerHTML += '<div id="rdBody" class="meta">Loading…</div><div class="row" style="margin-top:10px"><button class="primary" id="rdAll">' + ic("book") + " All readings</button></div>";
@@ -90,27 +91,38 @@ async function homeReadings(d, f, r){
 /* ---------- Site search (everything on this site) ---------- */
 async function runSiteSearch(q){
   const out = $("siteRes"); if(!q){ out.innerHTML = '<div class="empty">Type something to search this site.</div>'; return; }
-  const ql = q.toLowerCase(), res = []; const add = (kind, ic_, title, sub, fn) => res.push({ kind, ic_, title, sub, fn });
+  const res = []; const add = (kind, ic_, title, sub, fn, img) => res.push({ kind, ic_, title, sub, fn, img });
   const ref = parseRef(q); const cc = q.match(/^(?:ccc|catechism|cat\.?)\s*#?\s*(\d{1,4})$/i) || (/^\d{1,4}$/.test(q) ? [0, q] : null);
   if(ref && !cc) add("Scripture", "book", q, "Open in the Bible", () => go("bible", q));
   if(cc && +cc[1] >= 1 && +cc[1] <= 2865) add("Catechism", "docs", "Catechism of the Catholic Church §" + cc[1], "Open paragraph", () => go("ccc", cc[1]));
   add("Scripture", "book", "Search the Bible for “" + q + "”", "Douay-Rheims keyword search", () => { BIBLE_Q = q; go("bible"); });
   add("Catechism", "docs", "Search the Baltimore Catechisms for “" + q + "”", "Question-and-answer search", () => { CAT_Q = q; go("catechism"); });
-  PRAYERS.filter((p) => (p.t + " " + p.en + " " + (p.tags || "")).toLowerCase().includes(ql)).slice(0, 5).forEach((p) => add("Prayer", "heart", p.t, p.en.slice(0, 90) + "…", () => go("prayer", p.id)));
+  if(typeof tocSearch === "function") tocSearch(q).slice(0, 6).forEach((t) => add("Catechism", "docs", t.title, t.sub, () => go("catechism", "toc:" + t.id)));
+  const top = (arr, f, n) => arr.map((x) => ({ x, s:fzScore(q, f(x)) })).filter((o) => o.s > 0).sort((a, b) => b.s - a.s).slice(0, n).map((o) => o.x);
+  top(PRAYERS, (p) => p.t + " " + p.en + " " + (p.tags || ""), 5).forEach((p) => add("Prayer", "heart", p.t, p.en.slice(0, 90) + "…", () => go("prayer", p.id)));
   const seen = new Set();
-  SAINTS.filter((s) => (s[0] + " " + s[1]).toLowerCase().includes(ql)).slice(0, 6).forEach((s) => { seen.add(s[0]); add("Saint", "star", "St. " + s[0], s[1] + feastLine(s[0]), () => go("saint", s[0])); });
+  top(SAINTS, (s) => s[0] + " " + s[1], 6).forEach((s) => { seen.add(s[0]); add("Saint", "star", "St. " + s[0], s[1] + feastLine(s[0]), () => go("saint", s[0])); });
   Liturgy.feastsFor(q, 6).filter((x) => x.form === form()).forEach((x) => { if(!seen.has(x.name)) { seen.add(x.name); add("Feast", "calendar", x.name, x.date + " · " + formName(x.form), () => { calSel = Liturgy.U(todayUTC().getUTCFullYear(), x.m, x.d); go("calendar"); }); } });
-  hubItems().filter((h) => (h.n + " " + h.d + " " + h.c).toLowerCase().includes(ql)).slice(0, 6).forEach((h) => add("Site", "network", h.n, h.d, () => h.u ? window.open(h.u, "_blank", "noopener") : webSearch(h.find)));
-  QUOTES.filter((x) => (x[0] + " " + x[1]).toLowerCase().includes(ql)).slice(0, 3).forEach((x) => add("Quote", "quote", "“" + x[0].slice(0, 110) + (x[0].length > 110 ? "…" : "") + "”", x[1] + " · " + x[2], () => share("Quote", "“" + x[0] + "” — " + x[1])));
-  STORES.filter((s) => (s.name + " " + s.blurb + " " + s.cat).toLowerCase().includes(ql)).slice(0, 4).forEach((s) => add("Shop", "box", s.name, s.blurb, () => { SHOP.q = q; go("shopping"); }));
-  const arts = (ART.items || []).filter((a) => (a.title + " " + a.excerpt).toLowerCase().includes(ql)).slice(0, 5);
-  arts.forEach((a) => add("Article", "article", a.title, a.source, () => openArticle(a)));
-  out.innerHTML = '<div class="card" style="margin-bottom:22px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Results on this site for “' + esc(q) + '”</h2><button class="ghost" id="clrRes">' + ic("close") + ' Clear</button></div><div class="list" style="margin-top:12px">' +
-    res.map((x, i) => '<button class="item" data-i="' + i + '">' + ic(x.ic_) + "<span><small>" + x.kind + "</small><b>" + esc(x.title) + "</b><small>" + esc(x.sub) + '</small></span><span class="go">Open ' + ic("next") + "</span></button>").join("") + "</div>" +
-    (ART.loaded ? "" : '<p class="meta">Articles are still loading, so they may not be included yet. Search again in a moment.</p>') + "</div>";
-  out.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => res[+b.dataset.i].fn());
-  $("clrRes").onclick = () => { out.innerHTML = ""; };
-  out.scrollIntoView({ block:"nearest" });
+  top(hubItems(), (h) => h.n + " " + h.d + " " + h.c, 6).forEach((h) => add("Site", "network", h.n, h.d, () => h.u ? window.open(h.u, "_blank", "noopener") : webSearch(h.find)));
+  top(QUOTES, (x) => x[0] + " " + x[1], 3).forEach((x) => add("Quote", "quote", "“" + x[0].slice(0, 110) + (x[0].length > 110 ? "…" : "") + "”", x[1] + " · " + x[2], () => share("Quote", "“" + x[0] + "” — " + x[1])));
+  top(PODCASTS, (p) => p[0] + " " + p[1] + " " + p[2], 4).forEach((p) => add("Podcast", "headphones", p[0], p[1], () => go("podcasts", podSlug(p))));
+  top(STORES, (s) => s.name + " " + s.blurb + " " + s.cat, 4).forEach((s) => add("Shop", "box", s.name, s.blurb, () => { SHOP.q = q; go("shopping"); }));
+  top(ART.items || [], (a) => a.title + " " + a.excerpt, 6).forEach((a) => add("Article", "article", a.title, a.source, () => openArticle(a)));
+  if(typeof BK !== "undefined" && BK.items) top(BK.items, (b) => b.t + " " + b.s, 5).forEach((b) => add("Book", "docs", b.t, b.s, () => go("books")));
+  const render = () => {
+    const prods = (SHOP.items || []).map((p) => ({ p, s:fzScore(q, p.title + " " + (p.type || "") + " " + (((STORES.find((s) => s.id === p.store) || {}).name) || "")) })).filter((o) => o.s > 0).sort((a, b) => b.s - a.s).slice(0, 12).map((o) => o.p);
+    const all = res.filter((r) => r.kind !== "Product").concat(prods.map((p) => ({ kind:"Product", ic_:"box", title:p.title, sub:[money(p.price), (STORES.find((s) => s.id === p.store) || {}).name].filter(Boolean).join(" · "), img:p.img, fn:() => { window.open(p.url, "_blank", "noopener"); } })));
+    const groups = new Map(); all.forEach((r) => { if(!groups.has(r.kind)) groups.set(r.kind, []); groups.get(r.kind).push(r); });
+    const flat = []; const html = [...groups].map(([k, arr]) => { const rows = arr.map((x) => { flat.push(x); return '<button class="item" data-i="' + (flat.length - 1) + '">' + (x.img ? '<img class="resimg" src="' + esc(x.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : ic(x.ic_)) + "<span><b>" + esc(x.title) + "</b><small>" + esc(x.sub) + '</small></span><span class="go">' + (k === "Product" ? "Shop " + ic("external") : "Open " + ic("next")) + "</span></button>"; }).join("");
+      return arr.length > 1 ? '<details class="resgrp" open><summary><b>' + esc(k) + '</b> <span class="meta">(' + arr.length + ')</span></summary><div class="list">' + rows + "</div></details>" : '<div class="resgrp one"><div class="list">' + rows + "</div></div>"; }).join("");
+    out.innerHTML = '<div class="card" style="margin-bottom:22px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Results on this site for “' + esc(q) + '”</h2><button class="ghost" id="clrRes">' + ic("close") + ' Clear</button></div><div style="margin-top:12px">' + html + "</div>" +
+      (ART.loaded && !SHOP.pending ? "" : '<p class="meta">Some articles and shop items are still loading, so they may not be included yet.</p>') + "</div>";
+    out.querySelectorAll("[data-i]").forEach((b) => b.onclick = () => flat[+b.dataset.i].fn());
+    $("clrRes").onclick = () => { out.innerHTML = ""; };
+  };
+  render(); out.scrollIntoView({ block:"nearest" });
+  if(!SHOP.loaded && typeof loadShop === "function") loadShop().then(() => { if($("siteRes") === out && out.innerHTML) render(); }).catch(() => {});
+  else if(SHOP.pending > 0) setTimeout(() => { if(out.innerHTML) render(); }, 4000);
 }
 function feastLine(name){ const f = Liturgy.feastsFor(name, 4); if(!f.length) return ""; const of = f.find((x) => x.form === "of"), ef = f.find((x) => x.form === "ef"); return " · " + (of ? "New: " + of.date : "") + (of && ef ? " · " : "") + (ef ? "TLM: " + ef.date : ""); }
 let BIBLE_Q = "", CAT_Q = "";
@@ -149,7 +161,7 @@ function calUrl(fm, col){ return new URL("calendar/" + fm + "-" + col + ".ics", 
 function subscribeHTML(){
   const forms = S.show === "both" ? ["of", "ef"] : [S.show]; const local = /^(file:|http:\/\/(localhost|127\.))/.test(location.href);
   let h = '<h2 style="margin-top:26px">' + ic("calsub") + ' Subscribe</h2><p class="lead">Add the calendar to Google Calendar, Apple Calendar or Outlook — it stays up to date by itself. Color-specific feeds only contain the days of that liturgical color.</p>' +
-    (local ? '<div class="note">These links only work once the site is on GitHub Pages (they need a public web address).</div>' : "");
+    (local ? '<div class="note">These links only work once the site is online.</div>' : "");
   forms.forEach((fm) => {
     h += '<div class="card" style="margin-top:12px"><h3>' + formName(fm) + '</h3><div class="list">';
     ["all"].concat(COLORS).forEach((c) => { const u = calUrl(fm, c), w = u.replace(/^https?:/, "webcal:"); h += '<div class="item" style="cursor:default">' + (c === "all" ? ic("calendar") : dotc(c)) + "<span><b>" + (c === "all" ? "Every day (all colors)" : cap(c) + " days only") + '</b></span><span class="go row"><a class="ghost" href="' + esc(w) + '">Subscribe</a><a class="ghost" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(w) + '">Google</a><button class="ghost" data-copy="' + esc(u) + '" aria-label="Copy link">' + ic("copy") + "</button></span></div>"; });
@@ -210,7 +222,7 @@ inits.readings = async () => {
     let html = null;
     try{ html = await memo("tlm" + dt, () => getText("data/tlm/" + dt + ".html", { direct:true, ms:8000 })); if(html && html.length < 2000) html = null; }catch(e){}
     if(!html){ try{ html = await memo("do" + dt, () => getText(doUrl(d), { ms:20000, check:(t) => !/just a moment|cf-browser-verification|challenge-platform/i.test(t.slice(0, 3000)) })); }catch(e){} }
-    if(!html){ out.innerHTML = '<div class="err">The Traditional Mass propers couldn’t be loaded here. Divinum Officium blocks other websites from reading it (a Cloudflare check), and the Missale Meum feed didn’t answer either. Open either site below; they always work in your own browser.</div>' + links; return; }
+    if(!html){ out.innerHTML = '<div class="err">The Traditional Mass propers couldn’t be loaded here. Divinum Officium doesn’t allow other websites to read it, and the backup source didn’t answer either. Open either site below; they always work in your own browser.</div>' + links; return; }
     const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("form,script,style,select,input,a[href^='#']").forEach((e) => e.remove());
     const text = (doc.body.innerText || doc.body.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
     const pick = (a, b) => { const i = text.indexOf(a); if(i < 0) return ""; const j = b ? text.indexOf(b, i + a.length) : -1; return text.slice(i, j > i ? j : i + 2500).trim(); };
