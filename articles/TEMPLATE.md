@@ -5,8 +5,15 @@ date: 2026-12-15
 summary: A short demo article that shows every field the My Articles page understands. Copy this file to start your own.
 tags: demo, saints, prayer
 cover:
+icon:
 source:
 ---
+
+## Pictures
+
+- `cover:` is the picture shown beside the article in the list and above it when it is open. Use a web address or a file you upload (for example `icons/my-cover.jpg`).
+- `icon:` is the small round icon beside the article’s source name.
+- To put a picture inside the article, write it on its own line like this: `![What it shows](icons/my-picture.jpg)`
 
 ## How this page works
 

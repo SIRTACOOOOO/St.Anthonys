@@ -4,7 +4,7 @@ author: Patricii
 date: 2026-12-23
 summary: Thank you for using this website. God bless.
 tags: website
-cover: articles/images/icon-512.jpg
+icon: articles/images/icon-512.png
 source:
 ---
 

@@ -27,14 +27,14 @@ async function homeInit(){
     '<button class="primary" type="submit" id="goWeb">' + ic("external") + '<span>Search ' + esc(engine().name) + '</span></button><button class="primary" type="button" id="goSite" style="background:var(--brand2);color:var(--onbrand)">' + ic("church") + '<span>Search this site</span></button></form>' +
     '<div class="row tryrow" style="margin-top:10px;font-size:13px;opacity:.85"><span>Try:</span> <button class="ghost" data-try="John 3:16">John 3:16</button><button class="ghost" data-try="CCC 1324">CCC 1324</button><button class="ghost" data-try="Memorare">Memorare</button><button class="ghost" data-try="Aquinas">Aquinas</button></div></section>' +
     '<div id="siteRes"></div>' +
-    '<h2 id="hTodayH">Today</h2><div class="grid g2" id="dash">' +
+    '<div id="hBlocks"><div id="hDaily"><h2 id="hTodayH">Today</h2><div class="grid g2" id="dash">' +
       '<div class="card" id="cToday"></div><div class="card" id="cRead"></div><div class="card" id="cSaint"></div>' +
       '<div class="card" id="cQuote"><div class="kicker">' + ic("quote") + 'Quote of the day</div><p class="quote">“' + esc(q[0]) + '”</p><div class="meta">— ' + esc(q[1]) + ' · ' + esc(q[2]) + '</div><div class="row" style="margin-top:10px"><button class="ghost" id="shQ">' + ic("share") + ' Share</button><button class="ghost" id="nxQ">' + ic("refresh") + ' Another</button></div></div>' +
-    '</div><div id="hEd"></div>' +
+    '</div></div><div id="hEd"></div>' +
     '<div id="hArtsWrap"><h2 style="margin-top:26px">Latest articles</h2><div id="homeArts"><div class="empty">Loading articles…</div></div><p><button class="ghost" data-go="articles">All articles ' + ic("next") + '</button></p></div>' +
     '<div id="hLib"><h2 style="margin-top:26px">Explore the library</h2><div class="grid g3">' +
     [["book","Daily Readings","Mass readings, new and traditional","readings"],["heart","Prayers","Classic prayers, FishEaters and more","prayers"],["book","The Bible","Douay-Rheims and other translations","bible"],["docs","Catechisms","CCC, Baltimore and more","catechism"],["star","Saints","Search saints with feast days","saints"],["box","Shopping","Catholic shops in one place","shopping"],["church","Find Mass","Parish and Latin Mass near you","mass"],["network","Catholic Hub","Every Catholic site, searchable","hub"],["calendar","Calendar","Feasts and colors — subscribable","calendar"],["headphones","Podcasts","Catholic shows you can play here","podcasts"],["docs","Books","Free Catholic library and reader","books"],["star","Eucharistic Miracles","Miracles of the world","miracles"]]
-      .map((t) => '<button class="tile" data-go="' + t[3] + '">' + ic(t[0]) + "<b>" + t[1] + "</b><span>" + t[2] + "</span></button>").join("") + "</div></div>";
+      .map((t) => '<button class="tile" data-go="' + t[3] + '">' + ic(t[0]) + "<b>" + t[1] + "</b><span>" + t[2] + "</span></button>").join("") + "</div></div></div>";
   homeApply(root); edRender("home");
   $("homeForm").onsubmit = (e) => { e.preventDefault(); const v = $("homeQ").value.trim(); if(v) webSearch(v); };
   $("goSite").onclick = () => runSiteSearch($("homeQ").value.trim());
@@ -191,7 +191,29 @@ function snippet(t, n){ t = t.trim(); if(t.length <= n) return esc(t).replace(/\
 function readingRefs(res){ return RLAB.map(([k, l]) => { const v = res[k] || (res.readings && res.readings[k]); if(!v) return null; const ref = typeof v === "string" ? v : (v.reference || v.citation || v.ref || ""); return ref && /\d/.test(ref) ? [l, ref] : null; }).filter(Boolean); }
 function readingBlock(label, v){
   if(!v) return ""; const ref = typeof v === "string" ? "" : (v.reference || v.citation || v.ref || v.title || ""); const text = typeof v === "string" ? v : (v.text || v.content || v.body || "");
-  return '<div class="reader" style="margin-bottom:14px"><div class="kicker">' + label + "</div>" + (ref ? "<h3>" + esc(ref) + "</h3>" : "") + (text ? '<div class="para">' + esc(text) + "</div>" : "") + (ref && /\d/.test(ref) ? '<p><button class="ghost" data-ref="' + esc(ref) + '">' + ic("book") + " Read in the Bible</button></p>" : "") + "</div>";
+  return '<div class="reader" style="margin-bottom:14px"><div class="kicker">' + label + "</div>" + (ref ? "<h3>" + esc(ref) + "</h3>" : "") + (text ? '<div class="para">' + esc(text) + "</div>" : (ref && /\d/.test(ref) ? '<div class="para rtext" data-pref="' + esc(ref) + '" data-k="' + esc(label) + '"><span class="meta">Loading the text…</span></div>' : "")) + (ref && /\d/.test(ref) ? '<p><button class="ghost" data-ref="' + esc(ref) + '">' + ic("book") + " Read in the Bible</button></p>" : "") + "</div>";
+}
+/* full text of a reading, from the Douay-Rheims (the Mass lectionary's own translation is not freely licensed) */
+async function passageText(ref, isPsalm){
+  const segs = String(ref).replace(/\(.*?\)/g, "").split(";").map((x) => x.trim()).filter(Boolean); let book = null, out = [];
+  for(const seg of segs){
+    let m = seg.match(/^([1-3]?\s*[A-Za-z][A-Za-z.' ]*?)\s+(\d+)\s*(?::\s*(.*))?$/), ch, rest;
+    if(m){ book = m[1].trim(); ch = +m[2]; rest = m[3] || ""; }
+    else { m = seg.match(/^(\d+)\s*:\s*(.*)$/); if(!m || !book) continue; ch = +m[1]; rest = m[2]; }
+    const p = parseRef(book + " 1"); if(!p) continue; const id = DRB_LOOKUP[p.nb]; if(!id) continue;
+    const psalm = /^psalm/i.test(p.nb) || p.nb === "ps"; if(psalm && ch >= 10 && ch <= 147) ch -= 1;
+    const r = await drbChapter(id, ch); let vs = r.verses.filter((v) => v.n != null);
+    const ranges = []; let curCh = ch; String(rest).split(",").forEach((tok) => { tok = tok.trim(); if(!tok) return; const mm = tok.match(/^(?:(\d+)\s*:\s*)?(\d+)[a-z]*(?:\s*[-–]\s*(?:(\d+)\s*:\s*)?(\d+)[a-z]*)?$/i); if(mm){ ranges.push([+mm[2], +(mm[4] || mm[2])]); } });
+    if(!psalm && ranges.length) vs = vs.filter((v) => ranges.some((q) => +v.n >= q[0] && +v.n <= q[1]));
+    out.push(vs.map((v) => v.t).join(" "));
+  }
+  return out.join("\n\n");
+}
+function fillReadingText(root){
+  root.querySelectorAll(".rtext").forEach(async (el) => {
+    try{ const t = await passageText(el.dataset.pref); if(!t) throw 0; el.innerHTML = esc(t).replace(/\n/g, "<br>") + '<div class="meta" style="margin-top:6px">Douay-Rheims text of this passage' + (/psalm/i.test(el.dataset.k) ? " (Psalm numbering follows the Vulgate, and the whole psalm is shown)" : "") + ".</div>"; }
+    catch(e){ el.innerHTML = '<span class="meta">The full text couldn’t be loaded here. Use “Read in the Bible”.</span>'; }
+  });
 }
 inits.readings = async () => {
   const root = $("p-readings"); const dt = RD_DATE ? RD_DATE : Liturgy.ymd(todayUTC()); RD_DATE = null; const [yy, mm, dd] = dt.split("-").map(Number); const d = Liturgy.U(yy, mm, dd); const f = form(); const r = dayInfo(d, f);
@@ -205,6 +227,7 @@ inits.readings = async () => {
     const res = await loadDayOF(d);
     if(!res){ out.innerHTML = '<div class="err">The readings feed isn’t reachable right now. <a href="https://bible.usccb.org/bible/readings/' + pad(mm) + pad(dd) + String(yy).slice(2) + '.cfm" target="_blank" rel="noopener">Read today’s readings on USCCB ↗</a></div>'; return; }
     out.innerHTML = RLAB.map(([k, l]) => readingBlock(l, res[k] || (res.readings && res.readings[k]))).join("") || '<div class="err">No readings found for this date.</div>';
+    fillReadingText(out);
     out.insertAdjacentHTML("beforeend", '<p class="meta">Readings feed: catholic-readings-api' + (res.__snap ? " (saved copy from " + fmtDate(Date.parse(res.__snap)) + ")" : "") + '. Scripture text copyright belongs to its translators; tap “Read in the Bible” for public-domain translations.</p>');
   } else {
     out.innerHTML = '<div class="empty">Loading the Traditional Mass propers…</div>';

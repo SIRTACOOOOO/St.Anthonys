@@ -203,7 +203,7 @@ function initMenu(){
 /* ---- router ---- */
 const PAGES = [
   ["home","Home","home",""],["calendar","Calendar","calendar","Today"],["readings","Daily Readings","book","Today"],["prayers","Prayers","heart","Pray & Read"],["bible","Bible","book","Pray & Read"],
-  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],["podcasts","Podcasts","headphones","Discover"],["books","Books","docs","Discover"],["miracles","Eucharistic Miracles","star","Discover"],
+  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],["podcasts","Podcasts","headphones","Discover"],["books","Books","docs","Discover"],["miracles","Eucharistic Miracles","star","Discover"],["youtube","YouTube","play","Discover"],
   ["mass","Find Mass","church","Discover"],["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
 ];
 
@@ -227,9 +227,10 @@ const fz = (q, text) => fzScore(q, text) > 0;
 
 const inits = {};
 const tabOn = (id) => id === "home" || id === "settings" || (S.tabs && id in S.tabs ? !!S.tabs[id] : true);
+function orderedPages(){ const ord = S.navOrder || [], groups = []; PAGES.forEach((p) => { if(groups.indexOf(p[3]) < 0) groups.push(p[3]); }); const out = []; groups.forEach((g) => { PAGES.filter((p) => p[3] === g).map((p, i) => ({ p, k:ord.indexOf(p[0]) < 0 ? 1e3 + i : ord.indexOf(p[0]) })).sort((a, b) => a.k - b.k).forEach((x) => out.push(x.p)); }); return out; }
 function buildNav(){
   const n = $("side"); let g = null, h = "";
-  PAGES.filter((p) => tabOn(p[0])).forEach((p) => { if(p[3] !== g){ g = p[3]; if(g) h += '<div class="grp">' + g + "</div>"; } h += '<button data-p="' + p[0] + '">' + ic(p[2]) + "<span>" + p[1] + "</span></button>"; });
+  orderedPages().filter((p) => tabOn(p[0])).forEach((p) => { if(p[3] !== g){ g = p[3]; if(g) h += '<div class="grp">' + g + "</div>"; } h += '<button data-p="' + p[0] + '">' + ic(p[2]) + "<span>" + p[1] + "</span></button>"; });
   n.innerHTML = h; n.querySelectorAll("button").forEach((b) => b.onclick = () => { go(b.dataset.p); if(isNarrow()) setMenu(false); });
 }
 function go(id, arg){ location.hash = arg ? id + ":" + arg : id; }
@@ -244,7 +245,8 @@ function route(force){
   if(typeof edRender === "function") edRender(page);
   if(!force) window.scrollTo(0, 0);
 }
-function renderChrome(){
+function edBtnSync(){ const b = $("edBtn"); if(!b) return; if(!b.innerHTML) b.innerHTML = ic("star"); b.hidden = !S.edBtn; b.setAttribute("aria-pressed", S.editors ? "true" : "false"); b.title = S.editors ? "Editor’s choice is on. Tap to turn it off." : "Editor’s choice is off. Tap to turn it on."; }
+function renderChrome(){ edBtnSync();
   const f = form(), both = S.show === "both";
   $("formBtn").hidden = !both; $("formBtn").innerHTML = ic("church") + "<span>" + (f === "ef" ? "Traditional" : "New") + "</span>";
   $("formBtn").setAttribute("aria-pressed", f === "ef" ? "true" : "false");

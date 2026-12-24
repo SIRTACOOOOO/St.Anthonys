@@ -32,15 +32,8 @@ async function loadFESanctoral(){
   });
 }
 async function liveSanctoral(){
-  {
-    const html = await getText(FE + "sanctoral.html", { ms:25000 }); const doc = new DOMParser().parseFromString(html, "text/html"); const items = []; let mon = "";
-    doc.querySelectorAll("tr").forEach((tr) => {
-      const tds = [...tr.children].map((c) => c.textContent.replace(/\s+/g, " ").trim()); if(tds.length > 3 || tds.length < 1) return;
-      const mm = tds.join(" ").match(new RegExp("^(" + MONTHS.join("|") + ")\\b", "i")); if(mm && !/^\d/.test(tds[0]) && tds.join(" ").length < 120){ mon = mm[1].slice(0, 3); return; }
-      if(tds.length >= 2 && /^\d{1,2}$/.test(tds[0]) && tds[1] && tds[1].length < 140) items.push({ name:tds[1].replace(/\s*\/\s*/g, " / "), date:(mon ? mon + " " : "") + tds[0], href:"" });
-    });
-    if(items.length < 20) throw new Error("no items"); try{ localStorage.setItem("sa_fesanct", JSON.stringify(items)); }catch(e){} return items;
-  }
+  const html = await getText(FE + "sanctoral.html", { ms:30000 }); const items = parseSanctoral(html);
+  if(items.length < 20) throw new Error("no items"); try{ localStorage.setItem("sa_fesanct", JSON.stringify(items)); }catch(e){} return items;
 }
 async function loadFESaints(){
   const all = [], seen = new Set(); let ok = false;
@@ -72,7 +65,7 @@ async function openSaint(name, pref, direct){
   v.innerHTML = '<div class="err">I couldn’t load an article for “' + esc(name) + '” inside the site (the source may block reading, or has no page under that name). <div class="row" style="margin-top:8px"><button class="ghost" id="svWeb">Search the web for it ↗</button><a class="ghost" target="_blank" rel="noopener" href="https://www.newadvent.org/cathen/">New Advent index ↗</a><a class="ghost" target="_blank" rel="noopener" href="' + FE + 'customs.html">FishEaters calendar ↗</a></div></div>';
   $("svWeb").onclick = () => webSearch("Saint " + name.replace(/^St\.?\s*/, "") + " life biography");
 }
-const saintCardHTML = (c, i) => '<div class="card"><h3>' + esc(c.name) + "</h3>" + (c.sub ? '<div class="meta">' + esc(c.sub) + "</div>" : "") + '<div class="chips">' + (c.date ? '<span class="chip" style="cursor:default">FishEaters: ' + esc(c.date) + "</span>" : "") + feastChips(c.name) + '</div><div class="row"><button class="primary" data-o="' + i + '">' + ic("docs") + ' Read here</button><button class="ghost" data-w="' + i + '">' + ic("external") + " Web</button></div></div>";
+const saintCardHTML = (c, i) => '<div class="card"><h3>' + esc(c.name) + "</h3>" + (c.sub ? '<div class="meta">' + esc(c.sub) + "</div>" : (SA.src === "fe" ? '<div class="meta patl" data-pn="' + esc(c.name) + '"></div>' : "")) + '<div class="chips">' + (c.date ? '<span class="chip" style="cursor:default">FishEaters: ' + esc(c.date) + "</span>" : "") + feastChips(c.name) + '</div><div class="row"><button class="primary" data-o="' + i + '">' + ic("docs") + ' Read here</button><button class="ghost" data-w="' + i + '">' + ic("external") + " Web</button></div></div>";
 async function drawSaints(){
   const root = $("p-saints"); const q = SA.q.trim();
   root.innerHTML = '<h1>Saints</h1><p class="lead">Search saints and read about them here. Every card shows the feast day in the New calendar and the Traditional 1962 calendar.</p>' +
@@ -94,7 +87,7 @@ async function fillSaintList(){
       const MO = { Jan:1, Feb:2, Mar:3, Apr:4, May:5, Jun:6, Jul:7, Aug:8, Sep:9, Oct:10, Nov:11, Dec:12 }; const dk = (c) => { const m = String(c.date || "").match(/^([A-Za-z]{3})\w*\s+(\d+)/); return m && MO[m[1]] ? MO[m[1]] * 100 + +m[2] : 9999; };
       if(SA.sort === "az") cards.sort((a, b) => fzNorm(a.name).localeCompare(fzNorm(b.name))); else if(SA.sort === "patron") cards.sort((a, b) => (!!b.sub - !!a.sub) || (dk(a) - dk(b))); else cards.sort((a, b) => dk(a) - dk(b));
       cards = cards.slice(0, 500);
-      box.innerHTML = cards.length ? '<div class="grid g2">' + cards.map(saintCardHTML).join("") + "</div>" : '<div class="empty">Nothing matches “' + esc(q) + "”.</div>"; bind(cards);
+      box.innerHTML = cards.length ? '<div class="grid g2">' + cards.map(saintCardHTML).join("") + "</div>" : '<div class="empty">Nothing matches “' + esc(q) + "”.</div>"; bind(cards); lazyPatrons(box);
     }catch(e){ box.innerHTML = '<div class="err">FishEaters couldn’t be read from here right now. <a href="' + FE + 'customs.html" target="_blank" rel="noopener">Open the FishEaters calendar ↗</a>.</div>'; }
   } else {
     if(isMuted("https://www.newadvent.org")){ box.innerHTML = '<div class="note">New Advent is muted in the Catholic Hub.</div>'; return; }
@@ -147,15 +140,18 @@ function drawShop(){
   $("shDir").querySelectorAll("[data-find]").forEach((b) => b.onclick = () => webSearch(b.dataset.find));
 }
 const b64e = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const SHORT_U = (s) => String(s || "").replace(/^https:\/\/(www\.)?/, (m, w) => w ? "~" : "");
+const pkd = (o, keys, uk) => b64e(keys.map((k) => { const v = o[k]; return v == null || v === "" ? "" : uk.indexOf(k) >= 0 ? SHORT_U(v) : v; }));
+const upk = (s, keys, uk) => { const d = b64d(s); if(!d) return null; if(!Array.isArray(d)) return d; const o = {}; keys.forEach((k, i) => { let v = d[i] == null ? "" : d[i]; if(v && uk.indexOf(k) >= 0) v = v[0] === "~" ? "https://www." + v.slice(1) : /^https?:/.test(v) ? v : "https://" + v; o[k] = v; }); return o; };
 const b64d = (t) => { try{ return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, "+").replace(/_/g, "/"))))); }catch(e){ return null; } };
 const okUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "";
 function shareProduct(p){
   const st = (STORES.find((x) => x.id === p.store) || {}).name || "";
-  share(p.title, p.title + (p.price ? " — " + money(p.price) : "") + (st ? " at " + st : ""), "shopping:p=" + b64e({ t:p.title, p:p.price || "", i:p.img || "", u:p.url, s:p.store }));
+  share(p.title, p.title + (p.price ? " — " + money(p.price) : "") + (st ? " at " + st : ""), "shopping:p=" + pkd({ t:p.title, p:p.price || "", u:p.url, s:p.store, i:(p.img || "").length < 90 ? p.img : "" }, ["t","p","u","s","i"], ["u","i"]));
 }
 function showSharedProduct(arg){
   let box = $("shShared"); if(!box){ box = document.createElement("div"); box.id = "shShared"; const lead = $("p-shopping").querySelector(".lead"); if(lead) lead.after(box); else $("p-shopping").prepend(box); }
-  const o = /^p=/.test(arg || "") ? b64d(arg.slice(2)) : null; if(!o || !okUrl(o.u)){ box.innerHTML = ""; return; }
+  const o = /^p=/.test(arg || "") ? upk(arg.slice(2), ["t","p","u","s","i"], ["u","i"]) : null; if(!o || !okUrl(o.u)){ box.innerHTML = ""; return; }
   const st = (STORES.find((x) => x.id === o.s) || {}).name || "";
   box.innerHTML = '<div class="card" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px;border-color:var(--gold)"><div class="kicker" style="width:100%">' + ic("share") + "Shared with you</div>" + (okUrl(o.i) ? '<img alt="" referrerpolicy="no-referrer" src="' + esc(o.i) + '" style="width:120px;height:120px;object-fit:cover;border-radius:12px">' : "") + '<div style="flex:1;min-width:200px"><h3>' + esc(o.t || "") + '</h3><div class="meta">' + esc(money(o.p)) + (o.p && st ? " · " : "") + esc(st) + '</div><div class="row" style="margin-top:10px"><a class="primary" target="_blank" rel="noopener" href="' + esc(o.u) + '">' + ic("external") + " View on the store</a><button class=\"ghost\" id=\"shClose\">Close</button></div></div></div>";
   $("shClose").onclick = () => { box.innerHTML = ""; history.replaceState(null, "", "#shopping"); };
@@ -164,13 +160,20 @@ inits.shopping = (force, id, arg) => { drawShop(); showSharedProduct(arg); loadS
 
 /* ---------- Articles ---------- */
 const ART = { items:[], loaded:false, loading:null, open:null, errors:[] };
+const okImg = (u) => /^(https?:\/\/\S+|(?!\w+:)[\w ./%-]+\.(png|jpe?g|webp|gif|svg))$/i.test(String(u || "").trim());
+function feedImg(it, full, desc){
+  let u = ""; const m = [...it.getElementsByTagName("*")].find((e) => /^(media:)?(thumbnail|content)$/i.test(e.tagName) && e.getAttribute("url") && (/thumbnail/i.test(e.tagName) || /image/i.test(e.getAttribute("type") || e.getAttribute("medium") || "image")));
+  if(m) u = m.getAttribute("url"); if(!u){ const en = [...it.getElementsByTagName("enclosure")].find((e) => /image/i.test(e.getAttribute("type") || "")); if(en) u = en.getAttribute("url"); }
+  if(!u){ const t = (full || "") + (desc || ""); const x = t.match(/<img[^>]+src=["']([^"']+)["']/i); if(x) u = x[1].replace(/&amp;/g, "&"); }
+  return okImg(u) && /^https?:/i.test(u) ? u : "";
+}
 function parseFeed(xml, f){
   const doc = new DOMParser().parseFromString(xml, "text/xml"); if(doc.querySelector("parsererror")) throw new Error("bad feed");
   return [...doc.querySelectorAll("item, entry")].slice(0, 12).map((it) => {
     const g = (t) => { const e = it.getElementsByTagName(t)[0]; return e ? e.textContent.trim() : ""; };
     let link = g("link"); const le = it.getElementsByTagName("link")[0]; if(le && le.getAttribute("href")) link = le.getAttribute("href");
     const full = g("content:encoded") || g("encoded") || g("content"); const desc = g("description") || g("summary") || "";
-    return { id:f.id + ":" + link, title:cleanText(g("title")), link, date:new Date(g("pubDate") || g("published") || g("updated") || 0).getTime() || 0, source:f.name, host:hostOf(f.site), excerpt:cleanText(desc).slice(0, 260), content:full.length > 400 ? full : "", mine:false };
+    return { id:f.id + ":" + link, title:cleanText(g("title")), link, date:new Date(g("pubDate") || g("published") || g("updated") || 0).getTime() || 0, source:f.name, host:hostOf(f.site), excerpt:cleanText(desc).slice(0, 260), content:full.length > 400 ? full : "", mine:false, img:feedImg(it, full, desc) };
   }).filter((a) => a.title && a.link);
 }
 function md(src){
@@ -183,13 +186,14 @@ function md(src){
     else if((m = l.match(/^>\s?(.*)/))){ flushP(); flushL(); h += "<blockquote>" + inl(m[1]) + "</blockquote>"; }
     else if((m = l.match(/^\s*[-*]\s+(.*)/))){ flushP(); if(list !== "ul"){ flushL(); h += "<ul>"; list = "ul"; } h += "<li>" + inl(m[1]) + "</li>"; }
     else if((m = l.match(/^\s*\d+\.\s+(.*)/))){ flushP(); if(list !== "ol"){ flushL(); h += "<ol>"; list = "ol"; } h += "<li>" + inl(m[1]) + "</li>"; }
+    else if((m = l.match(/^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/)) && okImg(m[2])){ flushP(); flushL(); h += '<figure class="mdfig"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(m[2]) + '" alt="' + esc(m[1]) + '">' + (m[1] ? "<figcaption>" + esc(m[1]) + "</figcaption>" : "") + "</figure>"; }
     else para.push(l.trim()); });
   flushP(); flushL(); return h;
 }
 function parseOurs(file, raw){
   const m = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/); const meta = {}; let body = raw;
   if(m){ body = m[2]; m[1].split("\n").forEach((l) => { const i = l.indexOf(":"); if(i > 0) meta[l.slice(0, i).trim().toLowerCase()] = l.slice(i + 1).trim().replace(/^["']|["']$/g, ""); }); }
-  return { id:"mine:" + file, title:meta.title || file.replace(/\.md$/, ""), link:"", date:new Date(meta.date || 0).getTime() || 0, source:meta.author || "Our Articles", host:"", excerpt:meta.summary || cleanText(md(body)).slice(0, 220), content:md(body), mine:true, author:meta.author || "", tags:meta.tags || "" };
+  return { id:"mine:" + file, title:meta.title || file.replace(/\.md$/, ""), link:"", date:new Date(meta.date || 0).getTime() || 0, source:meta.author || "Our Articles", host:"", excerpt:meta.summary || cleanText(md(body)).slice(0, 220), content:md(body), mine:true, author:meta.author || "", tags:meta.tags || "", icon:meta.icon || "", img:okImg(meta.cover) ? meta.cover.trim() : "" };
 }
 async function loadMine(){
   try{ const idx = await getJSON("articles/index.json", { direct:true, ms:6000 }); const files = (idx.articles || []).filter((f) => !/^TEMPLATE/i.test(f));
@@ -226,25 +230,27 @@ function loadAllArticles(force){
   return ART.loading;
 }
 const fmtDate = (t) => t ? new Date(t).toLocaleDateString(undefined, { year:"numeric", month:"short", day:"numeric" }) : "";
-const srcIcon = (a) => a.mine || !a.host || S.favicons === false ? ic(a.mine ? "edit" : "article") : favHTML({ dom:a.host, c:"Articles" });
-const articleRow = (a, i) => '<button class="item" data-a="' + esc(a.id) + '">' + srcIcon(a) + "<span><small>" + esc(a.source) + (a.mine ? " · Our Articles" : "") + (a.date ? " · " + fmtDate(a.date) : "") + "</small><b>" + esc(a.title) + "</b><small>" + esc(a.excerpt.slice(0, 150)) + '</small></span><span class="go">Read ' + ic("next") + "</span></button>";
+const iconImg = (u) => '<img class="srcimg" src="' + esc(u) + '" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">';
+function customIcon(a){ return a.icon || ""; }
+const srcIcon = (a) => { const c = customIcon(a); if(c) return iconImg(c); return a.mine || !a.host || S.favicons === false ? ic(a.mine ? "edit" : "article") : favHTML({ dom:a.host, c:"Articles" }); };
+const articleRow = (a, i) => '<button class="item" data-a="' + esc(a.id) + '">' + srcIcon(a) + (a.img ? '<img class="arthumb" loading="lazy" referrerpolicy="no-referrer" alt="" src="' + esc(a.img) + '" onerror="this.remove()">' : "") + "<span><small>" + esc(a.source) + (a.mine ? " · Our Articles" : "") + (edPickArticle(a) ? EDCHIP : "") + (a.date ? " · " + fmtDate(a.date) : "") + "</small><b>" + esc(a.title) + "</b><small>" + esc(a.excerpt.slice(0, 150)) + '</small></span><span class="go">Read ' + ic("next") + "</span></button>";
 const bindArticleRows = (root, items) => { bindFavs(root); root.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => openArticle(items.find((a) => a.id === b.dataset.a))); };
 function openArticle(a){ if(!a) return; ART.open = a; if(location.hash === "#articles") inits.articles(true); else go("articles"); }
 async function drawArticleView(a, box){
-  box.innerHTML = '<p><button class="ghost" id="avBack">' + ic("prev") + ' All articles</button></p><div class="reader"><div class="kicker">' + ic("article") + esc(a.source) + (a.date ? " · " + fmtDate(a.date) : "") + "</div><h2>" + esc(a.title) + '</h2><div id="avBody"><div class="empty">Loading the article…</div></div></div>';
+  box.innerHTML = '<p><button class="ghost" id="avBack">' + ic("prev") + ' All articles</button></p><div class="reader"><div class="kicker">' + ic("article") + esc(a.source) + (a.date ? " · " + fmtDate(a.date) : "") + "</div><h2>" + esc(a.title) + "</h2>" + (a.img ? '<img class="arcover" referrerpolicy="no-referrer" alt="" src="' + esc(a.img) + '" onerror="this.remove()">' : "") + '<div id="avBody"><div class="empty">Loading the article…</div></div></div>';
   $("avBack").onclick = () => { ART.open = null; inits.articles(true); };
   $("avBody").insertAdjacentHTML("beforebegin", '<p class="meta">' + (a.mine ? "Written for this site" + (a.author ? " by " + esc(a.author) : "") + "." : 'Article from <b>' + esc(a.source) + "</b>, shown here for reading; all rights remain with the author and publisher.") + '</p><div class="row">' + (a.link ? '<a class="primary" href="' + esc(a.link) + '" target="_blank" rel="noopener">' + ic("external") + " Read on " + esc(a.source) + "</a>" : "") + '<button class="ghost" id="avShare">' + ic("share") + " Share</button>" + (a.host ? '<button class="ghost" id="avMute">' + ic("eyeoff") + " Hide articles from " + esc(a.source) + "</button>" : "") + "</div>");
   let body = a.content ? (a.mine ? a.content : clean(a.content, a.link)) : "";
   if(!body && a.link){ try{ const html = await getText(a.link, { ms:20000 }); body = clean(mainOf(html, ["article .entry-content", ".entry-content", ".post-content", ".article-content", "article", "main"]), a.link); }catch(e){} }
   const plain = body.replace(/<[^>]+>/g, "").trim();
   $("avBody").innerHTML = plain.length > 200 ? body : (a.excerpt ? '<p>' + esc(a.excerpt) + ' …</p>' : "") + '<div class="note">' + ic("info") + ' This site doesn’t allow its full article to be read here (it blocks outside readers, or didn’t answer). Use “Open on the original site” below.</div>';
-  $("avShare").onclick = () => share(a.title, a.title + " — " + a.source, "articles:" + (a.mine ? "m=" + encodeURIComponent(a.id) : "a=" + b64e({ t:a.title, u:a.link, s:a.source, h:a.host })));
+  $("avShare").onclick = () => share(a.title, a.title + " — " + a.source, "articles:" + (a.mine ? "m=" + encodeURIComponent(a.id) : "a=" + pkd({ t:a.title, u:a.link }, ["t","u"], ["u"])));
   if($("avMute")) $("avMute").onclick = () => { MUTED.add(a.host); saveMuted(); ART.open = null; loadAllArticles(true).then(() => inits.articles(true)); toast("Hidden: " + a.source); };
   window.scrollTo(0, 0);
 }
 inits.articles = async (force, id, arg) => {
   const root = $("p-articles");
-  if(arg && arg.indexOf("a=") === 0){ const o = b64d(arg.slice(2)); if(o && /^https?:\/\//.test(o.u || "")){ ART.open = { id:"s:" + o.u, title:o.t || "Article", link:o.u, source:o.s || hostOf(o.u), host:o.h || hostOf(o.u), date:0, excerpt:"", content:"", mine:false }; } }
+  if(arg && arg.indexOf("a=") === 0){ const o = upk(arg.slice(2), ["t","u"], ["u"]); if(o && /^https?:\/\//.test(o.u || "")){ ART.open = { id:"s:" + o.u, title:o.t || "Article", link:o.u, source:o.s || hostOf(o.u), host:o.h || hostOf(o.u), date:0, excerpt:"", content:"", mine:false }; } }
   else if(arg && arg.indexOf("m=") === 0){ const mid = decodeURIComponent(arg.slice(2)); const all = await loadAllArticles(); const f = all.find((x) => x.id === mid); if(f) ART.open = f; }
   if(ART.open){ root.innerHTML = '<div id="avBox"></div>'; drawArticleView(ART.open, $("avBox")); return; }
   root.innerHTML = '<h1>Articles</h1><p class="lead">Fresh writing from Catholic blogs and magazines, together with our own articles — all readable here. Hide any source from the Catholic Hub or from an article.</p><div class="field"><input class="f" id="arQ" placeholder="Filter articles…" aria-label="Filter articles"><select class="f" id="arSrc" style="max-width:220px" aria-label="Source"><option value="">All sources</option></select><select class="f" id="arSort" style="max-width:170px" aria-label="Sort"><option value="new">Newest first</option><option value="src">By source</option></select><button class="ghost" id="arRe">' + ic("refresh") + ' Refresh</button></div><div id="arList"><div class="empty">Loading articles…</div></div>';
@@ -273,7 +279,7 @@ function favHTML(x){
 }
 function bindFavs(root){ root.querySelectorAll("img.favimg").forEach((im) => { im.onload = () => { if(im.naturalWidth > 1){ im.classList.add("ok"); im.parentNode.classList.add("has"); } }; im.onerror = () => im.remove(); if(im.complete && im.naturalWidth > 1){ im.classList.add("ok"); im.parentNode.classList.add("has"); } }); }
 const isPinned = (x) => (S.pins || []).includes(x.u || x.n);
-const hubPick = (x) => S.editors && edList("hub").some((e) => { e = String(e.url || e.title || e).toLowerCase(); return e === (x.n || "").toLowerCase() || (x.u && hostOf(x.u) === hostOf(e.startsWith("http") ? e : "https://" + e)); }) ? 1 : 0;
+const hubPick = (x) => S.editors && edOn("hub") && edList("hub").some((e) => { e = String(e.url || e.title || e).toLowerCase(); return e === (x.n || "").toLowerCase() || (x.u && hostOf(x.u) === hostOf(e.startsWith("http") ? e : "https://" + e)); }) ? 1 : 0;
 function drawHub(){
   const root = $("p-hub"); const all = hubItems(); const cats = ["All"].concat([...new Set(all.map((x) => x.c))]); const q = HUBS.q.toLowerCase();
   const list = all.filter((x) => (HUBS.cat === "All" || x.c === HUBS.cat) && (!q || fz(q, x.n + " " + x.d + " " + x.c))).map((x, i) => ({ x, i })).sort((a, b) => (isPinned(b.x) - isPinned(a.x)) || (hubPick(b.x) - hubPick(a.x)) || (a.i - b.i)).map((o) => o.x);
@@ -307,7 +313,7 @@ function drawSettings(){
     '<div class="sw"><div class="sub"><b>Theme color</b><small>Default follows the liturgical color of the day. Pick any other color to keep it fixed.</small></div><select class="f" id="stLit" style="max-width:220px"><option value="today">Color of the day (default)</option><option value="green">Green</option><option value="violet">Violet</option><option value="rose">Rose</option><option value="red">Red</option><option value="white">White (ivory)</option><option value="black">Black</option><option value="plain">Original deep green (no theme)</option></select></div></div>' +
     '<h2 style="margin-top:24px">New or Traditional</h2><div class="card"><div class="sw"><div class="sub"><b>Default form</b><small>Calendar, readings and saint of the day open in this form</small></div><select class="f" id="stDef" style="max-width:220px"><option value="of">Ordinary Form (new)</option><option value="ef">Traditional (1962)</option></select></div>' +
     '<div class="sw"><div class="sub"><b>Show options for</b><small>Hide the other form’s toggles, calendar subscriptions and feast dates everywhere</small></div><select class="f" id="stShow" style="max-width:220px"><option value="both">Both forms</option><option value="ef">Traditional only</option><option value="of">New only</option></select></div></div>' +
-    '<h2 style="margin-top:24px">Pages</h2><div class="card"><p class="meta" style="margin-top:0">Choose which pages appear in the menu. Home and Settings are always on.</p>' + PAGES.filter((q) => q[0] !== "home" && q[0] !== "settings").map((q) => sw("tab_" + q[0], q[1], "", tabOn(q[0]))).join("") + '</div>' +
+    '<h2 style="margin-top:24px">Pages</h2><div class="card"><p class="meta" style="margin-top:0">Choose which pages appear in the menu and move them up or down. Home and Settings are always on.</p>' + '<div id="stPages"></div></div>' +
     '<h2 style="margin-top:24px">Editor’s choice</h2><div class="card">' + sw("stEd", "Show the editor’s choice", "The site’s editor can recommend prayers, Bible passages, saints, shop items, articles, podcasts and websites. Off by default.", !!S.editors) + '</div>' +
     '<div id="stExtra"></div><h2 style="margin-top:24px">Loading content</h2><div class="card">' + sw("stProxy", "Read articles and prayers inside the site", "Lets the site open articles, prayers and saints from other websites even when they don’t allow direct access.", S.proxy) +
     '</div>' +
@@ -328,9 +334,9 @@ function drawSettings(){
   $("stShow").onchange = () => { S.show = $("stShow").value; save(); };
   $("stProxy").onchange = () => { S.proxy = $("stProxy").checked; save(); };
   $("stFav").onchange = () => { S.favicons = $("stFav").checked; save(); };
-  $("stEd").onchange = () => { S.editors = $("stEd").checked; save(); settingsExtras(root); edRender(); };
-  settingsExtras(root);
-  PAGES.forEach((q) => { const el = $("tab_" + q[0]); if(el) el.onchange = () => { S.tabs = S.tabs || {}; S.tabs[q[0]] = el.checked; save(); buildNav(); route(true); }; });
+  $("stEd").onchange = () => { S.editors = $("stEd").checked; S.edTouched = true; edBtnSync(); save(); settingsExtras(root); edRender(); };
+  settingsExtras(root); collapsify(root);
+  drawPagesSetting(root, save);
   $("stCheck").onclick = runCheck;
   root.querySelectorAll("[data-un]").forEach((b) => b.onclick = () => { MUTED.delete(b.dataset.un); saveMuted(); SHOP.loading = null; SHOP.loaded = false; loadAllArticles(true); drawSettings(); });
   $("stReset").onclick = () => { if(confirm("Reset all settings and hidden sources?")){ ["sa_settings", "sa_muted", "sa_form", "sa_hub_custom"].forEach((k) => { try{ localStorage.removeItem(k); }catch(e){} }); location.reload(); } };
@@ -359,11 +365,11 @@ inits.settings = () => drawSettings();
 
 /* ---------- boot ---------- */
 async function loadConfig(){
-  try{ const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3000); const r = await fetch("config.json?v=" + Date.now() % 1e7, { signal:ctl.signal, cache:"no-cache" }); clearTimeout(t); if(r.ok){ const c = await r.json(); if(c && typeof c.helper === "string") SITE.helper = c.helper.trim(); if(c && c.editors && typeof c.editors === "object") SITE.editors = c.editors; } }catch(e){}
+  try{ const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3000); const r = await fetch("config.json?v=" + Date.now() % 1e7, { signal:ctl.signal, cache:"no-cache" }); clearTimeout(t); if(r.ok){ const c = await r.json(); if(c && typeof c.helper === "string") SITE.helper = c.helper.trim(); if(c && c.editors && typeof c.editors === "object") SITE.editors = c.editors; if(c && typeof c.editorsDefault === "boolean" && !S.edTouched){ S.editors = c.editorsDefault; try{ edBtnSync(); edRender(); const st = $("stEd"); if(st) st.checked = S.editors; }catch(_){} } } }catch(e){}
 }
 async function boot(){
   await loadConfig();
-  buildNav(); initMenu(); applyLit(); renderChrome(); watchErrors(); topSearchInit();
+  buildNav(); initMenu(); applyLit(); renderChrome(); watchErrors(); topSearchInit(); edToggleBtn();
   $("formBtn").onclick = () => setForm(form() === "ef" ? "of" : "ef");
   $("litBtn").onclick = () => go("calendar"); $("brand").onclick = () => go("home");
   $("themeBtn").onclick = () => { const dark = document.documentElement.dataset.theme === "dark"; S.theme = dark ? "light" : "dark"; saveS(); applyLit(); };
@@ -374,7 +380,7 @@ async function boot(){
 }
 
 /* ---------- Podcasts ---------- */
-const POD = { q:"", art:{}, eps:{} };
+const POD = { q:"", art:{}, eps:{}, feed:{} };
 try{ POD.art = JSON.parse(localStorage.getItem("sa_pod") || "{}"); }catch(e){}
 const podSave = () => { try{ localStorage.setItem("sa_pod", JSON.stringify(POD.art)); }catch(e){} };
 const podKey = (p) => p[0];
@@ -384,15 +390,16 @@ async function podLookup(p){
   const byId = p[5] && p[5].id; const j = await getJSON(byId ? "https://itunes.apple.com/lookup?id=" + byId : "https://itunes.apple.com/search?media=podcast&limit=5&term=" + encodeURIComponent(p[4] || p[0]), { direct:true, ms:9000 });
   const w = podWords(p[0]); let best = null;
   (j.results || []).forEach((r) => { const n = (r.collectionName || "").toLowerCase(); if(!best && (byId || (w.length && w.every((x) => n.includes(x))))) best = r; });
-  const out = best ? { img:best.artworkUrl100 ? best.artworkUrl100.replace(/100x100/, "300x300") : "", apple:best.collectionViewUrl || "", rss:best.feedUrl || "", t:Date.now() } : { img:"", apple:"", rss:"", t:Date.now() };
+  const out = best ? { img:best.artworkUrl100 ? best.artworkUrl100.replace(/100x100/, "300x300") : "", apple:best.collectionViewUrl || "", rss:(p[5] && p[5].rss) || best.feedUrl || "", t:Date.now() } : { img:"", apple:"", rss:(p[5] && p[5].rss) || "", t:Date.now() };
   POD.art[k] = out; podSave(); return out;
 }
 const podSlug = (p) => p[0].toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const podImg = (p, a) => (a && a.img) || "";
 const podOwn = (p) => !!(p[5] && p[5].own);
 function podCard(p, i, flag){
   const a = POD.art[podKey(p)] || {}; const own = podOwn(p), canPlay = (p[5] && p[5].eps) || a.rss;
   const apple = a.apple || (p[5] && p[5].id ? "https://podcasts.apple.com/us/podcast/id" + p[5].id : "https://podcasts.apple.com/us/search?term=" + encodeURIComponent(p[4] || p[0]));
-  return '<div class="card pod" data-i="' + i + '"><div class="podart">' + (a.img ? '<img src="' + esc(a.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : ic("headphones")) + '</div><div class="podbody"><h3>' + esc(p[0]) + (flag ? ' <span class="chip" style="cursor:default">' + flag + "</span>" : "") + '</h3><div class="meta">' + esc(p[1]) + "</div><p>" + esc(p[2]) + '</p><div class="row">' +
+  return '<div class="card pod" data-i="' + i + '"><div class="podart">' + (podImg(p, a) ? '<img src="' + esc(podImg(p, a)) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : ic("headphones")) + '</div><div class="podbody"><h3>' + esc(p[0]) + (flag ? ' <span class="chip" style="cursor:default">' + flag + "</span>" : "") + '</h3><div class="meta">' + esc(p[1]) + "</div><p>" + esc(p[2]) + '</p><div class="row">' +
     (canPlay ? '<a class="primary" href="#podcasts:' + podSlug(p) + '">' + ic("headphones") + " Episodes</a>" : "") +
     (own ? "" : '<a class="' + (canPlay ? "ghost" : "primary") + '" target="_blank" rel="noopener" href="' + esc(apple) + '">Apple Podcasts ↗</a><a class="ghost" target="_blank" rel="noopener" href="https://open.spotify.com/search/' + encodeURIComponent(p[4] || p[0]) + '">Spotify ↗</a>') +
     (p[3] ? '<a class="ghost" target="_blank" rel="noopener" href="' + esc(p[3]) + '">Website ↗</a>' : "") +
@@ -412,12 +419,13 @@ function parseEpisodes(xml){
 async function podEpisodes(i){
   const p = PODCASTS[i]; let list = POD.eps[p[0]]; if(list) return list;
   if(p[5] && p[5].eps) list = p[5].eps.map((e) => ({ t:e[0], u:e[1], d:0, g:e[2], s:"", n:0, kf:!!e[3] }));
-  else { let a = POD.art[podKey(p)]; if(!a || !a.rss){ a = await podLookup(p); } if(!a.rss) throw new Error("no feed"); list = parseEpisodes(await getText(a.rss, { ms:25000, check:(t) => /<(rss|feed)\b/i.test(t) })); }
+  else { let a = POD.art[podKey(p)]; if(!a || !a.rss){ a = await podLookup(p); } if(!a.rss) throw new Error("no feed"); list = POD.feed[a.rss] || (POD.feed[a.rss] = parseEpisodes(await getText(a.rss, { ms:45000, check:(t) => /<(rss|feed)\b/i.test(t) })));
+    const x = p[5]; if(x && x.only){ const re = new RegExp(x.only, "i"); list = list.filter((e) => re.test(e.t)); } else if(x && x.not){ const re = new RegExp(x.not, "i"); list = list.filter((e) => !re.test(e.t)); } }
   POD.eps[p[0]] = list; return list;
 }
 function podList(){
   const q = POD.q.trim().toLowerCase(); const ed = edList("podcasts").map((x) => String(x.title || x).toLowerCase());
-  let list = PODCASTS.map((p, i) => ({ p, i, pick:S.editors && ed.some((e) => p[0].toLowerCase() === e) })).filter((x) => !q || fz(q, x.p[0] + " " + x.p[1] + " " + x.p[2]));
+  let list = PODCASTS.map((p, i) => ({ p, i, pick:S.editors && edOn("podcasts") && ed.some((e) => p[0].toLowerCase() === e) })).filter((x) => !q || fz(q, x.p[0] + " " + x.p[1] + " " + x.p[2]));
   return list.sort((a, b) => (b.pick - a.pick));
 }
 function drawPodList(){

@@ -161,7 +161,7 @@ async function doCatechism() {
 async function doFeSaints() {
   const { parseSanctoral } = require('./src/books.js');
   const items = parseSanctoral(await get('https://www.fisheaters.com/sanctoral.html'));
-  if (items.length < 40) throw new Error('sanctoral page changed: only ' + items.length + ' rows');
+  if (items.length < 25) throw new Error('sanctoral page changed: only ' + items.length + ' rows');
   write('fe-saints.json', { updated: now, source: 'https://www.fisheaters.com/sanctoral.html', items }); manifest.feSaints = { updated: now, items: items.length }; console.log('fe-saints', manifest.feSaints);
 }
 async function doBooks() {

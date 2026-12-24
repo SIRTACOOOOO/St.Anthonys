@@ -39,15 +39,23 @@ function parseMiracles(html, base){
   return { items, panels };
 }
 function parseSanctoral(html){
-  const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  const txt = (s) => s.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;/g, "’").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
-  const out = []; let mon = "";
+  const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"], M3 = MON.map((m) => m.slice(0, 3).toLowerCase());
+  const txt = (s) => s.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|&#8217;/g, "’").replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ").trim();
+  const MRE = new RegExp("^(" + MON.join("|") + ")\\b", "i"), RANK = /^(cl\b|white|red|green|violet|purple|black|rose|\d\s*(cl|class)|com\.?|comm\.?|vigil|sunday|simple|double|semi)/i;
+  const out = [], seen = new Set(); let mon = "";
+  const add = (d, m, name) => { name = String(name).replace(/\s*\/\s*/g, " / ").replace(/\s+/g, " ").trim().replace(/^[:\-–\s]+/, ""); if(name.length < 3 || name.length > 140 || RANK.test(name)) return; const date = (m ? m + " " : "") + d; const k = date + "|" + name.toLowerCase(); if(seen.has(k)) return; seen.add(k); out.push({ name, date, href:"" }); };
+  const DAT = /^(\d{1,2})(?:\s*([A-Za-z]{3,9})\.?)?\s*[:.]?$/;
+  const dm = (d, w) => { const x = w ? M3.indexOf(String(w).slice(0, 3).toLowerCase()) : -1; return x >= 0 ? MON[x].slice(0, 3) : (w ? "" : mon); };
   (String(html).match(/<tr[\s\S]*?<\/tr>/gi) || []).forEach((tr) => {
-    const tds = (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(txt); if(!tds.length || tds.length > 3) return;
-    const j = tds.join(" "); const mm = j.match(new RegExp("^(" + MON.join("|") + ")\\b", "i"));
-    if(mm && !/^\d/.test(tds[0]) && j.length < 120){ mon = mm[1].slice(0, 3); return; }
-    if(tds.length >= 2 && /^\d{1,2}$/.test(tds[0]) && tds[1] && tds[1].length < 140) out.push({ name:tds[1].replace(/\s*\/\s*/g, " / "), date:(mon ? mon + " " : "") + tds[0], href:"" });
+    const tds = (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(txt).filter((x) => x !== ""); if(!tds.length || tds.length > 6) return;
+    const j = tds.join(" "); if(MRE.test(j) && !/^\d/.test(tds[0]) && j.length < 140){ mon = j.match(MRE)[1].slice(0, 3); return; }
+    const m = tds[0].match(DAT); if(m && tds[1] && (!m[2] || dm(m[1], m[2]))) add(m[1], dm(m[1], m[2]), tds[1]);
   });
+  if(out.length < 25){
+    mon = ""; const lines = String(html).replace(/<\/(tr|p|div|li|h\d)>|<br\s*\/?>/gi, "\n").replace(/<\/t[dh]>/gi, " | ").split("\n").map(txt).filter(Boolean);
+    lines.forEach((ln) => { if(MRE.test(ln) && ln.length < 140 && !/^\d/.test(ln)){ mon = ln.match(MRE)[1].slice(0, 3); return; }
+      const m = ln.replace(/^\|\s*/, "").match(/^(\d{1,2})(?:\s+([A-Za-z]{3,9}))?\.?\s*[:|\-–]?\s*\|?\s*(.+)$/); if(m && /^[A-Za-z]/.test(m[3]) && (!m[2] || dm(m[1], m[2]))) add(m[1], dm(m[1], m[2]), m[3].split("|")[0]); });
+  }
   return out;
 }
 if(typeof module !== "undefined" && module.exports) module.exports = { parseLibrary, parseSanctoral, parseMiracles };

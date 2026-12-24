@@ -73,3 +73,25 @@ Visitors only see these if they turn on **Settings → Editor's choice** (off by
 - **Top bar search**, **Home page** section toggles, and (when Editor’s choice is on) **show on the right side** and per-kind choices are all in Settings.
 - Run **Actions → Refresh data** once so the Books list and the FishEaters saints snapshot are created.
 - Paste the newest `tools/cors-worker.js` into your Cloudflare Worker and press Deploy (adds keepthefaith.org, miracolieucaristici.org and PDF page-range support for the book reader).
+
+## Your own icon on an article
+
+At the top of an article file (next to `title:` and `date:`), add a line like:
+
+```
+icon: icons/ours.png
+```
+
+That picture is shown beside the article instead of the site’s default icon. Upload the picture to the `icons` folder (or use a full web address). Only use pictures you own or have permission to use.
+
+## Editor copy (pick things, then export config.json)
+
+Open `https://sirtacooooo.github.io/St.Anthonys/editor.html` (a copy of the site for the editor; it isn’t linked from the main site).
+
+1. Browse as usual. On prayers, saints, articles (and the source list), shop items and shops, podcasts, Catholic Hub sites, Catechism pages and selected Bible verses, press **☆ Pick**. Prayers with Latin have a separate **Pick (Latin)**.
+2. Open **★ Editor’s picks** (bottom left) to review or remove picks. Tick **Editor’s choice is on by default** if visitors should see it without turning it on.
+3. Press **Download config.json** and upload it to the repository, replacing the old `config.json`. (It keeps your helper address.) Use **Import…** to load an existing config.json and keep editing.
+
+The editor copy saves its own picks in your browser and never touches the public site’s settings.
+
+`config.json` also has `"editorsDefault": true` or `false`: whether Editor’s choice is on for visitors who haven’t chosen themselves.

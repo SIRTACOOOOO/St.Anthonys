@@ -124,7 +124,7 @@ async function loadChapter(bookId, ch, hl){
       else if(SEL.set.has(n)) SEL.set.delete(n); else { SEL.set.add(n); SEL.last = n; }
       drawSel(); };
       p.onclick = tog; p.onkeydown = (e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); tog(e); } }; });
-    $("shCh").onclick = () => share(bname + " " + ch, bname + " " + ch + " (" + SEL.tr + ")", "bible:" + bname + " " + ch + "|" + B.src);
+    $("shCh").onclick = () => share(bname + " " + ch, bname + " " + ch + " (" + SEL.tr + ")", "bible:" + bname + " " + ch + (B.src === "drb" ? "" : "|" + B.src));
     $("bibleNav").hidden = false; const first = out.querySelector(".hl"); if(first) first.scrollIntoView({ block:"center" });
     return true;
   }catch(e){
@@ -172,7 +172,7 @@ async function initBible(){
 }
 inits.bible = async (force, id, arg) => {
   if(!B.ready) B.ready = initBible(); await B.ready;
-  if(arg){ const parts = arg.split("|"); await bibleRefGo(parts[0], parts[1] || "hao:BSB"); }
+  if(arg){ const parts = arg.split("|"); await bibleRefGo(parts[0], parts[1] || "drb"); }
   else if(BIBLE_Q){ const q = BIBLE_Q; BIBLE_Q = ""; $("bibleSearch").value = q; $("bibleSearchGo").click(); }
   else if(!$("bibleOut").innerHTML) loadChapter("john", 1);
 };
@@ -324,7 +324,7 @@ inits.catechism = (force, id, arg) => {
 
 /* ---------- Prayers ---------- */
 const FE = "https://www.fisheaters.com/";
-const PR = { src:"built", q:"", lang:"en", open:null, fe:null, plOpen:null };
+const PR = { src:"built", q:"", lang:"en", open:null, fe:null, plOpen:null, g:new Set(), kind:(typeof S !== "undefined" && S.defForm === "ef") ? "ef" : "of" };
 const PRAYER_LINKS = [
   ["USCCB — Prayers","https://www.usccb.org/prayers","Prayers for every occasion"],["EWTN — Devotions & Prayers","https://www.ewtn.com/catholicism/devotions","Rosary, chaplets and novenas"],
   ["Vatican — Compendium prayers","https://www.vatican.va/archive/ENG0015/__P7C.HTM","Prayers from the Catechism"],["New Advent — Prayers","https://www.newadvent.org/prayers/","Classic prayers"],
@@ -343,14 +343,39 @@ async function loadFEPrayers(){
 }
 function prayerCard(p){
   const la = PR.lang === "la" && p.la; const text = la ? p.la : p.en;
-  return '<div class="reader" style="margin-bottom:14px" id="pr-' + p.id + '"><h2>' + esc(p.t) + "</h2>" + (p.la ? '<div class="chips"><button class="chip" data-l="en" aria-pressed="' + !la + '">English</button><button class="chip" data-l="la" aria-pressed="' + !!la + '">Latin</button></div>' : "") + '<div class="para">' + esc(text) + '</div><p class="row"><button class="ghost" data-sh="' + p.id + '">' + ic("share") + ' Share</button><button class="ghost" data-cp="' + p.id + '">' + ic("copy") + " Copy</button></p></div>";
+  return '<div class="reader" style="margin-bottom:14px" id="pr-' + p.id + '"><h2>' + esc(p.t) + (edPickPrayer(p) ? EDCHIP : "") + "</h2>" + (p.la ? '<div class="chips"><button class="chip" data-l="en" aria-pressed="' + !la + '">English</button><button class="chip" data-l="la" aria-pressed="' + !!la + '">Latin</button></div>' : "") + '<div class="para">' + esc(text) + '</div><p class="row"><button class="ghost" data-sh="' + p.id + '">' + ic("share") + ' Share</button><button class="ghost" data-cp="' + p.id + '">' + ic("copy") + " Copy</button></p></div>";
+}
+const prText = (id) => { const p = PRAYERS.find((x) => x.id === id); return p ? (PR.lang === "la" && p.la ? p.la : p.en) : ""; };
+function prGroup(id, title, inner, note, force){ const open = force || PR.g.has(id); return '<details class="card bkgrp prgrp" data-g="' + id + '"' + (open ? " open" : "") + "><summary><b>" + title + "</b>" + (note ? ' <span class="meta">' + note + "</span>" : "") + "</summary>" + inner + "</details>"; }
+const kindSwitch = (what) => '<div class="row kindrow" style="margin:6px 0 12px;flex-wrap:wrap"><span class="meta">Showing: <b>' + (PR.kind === "ef" ? "Traditional Latin Mass (1962)" : "New Mass (Ordinary Form)") + '</b></span><button class="ghost" data-kind="1">Switch to the ' + (PR.kind === "ef" ? "New Mass" : "Traditional Latin Mass") + "</button></div>";
+const langSwitch = () => '<div class="chips"><button class="chip" data-l="en" aria-pressed="' + (PR.lang !== "la") + '">English</button><button class="chip" data-l="la" aria-pressed="' + (PR.lang === "la") + '">Latin</button></div>';
+function massHTML(){
+  const parts = PR.kind === "ef" ? MASS_EF : MASS_OF; const la = PR.lang === "la";
+  return kindSwitch() + langSwitch() + parts.map((m) => {
+    let h = '<div class="mpart"><h4>' + esc(m[0]) + "</h4>" + (m[1] ? '<p class="meta">' + esc(m[1]) + "</p>" : "");
+    const body = la ? (m[2] || m[3]) : (m[3] || m[2]); if(body) h += '<div class="para">' + esc(body) + "</div>";
+    m.slice(4).forEach((t) => { if(t === "readings") h += '<p><a class="ghost" href="#readings">Today’s readings</a></p>'; else if(t === "credo" || t === "pater"){ const id = MASS_REF[t]; h += '<div class="para">' + esc(prText(id)) + "</div>"; } else if(/^bible:/.test(t)) h += '<p><a class="ghost" href="#' + esc(t) + '">Read it in the Bible</a></p>'; else if(/℣/.test(t)) h += '<div class="para">' + esc(t) + "</div>"; });
+    return h + "</div>"; }).join("") + (PR.kind === "of" ? '<p class="meta">' + esc(MASS_NOTE_OF) + ' <a href="https://www.usccb.org/prayer-and-worship/the-mass" target="_blank" rel="noopener">USCCB: The Mass ↗</a></p>' : '<p class="meta">Latin text of the 1962 Missal with a traditional English rendering. The Canon is prayed silently by the priest.</p>');
+}
+function officeHTML(){
+  const hrs = PR.kind === "ef" ? OFFICE_EF : OFFICE_OF; const lk = OFFICE_LINKS[PR.kind];
+  return kindSwitch() + '<p class="meta">The Divine Office is the Church’s daily prayer, built mainly from the Psalms. ' + (PR.kind === "ef" ? "The traditional Roman Breviary has eight hours." : "The Liturgy of the Hours has five hours.") + '</p><div class="list">' + hrs.map((h) => '<div class="item" style="cursor:default"><span><b>' + esc(h[0]) + "</b><small>" + esc(h[1]) + " · " + esc(h[2]) + "</small></span></div>").join("") + '</div><h4 style="margin:14px 0 6px">Pray it today</h4><div class="list">' + lk.map((l) => '<a class="item" href="' + l[1] + '" target="_blank" rel="noopener"><span><b>' + esc(l[0]) + "</b><small>" + esc(l[2]) + '</small></span><span class="go">Open ' + ic("external") + "</span></a>").join("") + "</div>";
+}
+function builtGroups(){
+  const d = new Date(); const dec = d.getMonth() === 11 ? d.getDate() : 0; let h = "";
+  PRAYER_GROUPS.forEach((g) => { const l = PRAYERS.filter((p) => PRAYER_CAT[p.id] === g[0]); if(l.length) h += prGroup(g[0], g[1], l.map(prayerCard).join(""), "(" + l.length + ")"); });
+  h += prGroup("mass", "The Mass", massHTML(), "Order of the Mass, New or Traditional");
+  h += prGroup("office", "The Divine Office", officeHTML(), "The hours of the day");
+  h += prGroup("oant", "The O Antiphons", '<p class="meta">Sung before and after the Magnificat at Vespers from December 17 to 23, and the source of “O Come, O Come, Emmanuel”.</p>' + OANT.map((o) => (dec === o.day ? '<p class="chip" style="cursor:default">Today’s antiphon</p>' : "") + prayerCard(o)).join(""), "(Dec 17–23)", dec >= 17 && dec <= 24 && PR.g.size === 0);
+  h += prGroup("litanies", "Litanies", '<p class="meta">Each litany has its own section.</p>' + LITANIES.map((l) => '<details class="bksub" data-g="' + l.id + '"' + (PR.g.has(l.id) ? " open" : "") + "><summary><b>" + esc(l.t) + "</b></summary>" + prayerCard(l) + "</details>").join(""), "(" + LITANIES.length + ")");
+  return h;
 }
 function drawPrayers(){
   const root = $("p-prayers"); const f = S.show;
   let body = "";
   if(PR.src === "built"){
-    const q = PR.q.toLowerCase(); const list = PRAYERS.filter((p) => !q || fz(q, p.t + " " + p.en + " " + (p.tags || "")));
-    body = list.length ? (PR.open ? list.filter((p) => p.id === PR.open) : list.slice(0, 40)).map(prayerCard).join("") + (PR.open ? '<p><button class="ghost" id="allPr">Show all prayers</button></p>' : "") : '<div class="empty">No prayers match.</div>';
+    const q = PR.q.toLowerCase(); const list = PRAYERS.filter((p) => !q || fz(q, p.t + " " + p.en + " " + (p.tags || ""))).map((p, i) => ({ p, i, e:edPickPrayer(p) ? 1 : 0 })).sort((a, b) => (b.e - a.e) || (a.i - b.i)).map((o) => o.p);
+    body = PR.open ? list.filter((p) => p.id === PR.open).map(prayerCard).join("") + '<p><button class="ghost" id="allPr">Show all prayers</button></p>' : q ? (list.length ? list.slice(0, 40).map(prayerCard).join("") : '<div class="empty">No prayers match.</div>') : builtGroups();
   } else if(PR.src === "pl"){
     body = '<div id="plBox"></div>';
   } else if(PR.src === "fe"){
@@ -362,6 +387,8 @@ function drawPrayers(){
   root.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { PR.src = b.dataset.s; PR.open = null; drawPrayers(); });
   if($("prQ")) $("prQ").oninput = () => { PR.q = $("prQ").value; PR.open = null; const pos = $("prQ").selectionStart; if(PR.src === "built") drawPrayers(); else if(PR.src === "pl") drawPL(); else drawFE(); const e = $("prQ"); if(e){ e.focus(); e.setSelectionRange(pos, pos); } };
   root.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { PR.lang = b.dataset.l; drawPrayers(); });
+  root.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { PR.kind = PR.kind === "ef" ? "of" : "ef"; PR.g.add("mass"); drawPrayers(); });
+  root.querySelectorAll("details[data-g]").forEach((d) => d.addEventListener("toggle", () => { if(d.open) PR.g.add(d.dataset.g); else PR.g.delete(d.dataset.g); }));
   root.querySelectorAll("[data-sh]").forEach((b) => b.onclick = () => { const p = PRAYERS.find((x) => x.id === b.dataset.sh); share(p.t, p.t + "\n\n" + (PR.lang === "la" && p.la ? p.la : p.en), "prayer:" + p.id); });
   root.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { const p = PRAYERS.find((x) => x.id === b.dataset.cp); try{ await navigator.clipboard.writeText(p.t + "\n\n" + (PR.lang === "la" && p.la ? p.la : p.en)); toast("Copied"); }catch(e){} });
   if($("allPr")) $("allPr").onclick = () => { PR.open = null; drawPrayers(); };
