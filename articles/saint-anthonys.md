@@ -5,7 +5,7 @@ date: 2026-12-23
 summary: Thank you for using this website. God bless.
 tags: website
 icon: articles/images/icon-512.png
-source:
+source: https://sirtacooooo.github.io/St.Anthonys/#articles:m=mine%3Asaint-anthonys.md
 ---
 
 ## Saint Anthony's Catholic Search
