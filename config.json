@@ -16,12 +16,8 @@
     ],
     "articles": [
       {
-        "title": "O antiphons",
-        "url": "https://wdtprs.com/o-antiphons/"
-      },
-      {
         "title": "Saint Anthony's Catholic Search",
-        "url": "https://sirtacooooo.github.io/St.Anthonys/#articles:m=mine%3Asaint-anthonys.md"
+        "mine": "saint-anthonys.md"
       }
     ],
     "writers": [
