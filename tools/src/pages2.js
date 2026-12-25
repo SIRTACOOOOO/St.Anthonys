@@ -53,13 +53,21 @@ async function showSaintPage(title, url, srcName, sel){
   v.innerHTML = '<p><button class="ghost" id="svBack">' + ic("prev") + ' Back to saints</button></p><div class="reader"><div class="kicker">' + ic("star") + esc(srcName) + "</div><h2>" + esc(title) + '</h2><div class="row" style="margin-bottom:10px">' + feastChips(title) + "</div>" + body + '<p class="meta">Shown here for reading; all rights remain with ' + esc(srcName) + '. <a href="' + esc(url) + '" target="_blank" rel="noopener">Open the original ↗</a></p><p class="row"><button class="ghost" id="svShare">' + ic("share") + " Share</button></p></div>";
   $("svBack").onclick = () => { v.innerHTML = ""; }; $("svShare").onclick = () => share(title, title + " — Saints", "saint:" + encodeURIComponent(title));
 }
+function nameVariants(name){
+  const out = [name]; const add = (x) => { x = String(x).replace(/\s+/g, " ").trim(); if(x.length > 2 && out.indexOf(x) < 0) out.push(x); };
+  const a = name.replace(/\(.*?\)/g, " "); add(a); const b = a.split(",")[0]; add(b);
+  const c = b.replace(/\b(feast|solemnity|commemoration|memorial|octave day|octave|vigil|of the|of our lord|of our lady|of|our lord|our lady|the)\b/gi, " "); add(c);
+  const d = b.replace(/^(feast|solemnity|commemoration)\s+of\s+(the\s+)?/i, "").replace(/\s+of\s+our\s+(lord|lady)\b.*$/i, ""); add(d);
+  const e = d.replace(/^(st|saint|ss|sts)\.?\s+/i, ""); add(e);
+  return out;
+}
 async function openSaint(name, pref, direct){
   const v = $("saintView"); v.innerHTML = '<div class="empty">Finding “' + esc(name) + "”…</div>"; v.scrollIntoView({ block:"start" });
   const order = pref === "na" ? ["na", "fe"] : ["fe", "na"];
   for(const s of order){
     try{
       if(s === "fe" && !isMuted(FE)){ const hit = direct && direct.href ? direct : bestMatch((await loadFESaints()).filter((x) => x.href), name); if(hit && hit.href){ await showSaintPage(hit.name, hit.href, "FishEaters", []); return; } }
-      if(s === "na" && !isMuted("https://www.newadvent.org")){ const hit = direct && direct.href && /newadvent/.test(direct.href) ? direct : bestMatch(await searchNA(name), name); if(hit){ await showSaintPage(hit.name, hit.href, "New Advent (Catholic Encyclopedia)", ["#springfield2", ".entry-content"]); return; } }
+      if(s === "na" && !isMuted("https://www.newadvent.org")){ let hit = direct && direct.href && /newadvent/.test(direct.href) ? direct : null; if(!hit){ for(const v2 of nameVariants(name)){ hit = bestMatch(await searchNA(v2), v2); if(hit) break; } } if(hit){ await showSaintPage(hit.name, hit.href, "New Advent (Catholic Encyclopedia)", ["#springfield2", ".entry-content"]); return; } }
     }catch(e){}
   }
   v.innerHTML = '<div class="err">I couldn’t load an article for “' + esc(name) + '” inside the site (the source may block reading, or has no page under that name). <div class="row" style="margin-top:8px"><button class="ghost" id="svWeb">Search the web for it ↗</button><a class="ghost" target="_blank" rel="noopener" href="https://www.newadvent.org/cathen/">New Advent index ↗</a><a class="ghost" target="_blank" rel="noopener" href="' + FE + 'customs.html">FishEaters calendar ↗</a></div></div>';
@@ -141,6 +149,8 @@ function drawShop(){
 }
 const b64e = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const SHORT_U = (s) => String(s || "").replace(/^https:\/\/(www\.)?/, (m, w) => w ? "~" : "");
+const cleanArtUrl = (u) => { try{ const x = new URL(u); [...x.searchParams.keys()].forEach((k) => { if(/^(utm_|fbclid|gclid|mc_|ref|source|igshid)/i.test(k)) x.searchParams.delete(k); }); x.hash = ""; return x.href.replace(/\/$/, ""); }catch(e){ return u; } };
+const slugTitle = (u) => { try{ const s = decodeURIComponent(new URL(u).pathname.split("/").filter(Boolean).pop() || "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[-_]+/g, " ").trim(); return s ? s.replace(/\b\w/g, (c) => c.toUpperCase()) : "Shared article"; }catch(e){ return "Shared article"; } };
 const pkd = (o, keys, uk) => b64e(keys.map((k) => { const v = o[k]; return v == null || v === "" ? "" : uk.indexOf(k) >= 0 ? SHORT_U(v) : v; }));
 const upk = (s, keys, uk) => { const d = b64d(s); if(!d) return null; if(!Array.isArray(d)) return d; const o = {}; keys.forEach((k, i) => { let v = d[i] == null ? "" : d[i]; if(v && uk.indexOf(k) >= 0) v = v[0] === "~" ? "https://www." + v.slice(1) : /^https?:/.test(v) ? v : "https://" + v; o[k] = v; }); return o; };
 const b64d = (t) => { try{ return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, "+").replace(/_/g, "/"))))); }catch(e){ return null; } };
@@ -161,11 +171,12 @@ inits.shopping = (force, id, arg) => { drawShop(); showSharedProduct(arg); loadS
 /* ---------- Articles ---------- */
 const ART = { items:[], loaded:false, loading:null, open:null, errors:[] };
 const okImg = (u) => /^(https?:\/\/\S+|(?!\w+:)[\w ./%-]+\.(png|jpe?g|webp|gif|svg))$/i.test(String(u || "").trim());
+const hiRes = (u) => { try{ return u.replace(/-\d{2,4}x\d{2,4}(\.(?:jpe?g|png|webp|gif))(\?.*)?$/i, "$1").replace(/([?&])(w|width|h|height|resize|fit|quality|q)=[^&]*/gi, "$1").replace(/[?&]+$/, "").replace(/\?&/, "?"); }catch(e){ return u; } };
 function feedImg(it, full, desc){
-  let u = ""; const m = [...it.getElementsByTagName("*")].find((e) => /^(media:)?(thumbnail|content)$/i.test(e.tagName) && e.getAttribute("url") && (/thumbnail/i.test(e.tagName) || /image/i.test(e.getAttribute("type") || e.getAttribute("medium") || "image")));
-  if(m) u = m.getAttribute("url"); if(!u){ const en = [...it.getElementsByTagName("enclosure")].find((e) => /image/i.test(e.getAttribute("type") || "")); if(en) u = en.getAttribute("url"); }
-  if(!u){ const t = (full || "") + (desc || ""); const x = t.match(/<img[^>]+src=["']([^"']+)["']/i); if(x) u = x[1].replace(/&amp;/g, "&"); }
-  return okImg(u) && /^https?:/i.test(u) ? u : "";
+  let u = ""; const cands = [...it.getElementsByTagName("*")].filter((e) => /^(media:)?(thumbnail|content)$/i.test(e.tagName) && e.getAttribute("url") && (/thumbnail/i.test(e.tagName) || /image/i.test(e.getAttribute("type") || e.getAttribute("medium") || "image")));
+  cands.sort((a, b) => (+b.getAttribute("width") || 0) - (+a.getAttribute("width") || 0)); if(cands[0]) u = cands[0].getAttribute("url"); if(!u){ const en = [...it.getElementsByTagName("enclosure")].find((e) => /image/i.test(e.getAttribute("type") || "")); if(en) u = en.getAttribute("url"); }
+  if(!u){ const t = (full || "") + (desc || ""); const xs = [...t.matchAll(/<img[^>]+src=["']([^"']+)["']/gi)].map((x) => x[1].replace(/&amp;/g, "&")).filter((s) => !/(pixel|spacer|1x1|avatar|emoji|gravatar)/i.test(s)); if(xs[0]) u = xs[0]; }
+  u = u ? hiRes(u) : u; return okImg(u) && /^https?:/i.test(u) ? u : "";
 }
 function parseFeed(xml, f){
   const doc = new DOMParser().parseFromString(xml, "text/xml"); if(doc.querySelector("parsererror")) throw new Error("bad feed");
@@ -173,7 +184,7 @@ function parseFeed(xml, f){
     const g = (t) => { const e = it.getElementsByTagName(t)[0]; return e ? e.textContent.trim() : ""; };
     let link = g("link"); const le = it.getElementsByTagName("link")[0]; if(le && le.getAttribute("href")) link = le.getAttribute("href");
     const full = g("content:encoded") || g("encoded") || g("content"); const desc = g("description") || g("summary") || "";
-    return { id:f.id + ":" + link, title:cleanText(g("title")), link, date:new Date(g("pubDate") || g("published") || g("updated") || 0).getTime() || 0, source:f.name, host:hostOf(f.site), excerpt:cleanText(desc).slice(0, 260), content:full.length > 400 ? full : "", mine:false, img:feedImg(it, full, desc) };
+    return { id:f.id + ":" + link, title:cleanText(g("title")), link, date:new Date(g("pubDate") || g("published") || g("updated") || 0).getTime() || 0, source:f.name, host:hostOf(f.site), excerpt:cleanText(desc).slice(0, 260), cats:[...it.getElementsByTagName("category")].map((c) => c.textContent.trim()).join(" ").slice(0, 200), content:full.length > 400 ? full : "", mine:false, img:feedImg(it, full, desc) };
   }).filter((a) => a.title && a.link);
 }
 function md(src){
@@ -244,18 +255,23 @@ async function drawArticleView(a, box){
   if(!body && a.link){ try{ const html = await getText(a.link, { ms:20000 }); body = clean(mainOf(html, ["article .entry-content", ".entry-content", ".post-content", ".article-content", "article", "main"]), a.link); }catch(e){} }
   const plain = body.replace(/<[^>]+>/g, "").trim();
   $("avBody").innerHTML = plain.length > 200 ? body : (a.excerpt ? '<p>' + esc(a.excerpt) + ' …</p>' : "") + '<div class="note">' + ic("info") + ' This site doesn’t allow its full article to be read here (it blocks outside readers, or didn’t answer). Use “Open on the original site” below.</div>';
-  $("avShare").onclick = () => share(a.title, a.title + " — " + a.source, "articles:" + (a.mine ? "m=" + encodeURIComponent(a.id) : "a=" + pkd({ t:a.title, u:a.link }, ["t","u"], ["u"])));
+  $("avShare").onclick = () => share(a.title, a.title + " — " + a.source, "articles:" + (a.mine ? "m=" + encodeURIComponent(a.id) : "a=" + pkd({ u:cleanArtUrl(a.link) }, ["u"], ["u"])));
   if($("avMute")) $("avMute").onclick = () => { MUTED.add(a.host); saveMuted(); ART.open = null; loadAllArticles(true).then(() => inits.articles(true)); toast("Hidden: " + a.source); };
   window.scrollTo(0, 0);
 }
 inits.articles = async (force, id, arg) => {
   const root = $("p-articles");
-  if(arg && arg.indexOf("a=") === 0){ const o = upk(arg.slice(2), ["t","u"], ["u"]); if(o && /^https?:\/\//.test(o.u || "")){ ART.open = { id:"s:" + o.u, title:o.t || "Article", link:o.u, source:o.s || hostOf(o.u), host:o.h || hostOf(o.u), date:0, excerpt:"", content:"", mine:false }; } }
+  if(arg && arg.indexOf("a=") === 0){ const o = upk(arg.slice(2), ["u"], ["u"]) || {}; if(o.u && /^https?:\/\//.test(o.u)){ const known = (ART.items || []).find((x) => x.link && cleanArtUrl(x.link) === o.u); if(known) o.t = known.title; ART.open = { id:"s:" + o.u, title:o.t || slugTitle(o.u), link:o.u, source:o.s || hostOf(o.u), host:o.h || hostOf(o.u), date:0, excerpt:"", content:"", mine:false }; } }
   else if(arg && arg.indexOf("m=") === 0){ const mid = decodeURIComponent(arg.slice(2)); const all = await loadAllArticles(); const f = all.find((x) => x.id === mid); if(f) ART.open = f; }
   if(ART.open){ root.innerHTML = '<div id="avBox"></div>'; drawArticleView(ART.open, $("avBox")); return; }
-  root.innerHTML = '<h1>Articles</h1><p class="lead">Fresh writing from Catholic blogs and magazines, together with our own articles — all readable here. Hide any source from the Catholic Hub or from an article.</p><div class="field"><input class="f" id="arQ" placeholder="Filter articles…" aria-label="Filter articles"><select class="f" id="arSrc" style="max-width:220px" aria-label="Source"><option value="">All sources</option></select><select class="f" id="arSort" style="max-width:170px" aria-label="Sort"><option value="new">Newest first</option><option value="src">By source</option></select><button class="ghost" id="arRe">' + ic("refresh") + ' Refresh</button></div><div id="arList"><div class="empty">Loading articles…</div></div>';
+  root.innerHTML = '<h1>Articles</h1><p class="lead">Fresh writing from Catholic blogs and magazines, together with our own articles — all readable here. Hide any source from the Catholic Hub or from an article.</p><div class="field"><input class="f" id="arQ" placeholder="Filter articles…" aria-label="Filter articles"><select class="f" id="arSrc" style="max-width:220px" aria-label="Source"><option value="">All sources</option></select><select class="f" id="arSort" style="max-width:170px" aria-label="Sort"><option value="new">Newest first</option><option value="src">By source</option></select><button class="ghost" id="arRe">' + ic("refresh") + ' Refresh</button></div><div class="chips" id="arTopics" role="group" aria-label="Topic"></div><div id="arList"><div class="empty">Loading articles…</div></div>';
+  const TOPICS = [["Politics", /politic|election|congress|senate|president|trump|biden|vote|voter|government|supreme court|legislat|bill\b|law\b|policy|immigra|democrat|republican|campaign|abortion law|religious liberty|court/i], ["Faith & morals", /moral|sin\b|virtue|grace|conscience|doctrine|teaching|catechism|faith|ethic|chastity|marriage|sacrament|confession|prayer|holiness|vice/i], ["Life & family", /abortion|pro-life|life\b|family|families|parent|children|marriage|pregnan|euthanasia|contracept|motherhood|fatherhood|homeschool/i], ["Church news", /pope|vatican|bishop|cardinal|diocese|synod|archbishop|council|priest|clergy|leo xiv|francis/i], ["Liturgy & Mass", /mass\b|liturg|latin|rite|missal|chant|altar|communion|eucharist|vestment|tridentine|tlm|advent|lent|easter|christmas/i], ["Culture & society", /culture|society|media|film|movie|book|education|school|technology|\bai\b|art\b|music|history|war\b|economy/i], ["Saints & history", /saint|st\.|blessed|martyr|history|medieval|father of the church|doctor of the church/i], ["Apologetics", /apolog|protestant|atheis|evidence|argument|defend|debate|objection|reason|philosoph/i]];
+  ART.topic = ART.topic || "";
+  const tbox = $("arTopics"); tbox.innerHTML = [["", "All topics"]].concat(TOPICS.map((t) => [t[0], t[0]])).map((t) => '<button class="chip" data-t="' + esc(t[0]) + '" aria-pressed="' + (ART.topic === t[0]) + '">' + esc(t[1]) + "</button>").join("");
+  tbox.querySelectorAll("[data-t]").forEach((b) => b.onclick = () => { ART.topic = b.dataset.t; tbox.querySelectorAll("[data-t]").forEach((x) => x.setAttribute("aria-pressed", x === b)); draw(ART.items); });
+  const topicOk = (a) => { if(!ART.topic) return true; const t = TOPICS.find((x) => x[0] === ART.topic); return t && t[1].test(a.title + " " + (a.cats || "") + " " + (a.tags || "") + " " + a.excerpt); };
   const draw = (items) => { const q = $("arQ").value.toLowerCase(); const srcSel = $("arSrc"); const cur = srcSel.value; const srcs = [...new Set(items.map((a) => a.mine ? "★ Our Articles" : a.source))].sort(); if(srcSel.options.length !== srcs.length + 1){ srcSel.innerHTML = '<option value="">All sources</option>' + srcs.map((x) => "<option>" + esc(x) + "</option>").join(""); srcSel.value = cur; }
-    let l = items.filter((a) => (!q || fz(q, a.title + " " + a.source + " " + a.excerpt)) && (!srcSel.value || (a.mine ? "★ Our Articles" : a.source) === srcSel.value)); if($("arSort").value === "src") l = l.slice().sort((x, y) => x.source.localeCompare(y.source) || y.date - x.date); $("arList").innerHTML = (ART.errors.length ? '<div class="note" style="margin-bottom:10px">Couldn’t reach: ' + esc(ART.errors.join(", ")) + ". Other sources are shown.</div>" : "") + (l.length ? '<div class="list">' + l.map(articleRow).join("") + "</div>" : '<div class="empty">No articles to show.</div>'); bindArticleRows($("arList"), l); };
+    let l = items.filter((a) => topicOk(a) && (!q || fz(q, a.title + " " + a.source + " " + a.excerpt)) && (!srcSel.value || (a.mine ? "★ Our Articles" : a.source) === srcSel.value)); if($("arSort").value === "src") l = l.slice().sort((x, y) => x.source.localeCompare(y.source) || y.date - x.date); $("arList").innerHTML = (ART.errors.length ? '<div class="note" style="margin-bottom:10px">Couldn’t reach: ' + esc(ART.errors.join(", ")) + ". Other sources are shown.</div>" : "") + (l.length ? '<div class="list">' + l.map(articleRow).join("") + "</div>" : '<div class="empty">No articles to show.</div>'); bindArticleRows($("arList"), l); };
   loadAllArticles().then(draw); $("arQ").oninput = () => draw(ART.items); $("arSrc").onchange = $("arSort").onchange = () => draw(ART.items); $("arRe").onclick = () => { $("arList").innerHTML = '<div class="empty">Refreshing…</div>'; loadAllArticles(true).then(draw); };
 };
 inits.mine = async () => {
@@ -386,18 +402,20 @@ const podSave = () => { try{ localStorage.setItem("sa_pod", JSON.stringify(POD.a
 const podKey = (p) => p[0];
 const podWords = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !/^(the|with|and|show|podcast)$/.test(w));
 async function podLookup(p){
-  const k = podKey(p); if(POD.art[k] && POD.art[k].t > Date.now() - 30 * 864e5) return POD.art[k];
-  const byId = p[5] && p[5].id; const j = await getJSON(byId ? "https://itunes.apple.com/lookup?id=" + byId : "https://itunes.apple.com/search?media=podcast&limit=5&term=" + encodeURIComponent(p[4] || p[0]), { direct:true, ms:9000 });
+  const k = podKey(p); const X = p[5] || {};
+  if(POD.art[k] && POD.art[k].t > Date.now() - 30 * 864e5 && (!X.rss || POD.art[k].rss === X.rss)) return POD.art[k];
+  const byId = X.id; let j = {}; try{ j = await getJSON(byId ? "https://itunes.apple.com/lookup?id=" + byId : "https://itunes.apple.com/search?media=podcast&limit=5&term=" + encodeURIComponent(p[4] || p[0]), { direct:true, ms:9000 }); }catch(e){ if(!X.rss) throw e; }
   const w = podWords(p[0]); let best = null;
   (j.results || []).forEach((r) => { const n = (r.collectionName || "").toLowerCase(); if(!best && (byId || (w.length && w.every((x) => n.includes(x))))) best = r; });
   const out = best ? { img:best.artworkUrl100 ? best.artworkUrl100.replace(/100x100/, "300x300") : "", apple:best.collectionViewUrl || "", rss:(p[5] && p[5].rss) || best.feedUrl || "", t:Date.now() } : { img:"", apple:"", rss:(p[5] && p[5].rss) || "", t:Date.now() };
+  if(X.img && !out.img) out.img = X.img; if(X.rss) out.rss = X.rss;
   POD.art[k] = out; podSave(); return out;
 }
 const podSlug = (p) => p[0].toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const podImg = (p, a) => (a && a.img) || "";
 const podOwn = (p) => !!(p[5] && p[5].own);
 function podCard(p, i, flag){
-  const a = POD.art[podKey(p)] || {}; const own = podOwn(p), canPlay = (p[5] && p[5].eps) || a.rss;
+  const a = Object.assign({}, POD.art[podKey(p)] || {}, p[5] && p[5].rss ? { rss:p[5].rss } : {}); const own = podOwn(p), canPlay = (p[5] && p[5].eps) || a.rss;
   const apple = a.apple || (p[5] && p[5].id ? "https://podcasts.apple.com/us/podcast/id" + p[5].id : "https://podcasts.apple.com/us/search?term=" + encodeURIComponent(p[4] || p[0]));
   return '<div class="card pod" data-i="' + i + '"><div class="podart">' + (podImg(p, a) ? '<img src="' + esc(podImg(p, a)) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : ic("headphones")) + '</div><div class="podbody"><h3>' + esc(p[0]) + (flag ? ' <span class="chip" style="cursor:default">' + flag + "</span>" : "") + '</h3><div class="meta">' + esc(p[1]) + "</div><p>" + esc(p[2]) + '</p><div class="row">' +
     (canPlay ? '<a class="primary" href="#podcasts:' + podSlug(p) + '">' + ic("headphones") + " Episodes</a>" : "") +
@@ -419,7 +437,7 @@ function parseEpisodes(xml){
 async function podEpisodes(i){
   const p = PODCASTS[i]; let list = POD.eps[p[0]]; if(list) return list;
   if(p[5] && p[5].eps) list = p[5].eps.map((e) => ({ t:e[0], u:e[1], d:0, g:e[2], s:"", n:0, kf:!!e[3] }));
-  else { let a = POD.art[podKey(p)]; if(!a || !a.rss){ a = await podLookup(p); } if(!a.rss) throw new Error("no feed"); list = POD.feed[a.rss] || (POD.feed[a.rss] = parseEpisodes(await getText(a.rss, { ms:45000, check:(t) => /<(rss|feed)\b/i.test(t) })));
+  else { let a = POD.art[podKey(p)]; if(p[5] && p[5].rss) a = Object.assign({}, a || {}, { rss:p[5].rss }); if(!a || !a.rss){ a = await podLookup(p); } if(!a.rss) throw new Error("no feed"); list = POD.feed[a.rss] || (POD.feed[a.rss] = parseEpisodes(await getText(a.rss, { ms:45000, check:(t) => /<(rss|feed)\b/i.test(t) })));
     const x = p[5]; if(x && x.only){ const re = new RegExp(x.only, "i"); list = list.filter((e) => re.test(e.t)); } else if(x && x.not){ const re = new RegExp(x.not, "i"); list = list.filter((e) => !re.test(e.t)); } }
   POD.eps[p[0]] = list; return list;
 }

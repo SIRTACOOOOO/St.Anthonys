@@ -203,8 +203,8 @@ function initMenu(){
 /* ---- router ---- */
 const PAGES = [
   ["home","Home","home",""],["calendar","Calendar","calendar","Today"],["readings","Daily Readings","book","Today"],["prayers","Prayers","heart","Pray & Read"],["bible","Bible","book","Pray & Read"],
-  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],["podcasts","Podcasts","headphones","Discover"],["books","Books","docs","Discover"],["miracles","Eucharistic Miracles","star","Discover"],["youtube","YouTube","play","Discover"],
-  ["mass","Find Mass","church","Discover"],["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
+  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],["mass","Find a Church","church","Discover"],["podcasts","Podcasts","headphones","Discover"],["books","Books","docs","Discover"],["miracles","Eucharistic Miracles","star","Discover"],["youtube","YouTube","play","Discover"],
+  ["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
 ];
 
 /* ---------- Fuzzy search: forgives typos, accents and word order ---------- */
@@ -226,7 +226,7 @@ function fzScore(q, text){
 const fz = (q, text) => fzScore(q, text) > 0;
 
 const inits = {};
-const tabOn = (id) => id === "home" || id === "settings" || (S.tabs && id in S.tabs ? !!S.tabs[id] : true);
+const tabOn = (id) => id === "home" || id === "settings" || (S.tabs && id in S.tabs ? !!S.tabs[id] : id !== "notes");
 function orderedPages(){ const ord = S.navOrder || [], groups = []; PAGES.forEach((p) => { if(groups.indexOf(p[3]) < 0) groups.push(p[3]); }); const out = []; groups.forEach((g) => { PAGES.filter((p) => p[3] === g).map((p, i) => ({ p, k:ord.indexOf(p[0]) < 0 ? 1e3 + i : ord.indexOf(p[0]) })).sort((a, b) => a.k - b.k).forEach((x) => out.push(x.p)); }); return out; }
 function buildNav(){
   const n = $("side"); let g = null, h = "";

@@ -62,6 +62,7 @@ Open `config.json` on GitHub (pencil icon) and add your picks inside `"editors"`
   "articles":   [{ "title": "A good article", "url": "https://example.com/article" }],
   "writers":    ["Fr. Z"],
   "podcasts":   ["Pints With Aquinas"],
+  "youtube":    ["Word on Fire"],
   "hub":        ["USCCB", "https://www.vatican.va"]
 }
 ```
@@ -95,3 +96,24 @@ Open `https://sirtacooooo.github.io/St.Anthonys/editor.html` (a copy of the site
 The editor copy saves its own picks in your browser and never touches the public site’s settings.
 
 `config.json` also has `"editorsDefault": true` or `false`: whether Editor’s choice is on for visitors who haven’t chosen themselves.
+
+## Local parishes with Mass, Confession and Adoration times
+
+Edit `parishes.json` in the main folder. The Find a Church page shows these above the finder and follows the Mass / Confession / Adoration buttons.
+
+```json
+{ "parishes": [
+  { "name": "St. Mary", "address": "12 Main St, Town, MI", "phone": "555-0100", "url": "https://stmary.example",
+    "form": "both",
+    "mass": ["Sun 8:00, 10:30", "Mon–Fri 8:00"],
+    "confession": ["Sat 3:30–4:30 PM", "Thu 7:30 AM"],
+    "adoration": ["First Friday 9 AM–8 PM"],
+    "notes": "Latin Mass on Sundays at 1 PM" }
+] }
+```
+
+`form` can be `"of"` (New order), `"ef"` (Traditional Latin) or `"both"`; it only filters the Mass list.
+
+## Devotions, notes and reminders
+
+Rosary progress, novenas, examination ticks, notes and bookmarks are stored only in the visitor's browser (nothing is sent anywhere). Reminders work only while the site is open; the Settings page also offers calendar alarms (.ics) for the Angelus and the Rosary that always ring.

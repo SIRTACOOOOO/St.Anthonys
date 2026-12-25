@@ -72,6 +72,7 @@ async function drawMap(lat, lon, items){
   }
 }
 const safeUrl = (s) => { s = String(s || "").trim(); if(!s) return ""; if(!/^https?:\/\//i.test(s)) s = "https://" + s.replace(/^\/+/, ""); try{ const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : ""; }catch(e){ return ""; } };
+function wireMT(){ const b = $("mtShow"); if(b) b.onclick = () => { $("mtBox").innerHTML = '<iframe src="' + MT_URL() + '" title="MassTimes.org" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:560px;border:1px solid var(--line);border-radius:12px;margin-top:12px"></iframe>'; b.hidden = true; }; }
 async function runFinder(lat, lon, label, q){
   const out = $("mfOut"); const miles = +($("mfR") ? $("mfR").value : 10) || 10; out.innerHTML = '<div class="empty">Looking for Catholic churches near you…</div>';
   try{
@@ -80,16 +81,21 @@ async function runFinder(lat, lon, label, q){
     const shown = els.slice(0, 40); $("mfOpen").href = USCCB(lat, lon); drawMap(lat, lon, shown);
     const withTimes = els.filter((e) => e.tags.service_times || e.tags["service_times:mass"] || e.tags.opening_hours).length;
     out.innerHTML = '<p class="meta">' + els.length + " Catholic churches within " + miles + " mi of " + esc(String(label || "").split(",").slice(0, 3).join(",")) + (withTimes ? " · " + withTimes + " with hours listed" : "") + '. Hours come from OpenStreetMap volunteers and may be missing or out of date, so always confirm on the parish website.</p>' +
-      (els.length ? shown.map((e) => churchCard(e, lat, lon)).join("") : '<div class="empty">Nothing found in that radius. Try a larger distance, or use the directories below.</div>') + dirCards(q || label || "");
+      (els.length ? shown.map((e) => churchCard(e, lat, lon)).join("") : '<div class="empty">Nothing found in that radius. Try a larger distance, or use the directories below.</div>') + dirCards(q || label || ""); wireMT();
   }catch(e){
     drawMap(lat, lon, []);
-    out.innerHTML = '<div class="err">The free map servers are busy right now (they limit how often they can be asked). Wait a minute and try again. The links below work meanwhile.</div>' + dirCards(q || label || "");
+    out.innerHTML = '<div class="err">The free map servers are busy right now (they limit how often they can be asked). Wait a minute and try again. The links below work meanwhile.</div>' + dirCards(q || label || ""); wireMT();
   }
 }
+const MFK = { v:"mass", lat:null, lon:null };
+const MT_URL = () => "https://masstimes.org/" + (MFK.lat != null ? "map?lat=" + (+MFK.lat).toFixed(6) + "&lng=" + (+MFK.lon).toFixed(6) : "");
 function dirCards(q){
-  const near = q || "me";
-  const L = [["Google Maps: Catholic Mass near " + near, gmaps("Catholic church Mass times near " + near)], ["MassTimes.org", "https://www.masstimes.org/"], ["Discover Mass", "https://www.discovermass.com/"], ["Search the web: Mass times near " + near, gsearch("Catholic Mass times near " + near)]];
-  return '<h2 style="margin-top:22px">More ways to find Mass</h2><div class="list">' + L.map((x) => '<a class="item" target="_blank" rel="noopener" href="' + esc(x[1]) + '"><span><b>' + esc(x[0]) + '</b></span><span class="go">' + ic("external") + "</span></a>").join("") + "</div>";
+  const near = q || "me", k = MFK.v;
+  const what = k === "confession" ? "Confession times" : k === "adoration" ? "Eucharistic adoration" : "Mass times";
+  const L = [["MassTimes.org — Mass, Confession and Adoration" + (MFK.lat != null ? " near your search" : ""), MT_URL()], ["Discover Mass", "https://www.discovermass.com/"], ["Catholic Church Times — Mass and Confession schedules", "https://catholicchurchtimes.com/catholic-church-near-me"], ["CatholicMassTime.org", "https://www.catholicmasstime.org/"], ["Find a Mass", "https://www.findamass.org/"], ["USCCB Mass times", "https://www.usccb.org/mass-times"], ["Reverent Catholic Mass — map of reverent parishes and Latin Masses", "https://reverentcatholicmass.com/map"], ["Google Maps: Catholic " + what.toLowerCase() + " near " + near, gmaps("Catholic church " + what.toLowerCase() + " near " + near)], ["Search the web: " + what.toLowerCase() + " near " + near, gsearch("Catholic " + what.toLowerCase() + " near " + near)]];
+  if(k === "adoration") L.push(["Perpetual adoration chapels (web search)", gsearch("perpetual Eucharistic adoration chapel near " + near)]);
+  return '<h2 style="margin-top:22px">More ways to find ' + (k === "mass" ? "Mass" : what.toLowerCase()) + '</h2><div class="list">' + L.map((x) => '<a class="item" target="_blank" rel="noopener" href="' + esc(x[1]) + '"><span><b>' + esc(x[0]) + '</b></span><span class="go">' + ic("external") + "</span></a>").join("") + "</div>" +
+    '<div class="card" style="margin-top:14px"><h3>MassTimes.org here</h3><p class="meta">MassTimes.org has no public data feed, so its times can’t be copied onto this page. You can try showing it inside the page; if it stays blank, the site doesn’t allow that, so use the link above.</p><button class="ghost" id="mtShow">Show MassTimes.org here</button><div id="mtBox"></div></div>';
 }
 const USCCB = (lat, lon) => "https://www.usccb.org/mass-times" + (lat != null ? "?lat=" + (+lat).toFixed(7) + "&lon=" + (+lon).toFixed(7) : "");
 const LMAP = "https://viewer.mapme.com/tradvillage";
@@ -100,18 +106,19 @@ inits.mass = (force, id, arg) => {
   setMassTab(want, root);
 };
 function mountMass(root){
-  root.innerHTML = '<h1>Find Mass</h1><p class="lead">Find a Mass near you, with times and links to parish websites.</p>' +
+  root.innerHTML = '<h1>Find a Church</h1><p class="lead">Find a Catholic church near you, with Mass, Confession and Adoration times and links to parish websites.</p>' +
     '<div class="chips" role="tablist" id="massTabs"><button class="chip" role="tab" data-t="parish">Parish Mass</button><button class="chip" role="tab" data-t="latin">Traditional Latin Mass</button></div>' +
     '<div id="massParish"></div><div id="massLatin"></div>';
   root.querySelectorAll("#massTabs [data-t]").forEach((b) => b.onclick = () => { history.replaceState(null, "", "#mass:" + b.dataset.t); setMassTab(b.dataset.t, root); });
   const P = $("massParish");
-  P.innerHTML = '<form class="card row" id="mfForm" style="flex-wrap:wrap"><input class="f" id="mfQ" placeholder="ZIP code, city or address" style="flex:1;min-width:200px" aria-label="Location"><select class="f" id="mfR" aria-label="Distance" style="width:auto"><option value="5">5 mi</option><option value="10" selected>10 mi</option><option value="25">25 mi</option></select><button class="primary" type="submit">' + ic("search") + ' Find Mass</button><button class="ghost" type="button" id="mfGeo">Use my location</button></form>' +
-    '<div class="row" style="flex-wrap:wrap;margin-top:12px"><a class="ghost" id="mfOpen" target="_blank" rel="noopener" href="' + USCCB() + '">' + ic("external") + ' USCCB Mass times map</a></div>' +
+  P.innerHTML = '<form class="card row" id="mfForm" style="flex-wrap:wrap"><input class="f" id="mfQ" placeholder="ZIP code, city or address" style="flex:1;min-width:200px" aria-label="Location"><select class="f" id="mfR" aria-label="Distance" style="width:auto"><option value="5">5 mi</option><option value="10" selected>10 mi</option><option value="25">25 mi</option></select><button class="primary" type="submit">' + ic("search") + ' Find churches</button><button class="ghost" type="button" id="mfGeo">Use my location</button></form>' +
+    '<div class="chips" id="mfKind" style="margin-top:12px"><button class="chip" data-k="mass" aria-pressed="true">Mass</button><button class="chip" data-k="confession" aria-pressed="false">Confession</button><button class="chip" data-k="adoration" aria-pressed="false">Adoration</button></div><div class="row" style="flex-wrap:wrap;margin-top:12px"><a class="ghost" id="mfOpen" target="_blank" rel="noopener" href="' + USCCB() + '">' + ic("external") + ' USCCB Mass times map</a></div>' +
     '<div id="mfMap"></div><div id="mfOut" style="margin-top:14px"></div>';
+  P.querySelectorAll("#mfKind [data-k]").forEach((b) => b.onclick = () => { MFK.v = b.dataset.k; P.querySelectorAll("#mfKind [data-k]").forEach((x) => x.setAttribute("aria-pressed", x === b)); const q = $("mfQ").value.trim(); $("mfOut").querySelectorAll("h2").forEach((h) => { if(/^More ways/.test(h.textContent)){ let n = h; const rm = []; while(n){ rm.push(n); n = n.nextElementSibling; } const tmp = document.createElement("div"); tmp.innerHTML = dirCards(q); rm.forEach((x) => x.remove()); [...tmp.children].forEach((x) => $("mfOut").appendChild(x)); } }); wireMT(); });
   const place = (lat, lon, label, q) => runFinder(lat, lon, label, q);
-  $("mfForm").onsubmit = async (e) => { e.preventDefault(); const q = $("mfQ").value.trim(); if(!q) return; $("mfOut").innerHTML = '<div class="empty">Finding that place…</div>'; try{ const g = await geocode(q); await place(g.lat, g.lon, g.name, q); }catch(er){ $("mfOut").innerHTML = '<div class="err">' + (er.message === "nf" ? "Couldn’t find that place. Try a ZIP code or “City, State”." : "The place-lookup service is busy. Try again in a minute.") + "</div>" + dirCards(q); } };
+  $("mfForm").onsubmit = async (e) => { e.preventDefault(); const q = $("mfQ").value.trim(); if(!q) return; $("mfOut").innerHTML = '<div class="empty">Finding that place…</div>'; try{ const g = await geocode(q); await place(g.lat, g.lon, g.name, q); }catch(er){ $("mfOut").innerHTML = '<div class="err">' + (er.message === "nf" ? "Couldn’t find that place. Try a ZIP code or “City, State”." : "The place-lookup service is busy. Try again in a minute.") + "</div>" + dirCards(q); wireMT(); } };
   $("mfGeo").onclick = () => { if(!navigator.geolocation){ toast("Location isn’t available here"); return; } navigator.geolocation.getCurrentPosition((p) => { $("mfQ").value = p.coords.latitude.toFixed(4) + ", " + p.coords.longitude.toFixed(4); place(p.coords.latitude, p.coords.longitude, "your location"); }, () => toast("Couldn’t get your location"), { timeout:10000 }); };
-  $("mfOut").innerHTML = dirCards("");
+  $("mfOut").innerHTML = dirCards(""); wireMT();
   const L = $("massLatin");
   L.innerHTML = '<div class="card"><h3>Latin Mass map — latinmass.com</h3><p class="meta">The most complete map of Traditional Latin Masses, kept by Latin Mass Magazine. Click a pin for the parish, Mass times and a link to its website.</p><div class="row" style="flex-wrap:wrap"><a class="primary" target="_blank" rel="noopener" href="' + LMAP + '">' + ic("external") + ' Open the map</a><a class="ghost" target="_blank" rel="noopener" href="https://www.latinmass.com/find-latin-mass">latinmass.com page ' + ic("external") + '</a><a class="ghost" target="_blank" rel="noopener" href="https://www.latinmass.com/map-update">Submit a correction</a></div>' + frameHTML(LMAP, "Latin Mass map", "If the map stays blank, the site doesn’t allow embedding — use “Open the map”.") + '</div>' +
     '<form class="card row" id="lmForm" style="flex-wrap:wrap;margin-top:14px"><input class="f" id="lmQ" placeholder="ZIP code or city" style="flex:1;min-width:200px" aria-label="Location"><button class="primary" type="submit">' + ic("search") + ' Search nearby</button></form><div id="lmOut"></div>' +
