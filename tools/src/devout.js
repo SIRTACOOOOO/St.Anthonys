@@ -14,6 +14,16 @@
     { id:"after-confession", t:"Prayer after Confession", en:"Lord Jesus, I thank You for Your mercy. You have forgiven me and raised me up. Give me strength to keep my resolutions, to avoid the near occasions of sin, and to love You more each day. Mary, my Mother, keep me close to your Son. Amen." },
     { id:"how-to-confess", t:"Going to Confession — step by step", en:"1. Prepare: ask the Holy Spirit for light and make an examination of conscience (see Devotions).\n2. Begin: make the Sign of the Cross and say, “Bless me, Father, for I have sinned. It has been ___ since my last confession.”\n3. Confess your sins simply and honestly, by kind and, as best you can, by number. Mortal sins must be confessed.\n4. Listen to the priest’s counsel and accept the penance he gives you.\n5. Say an Act of Contrition aloud.\n6. The priest gives absolution. Answer “Amen.”\n7. Do your penance soon, and give thanks." }
   );
+  PRAYERS.push(
+    { id:"ec-jesus-prayer", t:"The Jesus Prayer", en:"Lord Jesus Christ, Son of God, have mercy on me, a sinner." },
+    { id:"ec-trisagion", t:"The Trisagion (Thrice-Holy Hymn)", en:"Holy God, Holy Mighty, Holy Immortal, have mercy on us.\n(three times)\nGlory to the Father and to the Son and to the Holy Spirit, now and ever and unto ages of ages. Amen.\nHoly Immortal, have mercy on us." },
+    { id:"ec-heavenly-king", t:"O Heavenly King", en:"O Heavenly King, the Comforter, the Spirit of truth, who art everywhere present and fillest all things, Treasury of blessings and Giver of life: come and abide in us, and cleanse us from every stain, and save our souls, O Good One." },
+    { id:"ec-ephrem", t:"Prayer of St. Ephrem (Great Lent)", en:"O Lord and Master of my life, take from me the spirit of sloth, despair, lust of power and idle talk.\nBut give rather the spirit of chastity, humility, patience and love to Thy servant.\nYea, O Lord and King, grant me to see my own transgressions and not to judge my brother, for blessed art Thou, unto ages of ages. Amen." },
+    { id:"ec-paschal-troparion", t:"Paschal Troparion", en:"Christ is risen from the dead, trampling down death by death, and upon those in the tombs bestowing life." },
+    { id:"ec-theotokos", t:"It Is Truly Meet", en:"It is truly meet to bless thee, O Theotokos, ever blessed and most pure and the Mother of our God. More honorable than the Cherubim and beyond compare more glorious than the Seraphim, without corruption thou gavest birth to God the Word. True Theotokos, we magnify thee." },
+    { id:"ec-before-communion", t:"Prayer before Holy Communion (Eastern)", en:"I believe, O Lord, and I confess that Thou art truly the Christ, the Son of the living God, who camest into the world to save sinners, of whom I am first. Moreover I believe that this is truly Thine own most pure Body, and that this is truly Thine own precious Blood. Therefore I pray Thee: have mercy upon me and forgive my transgressions, voluntary and involuntary, of word and of deed, of knowledge and of ignorance. And make me worthy to partake without condemnation of Thy most pure Mysteries, unto the remission of my sins and unto life everlasting. Amen." }
+  );
+  if(window.PRAYER_CAT){ ["ec-jesus-prayer", "ec-trisagion", "ec-heavenly-king", "ec-ephrem", "ec-paschal-troparion", "ec-theotokos", "ec-before-communion"].forEach((k) => PRAYER_CAT[k] = "eastern"); if(!PRAYER_GROUPS.some((g) => g[0] === "eastern")) PRAYER_GROUPS.push(["eastern", "Eastern Catholic (Byzantine) prayers"]); }
   if(window.PRAYER_CAT){ ["before-confession", "after-confession", "how-to-confess", "contrition"].forEach((k) => PRAYER_CAT[k] = "confession"); if(!PRAYER_GROUPS.some((g) => g[0] === "confession")) PRAYER_GROUPS.push(["confession", "Confession and contrition"]); }
 
   /* ---------------- Rosary ---------------- */
@@ -106,18 +116,33 @@
     ["Keep holy the Lord’s day", ["Have I missed Mass on a Sunday or holy day through my own fault?", "Have I arrived late or left early without good reason?", "Have I received Holy Communion in a state of mortal sin, or broken the Eucharistic fast?", "Have I done unnecessary work, or made Sunday a day of shopping and entertainment only?"]],
     ["Honor your father and your mother", ["Have I disobeyed, dishonored or neglected my parents, or those in lawful authority?", "Have I neglected the faith formation and good example of my children?", "Have I failed in my duties at work, school or home?"]],
     ["You shall not kill", ["Have I harbored hatred, anger or a desire for revenge?", "Have I been involved in abortion, or encouraged it? (If so, God’s mercy is greater: please go to Confession.)", "Have I harmed my own body through drunkenness, drugs, gluttony or recklessness?", "Have I led others into sin, or given scandal?", "Have I contemplated or encouraged euthanasia or suicide?"]],
-    ["You shall not commit adultery, and you shall not covet your neighbor’s wife", ["Have I deliberately entertained impure thoughts or desires?", "Have I looked at pornography, or been unchaste alone or with others?", "Have I used contraception, or been unfaithful in thought or deed?", "Have I lived as if married without the Church’s blessing, or encouraged others to?", "Have I been immodest in dress or speech, or dishonored my vocation?"]],
+    ["You shall not commit adultery, and you shall not covet your neighbor’s wife", ["Have I deliberately entertained impure thoughts or desires?", "Have I deliberately looked at explicit images or videos, or been unchaste alone or with others?", "Have I used contraception, or been unfaithful in thought or deed?", "Have I lived as if married without the Church’s blessing, or encouraged others to?", "Have I been immodest in dress or speech, or dishonored my vocation?"]],
     ["You shall not steal, and you shall not covet your neighbor’s goods", ["Have I stolen, cheated, or damaged what belongs to others?", "Have I failed to pay a debt or a just wage, or wasted time at work?", "Have I been envious, greedy, or neglected the poor and the Church’s needs?", "Have I gambled beyond my means?"]],
     ["You shall not bear false witness against your neighbor", ["Have I lied, or exaggerated to deceive?", "Have I gossiped, slandered, or revealed secrets without need?", "Have I judged others rashly?", "Have I refused to forgive, or held a grudge?"]],
     ["The duties of the Church", ["Have I gone to Confession at least once a year, and received Communion at Easter?", "Have I kept the days of fasting and abstinence?", "Have I supported the Church and obeyed her teaching?", "Have I failed in the particular duties of my state of life?"]],
     ["The seven deadly sins", ["Pride: have I been vain, boastful, or unwilling to admit I was wrong?", "Greed, lust, envy, gluttony, anger, sloth: which of these most often rules me?", "What good have I failed to do?"]]
   ];
+
+  const EXAM_KIDS = [
+    ["Loving God above everything", ["Did I pray today, or did I forget God?", "Did I put games, screens, friends or treats ahead of God?", "Was I ever embarrassed to show that I am Catholic?", "Did I do something I knew God didn’t want because I wanted my own way?"]],
+    ["Using God’s name with respect", ["Did I say “God” or “Jesus” as a joke or when I was angry?", "Did I make fun of church, priests, or holy things?", "Did I break a promise I made to God?"]],
+    ["Sundays and holy days", ["Did I skip Mass on Sunday when I could have gone?", "Did I misbehave or daydream on purpose at Mass?", "Did I help at home on Sunday, or did I only think about myself?"]],
+    ["Honoring my parents and family", ["Did I disobey my mom, dad, or the grown-ups taking care of me?", "Did I talk back, whine, or slam doors?", "Was I mean to my brothers and sisters?", "Did I do my chores and homework, or put them off?"]],
+    ["Being kind and gentle", ["Did I hit, push, or hurt someone on purpose?", "Did I say mean things or call people names?", "Did I stay angry and not forgive someone?", "Did I leave someone out or help others be unkind?"]],
+    ["Keeping my heart and body pure", ["Did I look at, watch, or share things I knew I shouldn’t, the kind that make me feel uncomfortable or ashamed?", "Did I use words or jokes that aren’t clean?", "Did I treat my body, and other people’s, with respect?", "If something made me feel strange or unsafe, did I tell a trusted grown-up? (You are never in trouble for telling.)"]],
+    ["Being honest and sharing", ["Did I take something that wasn’t mine?", "Did I cheat on a game or schoolwork?", "Did I break or ruin something that belongs to someone else?", "Was I selfish, or did I forget to share?"]],
+    ["Telling the truth", ["Did I tell a lie, or fib to stay out of trouble?", "Did I tell tales to get someone in trouble, or gossip?", "Did I make up stories about other people?"]],
+    ["Being thankful and not jealous", ["Did I want what my friends have so much that it made me unhappy or unkind?", "Was I grumpy about what I was given?", "Did I forget to say thank you to God and to others?"]],
+    ["Doing good", ["What good did I forget to do?", "Who could I have helped today?", "Is there someone I need to say sorry to?"]]
+  ];
   const CONF_STEPS = [["Examine your conscience", "Ask the Holy Spirit for light. Go through the commandments honestly."], ["Greet the priest", "Make the Sign of the Cross. Say: “Bless me, Father, for I have sinned. It has been ___ since my last confession.”"], ["Confess your sins", "Name them simply, with their kind and, as best you can, how often. All mortal sins must be confessed."], ["Listen and accept your penance", "The priest may counsel you. Accept the penance he gives."], ["Say the Act of Contrition", "Pray it aloud, from the heart (see Prayers)."], ["Receive absolution", "The priest absolves you in the name of the Father, and of the Son, and of the Holy Spirit. Answer “Amen.”"], ["Give thanks and do your penance", "Thank God for His mercy. Do your penance as soon as you can."]];
   function drawExam(box){
-    const ck = (dvGet().exam || {}); let h = '<div class="note">This list stays on this device and is never sent anywhere. Tick what applies to help you remember, then take it to Confession. <b>Clear</b> wipes it.</div>';
-    h += EXAM.map((c, i) => '<details class="card"' + (i === 0 ? " open" : "") + "><summary><b>" + (i < 9 ? (i + 1) + ". " : "") + esc(c[0]) + "</b></summary>" + c[1].map((q, j) => '<label class="sw" style="display:flex;gap:10px;margin:8px 0;align-items:flex-start"><input type="checkbox" data-ex="' + i + "-" + j + '"' + (ck[i + "-" + j] ? " checked" : "") + "><span>" + esc(q) + "</span></label>").join("") + "</details>").join("");
+    const ck = (dvGet().exam || {}); const kidMode = dvGet().examKids !== false; const LIST = kidMode ? EXAM_KIDS : EXAM;
+    let h = '<div class="chips"><button class="chip" data-em="kids" aria-pressed="' + kidMode + '">For children</button><button class="chip" data-em="adult" aria-pressed="' + !kidMode + '">For teens and adults</button></div><div class="note">' + (kidMode ? "God loves you and always forgives. Think about your day, tick what you remember, and tell it to the priest. " : "") + 'This list stays on this device and is never sent anywhere. Tick what applies to help you remember, then take it to Confession. <b>Clear</b> wipes it.</div>';
+    h += LIST.map((c, i) => '<details class="card"' + (i === 0 ? " open" : "") + "><summary><b>" + (!kidMode && i < 9 ? (i + 1) + ". " : "") + esc(c[0]) + "</b></summary>" + c[1].map((q, j) => '<label class="sw" style="display:flex;gap:10px;margin:8px 0;align-items:flex-start"><input type="checkbox" data-ex="' + i + "-" + j + '"' + (ck[i + "-" + j] ? " checked" : "") + "><span>" + esc(q) + "</span></label>").join("") + "</details>").join("");
     h += '<div class="row" style="margin:14px 0"><button class="ghost" id="exClear">Clear</button></div><h2>How to go to Confession</h2><ol>' + CONF_STEPS.map((x) => "<li><b>" + esc(x[0]) + "</b> — " + esc(x[1]) + "</li>").join("") + '</ol><p><button class="ghost" data-go2="prayers">' + ic("heart") + ' Act of Contrition and other prayers</button> <button class="ghost" data-go2="mass">' + ic("church") + " Find Confession times</button></p>";
     box.innerHTML = h;
+    box.querySelectorAll("[data-em]").forEach((b) => b.onclick = () => { const o = dvGet(); o.examKids = b.dataset.em === "kids"; o.exam = {}; dvSet(o); drawExam(box); });
     box.querySelectorAll("[data-ex]").forEach((c) => c.onchange = () => { const o = dvGet(); o.exam = o.exam || {}; if(c.checked) o.exam[c.dataset.ex] = 1; else delete o.exam[c.dataset.ex]; dvSet(o); });
     $("exClear").onclick = () => { const o = dvGet(); o.exam = {}; dvSet(o); drawExam(box); };
     box.querySelectorAll("[data-go2]").forEach((b) => b.onclick = () => { if(b.dataset.go2 === "mass"){ MFK.v = "confession"; } go(b.dataset.go2); });
@@ -202,12 +227,20 @@
   }
   window.obligations = obligations;
   function yearList(y, f){ const L = []; for(let d = Liturgy.U(y, 1, 1); d.getUTCFullYear() === y; d = Liturgy.add(d, 1)){ const o = obligations(d, f); if(o.holy && !/^Sunday/.test(o.holy) || (o.fast && (f === "ef" ? !/Lent/.test(o.fast) : true)) ) L.push([d, o]); } return L; }
+
+  function julianPascha(y){ const a = y % 4, b = y % 7, c = y % 19, dd = (19 * c + 15) % 30, e = (2 * a + 4 * b - dd + 34) % 7, mo = Math.floor((dd + e + 114) / 31), da = ((dd + e + 114) % 31) + 1; return Liturgy.add(Liturgy.U(y, mo, da), 13); }
+  function easternCard(y){
+    const P = julianPascha(y), f = (d) => Liturgy.DOWN[d.getUTCDay()].slice(0, 3) + " " + Liturgy.MON[d.getUTCMonth()].slice(0, 3) + " " + d.getUTCDate();
+    const rows = [["Clean Monday (Great Lent begins)", Liturgy.add(P, -48)], ["Lazarus Saturday", Liturgy.add(P, -8)], ["Palm Sunday (Flowery Sunday)", Liturgy.add(P, -7)], ["Holy (Great) Friday", Liturgy.add(P, -2)], ["Pascha (Easter)", P], ["Ascension", Liturgy.add(P, 39)], ["Pentecost", Liturgy.add(P, 49)], ["Apostles’ Fast begins (Monday after All Saints)", Liturgy.add(P, 57)]];
+    return '<details class="card" style="margin-top:16px"><summary><b>Eastern Catholic (Byzantine) dates — ' + y + '</b></summary><div class="list" style="margin-top:8px">' + rows.map((r) => '<div class="item" style="cursor:default"><span><b>' + esc(r[0]) + '</b><small>' + f(r[1]) + "</small></span></div>").join("") + '</div><p class="meta">Pascha is figured by the Julian reckoning. Fixed feasts follow the Revised Julian calendar (same dates as the Roman calendar, e.g. Nativity on December 25); some parishes use the Old Calendar, 13 days later. Fasts: Great Lent (strictest on Clean Monday and Good Friday), the Nativity Fast (Nov 15–Dec 24), the Apostles’ Fast and the Dormition Fast (Aug 1–14) — discipline varies by Church; ask your pastor. Wednesdays and Fridays are traditional days of abstinence.</p><div class="row"><a class="ghost" target="_blank" rel="noopener" href="https://www.oca.org/readings">Daily readings and saints (OCA) ' + ic("external") + '</a><a class="ghost" target="_blank" rel="noopener" href="https://www.oca.org/saints/lives">Saints of the day ' + ic("external") + "</a></div></details>";
+  }
   function calExtras(root){
     const f = form(); const sel = calSel; const o = obligations(sel, f); const card = root.querySelector(".card .kicker") && root.querySelector("#cRead").closest(".card");
     if(card){ const lines = [o.fast && "<b>Fast:</b> " + esc(o.fast), o.abst && o.abst.trim() && "<b>Abstinence:</b> " + esc(o.abst), o.holy && "<b>" + esc(o.holy) + "</b>"].filter(Boolean); if(lines.length) card.querySelector("h2").insertAdjacentHTML("afterend", '<div class="note" style="margin:8px 0">' + lines.join("<br>") + "</div>"); }
     const y = calMon.getUTCFullYear();
     root.insertAdjacentHTML("beforeend", '<details class="card" style="margin-top:16px"><summary><b>Fasting, abstinence and holy days — ' + y + " (" + (f === "ef" ? "Traditional" : "New order, US") + ')</b></summary><div class="list" style="margin-top:8px">' + yearList(y, f).map((x) => '<div class="item" style="cursor:default"><span><b>' + Liturgy.MON[x[0].getUTCMonth()].slice(0, 3) + " " + x[0].getUTCDate() + "</b> <small>" + esc([x[1].holy, x[1].fast, x[1].abst && x[1].abst.trim()].filter(Boolean).join(" · ")) + "</small></span></div>").join("") + '</div><p class="meta">Every Friday outside Lent is also a day of penance (abstain from meat in the Traditional calendar). Sundays are never fast days. Please check your diocese for local rules; these dates were compiled from the general law and may need proofreading.</p></details>' +
       '<div class="card" style="margin-top:16px"><h3>Print this month</h3><p class="meta">A one-page printable list of every day in ' + Liturgy.MON[calMon.getUTCMonth()] + " " + y + ", with both the New order and Traditional calendars.</p><div class=\"row\"><button class=\"ghost\" id=\"cPrint\">" + ic("article") + " Print month (both calendars)</button><button class=\"ghost\" id=\"cPrintY\">Print the whole year</button></div></div>");
+    root.insertAdjacentHTML("beforeend", easternCard(y));
     $("cPrint").onclick = () => printCal(y, calMon.getUTCMonth()); $("cPrintY").onclick = () => printCal(y, -1);
   }
   function printCal(y, m){
@@ -295,7 +328,7 @@
 
   /* ---------------- Settings: offline and reminders ---------------- */
   const RM = () => Object.assign({ angelus:false, saint:false, rosary:false, saintAt:"07:30", rosaryAt:"20:00" }, dvGet().remind || {});
-  const NAMES = ["feeds", "shops", "readings", "tlm", "bible", "catechism", "books", "fesaints"];
+  const NAMES = ["feeds", "shops", "readings", "books", "fe-saints", "manifest"];
   async function saveOffline(btn, out){
     btn.disabled = true; let ok = 0; const jobs = NAMES.map((n) => fetch("data/" + n + ".json").then((r) => { if(r.ok) ok++; }).catch(() => {}));
     jobs.push(fetch("parishes.json").catch(() => {})); const d0 = todayUTC();
@@ -314,11 +347,45 @@
       '<h2 style="margin-top:24px">Prayer reminders</h2><div class="card"><p class="meta" style="margin-top:0">Reminders appear while the site is open (on an installed app or in a tab). They can’t wake a closed app, especially on iPhone. For reminders that always ring, add the calendar alarms below to your phone’s calendar.</p>' +
       sw2("rmAng", "The Angelus at 6 am, noon and 6 pm", "", r.angelus) + sw2("rmSaint", "Saint of the day", "A notification with today’s saint and feast.", r.saint) + '<div class="row"><label>Saint reminder at <input type="time" id="rmSaintAt" value="' + esc(r.saintAt) + '"></label></div>' + sw2("rmRos", "Rosary reminder", "", r.rosary) + '<div class="row"><label>Rosary reminder at <input type="time" id="rmRosAt" value="' + esc(r.rosaryAt) + '"></label></div>' +
       '<div class="row" style="margin-top:10px"><button class="ghost" id="rmAsk">Allow notifications</button><button class="ghost" id="rmIcs">Download calendar alarms (.ics)</button></div><p class="meta" id="rmMsg" role="status"></p></div>');
-    $("stOff").onclick = () => saveOffline($("stOff"), $("stOffMsg"));
+    $("stOff").onclick = () => saveOffline($("stOff"), $("stOffMsg")); diagUI(box);
     const sv = () => { const o = dvGet(); o.remind = { angelus:$("rmAng").checked, saint:$("rmSaint").checked, rosary:$("rmRos").checked, saintAt:$("rmSaintAt").value || "07:30", rosaryAt:$("rmRosAt").value || "20:00" }; dvSet(o); };
     ["rmAng", "rmSaint", "rmRos", "rmSaintAt", "rmRosAt"].forEach((id) => $(id).onchange = () => { sv(); if($(id).checked) askNotif(); });
     $("rmAsk").onclick = askNotif;
     $("rmIcs").onclick = () => { sv(); const u = URL.createObjectURL(new Blob([buildICS()], { type:"text/calendar" })); const l = document.createElement("a"); l.href = u; l.download = "prayer-reminders.ics"; l.click(); setTimeout(() => URL.revokeObjectURL(u), 3000); };
+  }
+
+  /* ---------------- Diagnostics: see exactly what each route returns ---------------- */
+  async function probe(label, mk, url, ms){
+    const ctl = new AbortController(), t0 = performance.now(), to = setTimeout(() => ctl.abort(), ms || 20000);
+    try{ const r = await fetch(mk(url), { signal:ctl.signal }); const tx = await r.text(); return { label, ok:r.ok, status:r.status, ms:Math.round(performance.now() - t0), len:tx.length, head:tx.slice(0, 110).replace(/\s+/g, " "), text:tx }; }
+    catch(e){ return { label, ok:false, status:e.name === "AbortError" ? "timeout" : "network/CORS error", ms:Math.round(performance.now() - t0), len:0, head:"", text:"" }; }
+    finally{ clearTimeout(to); }
+  }
+  const routes = () => [{ id:"direct", f:(u) => u }].concat(proxyList());
+  async function diagRun(kind, out){
+    const log = []; const P = (s) => { log.push(s); out.textContent = log.join("\n"); };
+    P("Site helper (config.json): " + (SITE.helper || "NOT SET") + "\nTime: " + new Date().toString() + "\nBrowser: " + navigator.userAgent.slice(0, 90) + "\n");
+    const targets = kind === "saints"
+      ? [["FishEaters sanctoral", FE + "sanctoral.html", (t) => { try{ const it = parseSanctoral(t); return it.length + " entries parsed" + (it.length ? "; first: " + it.slice(0, 4).map((x) => x.name + (x.href ? " [link]" : "")).join(" | ") : ""); }catch(e){ return "parse error: " + e.message; } }], ["FishEaters customs", FE + "customs.html", (t) => (t.match(/<a [^>]*href="[^"]+\.html"/g) || []).length + " .html links found"], ["New Advent letter C", "https://www.newadvent.org/cathen/c.htm", (t) => (t.match(/href="\d+\.htm"/g) || []).length + " article links found"]]
+      : [["MassTimes data", "https://apiv4.updateparishdata.org/Churchs/?lat=42.73&long=-84.55", (t) => { try{ const arr = pickArr(JSON.parse(t)); return arr ? arr.length + " churches; fields: " + Object.keys(arr[0] || {}).slice(0, 14).join(", ") : "JSON but no list found"; }catch(e){ return "not JSON"; } }], ["Fr. Z podcast feed", "https://podcast.wdtprs.com/@wdtprs/feed.xml", (t) => (t.match(/<item>/g) || []).length + " episodes"], ["Nominatim (place search)", "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=Lansing+Michigan", (t) => t.slice(0, 60)], ["Worker alone (should say bad url)", "", () => ""]];
+    for(const [name, url, chk] of targets){
+      if(!url){ const r = await probe("site helper root", () => SITE.helper.replace(/\?.*$/, ""), "", 12000); P("\n== " + name + " ==\n" + r.status + " (" + r.ms + " ms): " + r.head); continue; }
+      P("\n== " + name + " ==\n" + url);
+      for(const rt of routes()){ const r = await probe(rt.id, rt.f, url, 25000); let extra = ""; if(r.ok && chk) extra = " → " + chk(r.text); P("  " + rt.id.padEnd(12) + " " + String(r.status).padEnd(20) + " " + r.ms + " ms, " + r.len + " bytes" + extra + (r.ok ? "" : (r.head ? "  « " + r.head + " »" : ""))); }
+    }
+    if(kind === "saints"){
+      P("\n== The site's own saints loader ==");
+      SAINTDATA.items = null; try{ const s = await loadFESaints(); P("loadFESaints → source: " + SAINTDATA.source + ", " + s.length + " entries, " + s.filter((x) => x.href).length + " with FishEaters links" + (SAINTDATA.updated ? ", snapshot updated " + SAINTDATA.updated : "")); }catch(e){ P("loadFESaints FAILED: " + e.message); }
+      SAINTDATA.errors.forEach((e) => P("  problem: " + e.stage + " · " + e.kind + " · " + e.msg));
+      try{ const n = await searchNA("Circumcision"); P("New Advent search “Circumcision”: " + n.length + " hits" + (n[0] ? " (first: " + n[0].name + ")" : "")); }catch(e){ P("New Advent search FAILED: " + e.message); }
+    }
+    P("\nDone. Press Copy report and paste it to me."); return log.join("\n");
+  }
+  function diagUI(box){
+    box.insertAdjacentHTML("beforeend", '<h2 style="margin-top:24px">Diagnostics</h2><div class="card"><p class="meta" style="margin-top:0">If something won’t load, run a test. It tries every route (direct, your Cloudflare helper, the public proxies) and shows exactly what each one answered. Then press Copy report and send it to the developer.</p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="dgSaints">Test the Saints page</button><button class="ghost" id="dgOther">Test Mass times and podcasts</button><button class="ghost" id="dgCopy">Copy report</button></div><pre id="dgOut" style="white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:420px;overflow:auto;margin-top:10px"></pre></div>');
+    const run = (k) => async () => { ["dgSaints", "dgOther"].forEach((i) => $(i).disabled = true); try{ await diagRun(k, $("dgOut")); }finally{ ["dgSaints", "dgOther"].forEach((i) => $(i).disabled = false); } };
+    $("dgSaints").onclick = run("saints"); $("dgOther").onclick = run("other");
+    $("dgCopy").onclick = () => { const t = $("dgOut").textContent; if(!t) return toast("Run a test first"); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied"), () => prompt("Copy this:", t)); };
   }
   async function askNotif(){ const m = $("rmMsg"); if(!("Notification" in window)){ if(m) m.textContent = "This browser doesn’t support notifications. Use the calendar alarms instead."; return; } const p = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission; if(m) m.textContent = p === "granted" ? "Notifications are allowed." : "Notifications are blocked. Allow them in your browser settings, or use the calendar alarms."; }
   const _se = settingsExtras; settingsExtras = function(root){ _se(root); try{ devoutSettings(root.querySelector("#stExtra")); }catch(e){} };

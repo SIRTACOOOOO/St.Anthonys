@@ -1,8 +1,8 @@
 /* ---------- Editor's choice (set in config.json, shown only when the visitor turns it on in Settings) ---------- */
 function edList(kind){ const v = SITE.editors && SITE.editors[kind]; return Array.isArray(v) ? v.filter((x) => x != null && x !== "") : []; }
-const ED_ALL = ["prayers", "bible", "catechism", "saints", "shopItems", "shopStores", "articles", "writers", "podcasts", "youtube", "hub"];
+const ED_ALL = ["prayers", "bible", "catechism", "saints", "shopItems", "shopStores", "articles", "writers", "podcasts", "episodes", "youtube", "hub"];
 const ED_PAGES = { home:ED_ALL, prayers:["prayers"], bible:["bible"], catechism:["catechism"], saints:["saints"], shopping:["shopItems", "shopStores"], articles:["articles", "writers"] };
-const ED_LABEL = { prayers:"Prayers", bible:"Bible", catechism:"Catechism", saints:"Saints", shopItems:"Shop picks", shopStores:"Stores we like", articles:"Articles", writers:"Writers", podcasts:"Podcasts", youtube:"YouTube", hub:"Catholic Hub" };
+const ED_LABEL = { prayers:"Prayers", bible:"Bible", catechism:"Catechism", saints:"Saints", shopItems:"Shop picks", shopStores:"Stores we like", articles:"Articles", writers:"Writers", podcasts:"Podcasts", episodes:"Episodes", youtube:"YouTube", hub:"Catholic Hub" };
 const edOn = (k) => !S.edKinds || S.edKinds[k] !== false;
 const edHttp = (u) => { try{ const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ""; }catch(e){ return ""; } };
 function edItems(kind){
@@ -18,6 +18,7 @@ function edItems(kind){
     else if(kind === "articles" && !url){ const mf = o.mine ? String(o.mine) : ""; const tl = title.toLowerCase(); act = async () => { const items = await loadAllArticles(); const a = items.find((x) => x.mine && ((mf && x.id === "mine:" + mf) || x.title.toLowerCase() === tl)); if(a) openArticle(a); else go("mine"); }; label = title; }
     else if(kind === "articles" && url){ label = o.title || hostOf(url); act = () => openArticle({ id:"ed:" + url, title:label, link:url, source:hostOf(url), host:hostOf(url), date:0, excerpt:"", content:"", mine:false }); }
     else if(kind === "podcasts"){ const pd = PODCASTS.find((x) => x[0].toLowerCase() === title.toLowerCase()); if(pd){ label = pd[0]; act = () => go("podcasts", podSlug(pd)); } }
+    else if(kind === "episodes" && url){ const sh = String(o.show || ""); const pd = PODCASTS.find((x) => x[0].toLowerCase() === sh.toLowerCase()); const ar = pd ? (POD.art[podKey(pd)] || {}) : {}; label = title + (sh ? " — " + sh : ""); act = () => playEp({ t:title, u:url.replace(/^http:/i, "https:"), show:sh, img:pd ? podImg(pd, ar) : "" }, []); }
     else if(kind === "youtube"){ const yc = YT_CH.find((x) => x[0].toLowerCase() === title.toLowerCase()); if(yc){ out.push({ label:yc[0], href:ytUrl(yc), note }); return; } }
     else if(kind === "hub"){ const hi = hubItems().find((x) => x.n.toLowerCase() === title.toLowerCase() || (x.u && url && hostOf(x.u) === hostOf(url))); if(hi){ label = hi.n; if(hi.u){ out.push({ label, href:hi.u, note }); return; } } }
     if(!act && url){ out.push({ label:label === url ? hostOf(url) : label, href:url, img:edHttp(o.img), price:o.price || "", note }); return; }
@@ -369,7 +370,7 @@ function settingsExtras(root){
   ED_ALL.forEach((k) => { const el = $("edk_" + k); if(el) el.onchange = (e) => { S.edKinds = S.edKinds || {}; S.edKinds[k] = e.target.checked; saveS(); edRender(); }; });
 }
 
-const edLabel = (k) => ({ prayers:"Prayers", bible:"Bible passages", catechism:"Catechism pages", saints:"Saints", shopItems:"Shop items", shopStores:"Shops", articles:"Articles", writers:"Writers", podcasts:"Podcasts", youtube:"YouTube channels", hub:"Catholic Hub websites" }[k] || k);
+const edLabel = (k) => ({ prayers:"Prayers", bible:"Bible passages", catechism:"Catechism pages", saints:"Saints", shopItems:"Shop items", shopStores:"Shops", articles:"Articles", writers:"Writers", podcasts:"Podcasts", episodes:"Podcast episodes", youtube:"YouTube channels", hub:"Catholic Hub websites" }[k] || k);
 let _edW = 0; window.addEventListener("resize", () => { const w = window.innerWidth >= 1280; if(w !== _edW){ _edW = w; try{ edRender(); }catch(e){} } });
 
 

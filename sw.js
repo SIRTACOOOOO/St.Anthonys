@@ -4,7 +4,7 @@
    - data/*.json & data/**: stale-while-revalidate (instant, refreshed in the background), cached as they are used.
    - Public-domain Bible/catechism sources (helloao, thedouayrheims, Gutenberg): cached for 30 days once read, so chapters you've opened work offline.
    - Everything else third-party (CORS helpers, shops, articles) and calendar .ics feeds are never cached. */
-const VERSION = 'v27', SHELL_CACHE = 'sa-shell-' + VERSION, DATA_CACHE = 'sa-data-' + VERSION, TEXT_CACHE = 'sa-text-' + VERSION;
+const VERSION = 'v31', SHELL_CACHE = 'sa-shell-' + VERSION, DATA_CACHE = 'sa-data-' + VERSION, TEXT_CACHE = 'sa-text-' + VERSION;
 const SHELL = ['./', 'index.html', 'config.json', 'parishes.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon.svg', 'icons/anthony-green.svg', 'favicon-64.png', 'apple-touch-icon.png', 'articles/index.json', 'data/manifest.json', 'data/feeds.json', 'data/shops.json', 'data/readings.json'];
 const PD_HOSTS = /^(bible\.helloao\.org|thedouayrheims\.com|www\.gutenberg\.org|cpbjr\.github\.io)$/;
 const MAX_TEXT = 400;

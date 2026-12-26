@@ -158,11 +158,40 @@ async function doCatechism() {
   manifest.catechism = { updated: now, files: res }; console.log('catechism', res);
 }
 
+// Fetches one page and reports precisely what happened, so a failure can be diagnosed from the Action log / manifest.json
+async function getDiag(url) {
+  const heads = [UA, { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', accept: 'text/html,application/xhtml+xml' }];
+  let last;
+  for (const h of heads) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 30000);
+    try {
+      const r = await fetch(url, { signal: c.signal, headers: h, redirect: 'follow' }); const text = await r.text();
+      if (!r.ok) { last = { kind: 'http', status: r.status, message: 'HTTP ' + r.status + ' from ' + url, sample: text.slice(0, 160) }; continue; }
+      if (text.length < 2000 || !/<html|<table|<tr/i.test(text)) { last = { kind: 'invalid-response', status: r.status, message: 'unexpected body (' + text.length + ' bytes)', sample: text.slice(0, 160) }; continue; }
+      return { ok: true, text, status: r.status };
+    } catch (e) { last = { kind: e.name === 'AbortError' ? 'timeout' : 'network', message: (e.cause && e.cause.code) || e.message }; } finally { clearTimeout(t); }
+  }
+  return Object.assign({ ok: false }, last);
+}
 async function doFeSaints() {
-  const { parseSanctoral } = require('./src/books.js');
-  const items = parseSanctoral(await get('https://www.fisheaters.com/sanctoral.html'));
-  if (items.length < 25) throw new Error('sanctoral page changed: only ' + items.length + ' rows');
-  write('fe-saints.json', { updated: now, source: 'https://www.fisheaters.com/sanctoral.html', items }); manifest.feSaints = { updated: now, items: items.length }; console.log('fe-saints', manifest.feSaints);
+  const { parseSanctoral, parseCustoms, customsIndexLinks } = require('./src/books.js'); const status = { sanctoral: null, customs: null };
+  let items = [];
+  const sa = await getDiag('https://www.fisheaters.com/sanctoral.html');
+  if (!sa.ok) { status.sanctoral = { error: sa.kind, detail: sa.message, sample: sa.sample }; console.log('fe-saints sanctoral FAILED:', JSON.stringify(status.sanctoral)); }
+  else { const p = parseSanctoral(sa.text); status.sanctoral = { rows: p.length, bytes: sa.text.length }; if (p.length < 25) { status.sanctoral.error = 'parser'; status.sanctoral.sample = sa.text.replace(/\s+/g, ' ').slice(0, 300); console.log('fe-saints sanctoral PARSER found only', p.length, 'rows'); } else items = items.concat(p); }
+  const cu = await getDiag('https://www.fisheaters.com/customs.html');
+  if (!cu.ok) { status.customs = { error: cu.kind, detail: cu.message, sample: cu.sample }; console.log('fe-saints customs FAILED:', JSON.stringify(status.customs)); }
+  else { let p = parseCustoms(cu.text, 'https://www.fisheaters.com/'); status.customs = { rows: p.length, bytes: cu.text.length };
+    const idx = customsIndexLinks(cu.text, 'https://www.fisheaters.com/').filter((u) => !/\/customs\.html$/.test(u)).slice(0, 40); status.customs.seasonPages = 0; // season pages such as customschristmas.html list the individual feasts
+    for (const u of idx) { const r = await getDiag(u); if (!r.ok) continue; status.customs.seasonPages++; parseCustoms(r.text, u).forEach((x) => { if (!p.some((y) => y.href === x.href)) p.push(x); }); await sleep(process.env.FAST ? 1 : 600); }
+    status.customs.rows = p.length; if (p.length < 3) { status.customs.error = 'parser'; status.customs.sample = cu.text.replace(/\s+/g, ' ').slice(0, 300); console.log('fe-saints customs PARSER found only', p.length, 'rows'); } else items = items.concat(p); }
+  manifest.feSaints = Object.assign({ updated: now, items: items.length }, { status });
+  if (items.length < 25) throw new Error('saints snapshot not written: ' + JSON.stringify(status)); // previous data/fe-saints.json is kept
+  const toks = (s) => s.toLowerCase().replace(/\(.*?\)/g, ' ').replace(/\b(st|ss|sts|saint|saints|feast|of|the|our|lord|and|bl|blessed|pope|bishop|martyr|martyrs|virgin|confessor|doctor|apostle|abbot|priest|king|queen|widow|deacon|holy|day|octave|com|class)\b\.?/g, ' ').split(/[^a-z]+/).filter((w) => w.length > 2);
+  const linked = items.filter((x) => x.href);
+  items.forEach((x) => { if (x.href) return; const t = toks(x.name.split(/[,/]/)[0]); if (!t.length) return; const hit = linked.find((y) => { const u = toks(y.name); return t.every((w) => u.includes(w)); }); if (hit) x.href = hit.href; });
+  const seen = new Set(), seenHref = new Set(); items = items.filter((x) => { const k = x.name.toLowerCase(); if (seen.has(k) || (x.href && seenHref.has(x.href))) return false; seen.add(k); if (x.href) seenHref.add(x.href); return true; });
+  write('fe-saints.json', { updated: now, sources: ['https://www.fisheaters.com/sanctoral.html', 'https://www.fisheaters.com/customs.html'], items }); manifest.feSaints.items = items.length; console.log('fe-saints written:', items.length, 'entries', JSON.stringify(status));
 }
 async function doBooks() {
   const { parseLibrary } = require('./src/books.js');

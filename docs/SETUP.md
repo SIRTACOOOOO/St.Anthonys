@@ -62,6 +62,7 @@ Open `config.json` on GitHub (pencil icon) and add your picks inside `"editors"`
   "articles":   [{ "title": "A good article", "url": "https://example.com/article" }],
   "writers":    ["Fr. Z"],
   "podcasts":   ["Pints With Aquinas"],
+  "episodes":   [{ "title": "Episode title", "show": "Pints With Aquinas", "url": "https://…/episode.mp3" }],
   "youtube":    ["Word on Fire"],
   "hub":        ["USCCB", "https://www.vatican.va"]
 }
@@ -117,3 +118,11 @@ Edit `parishes.json` in the main folder. The Find a Church page shows these abov
 ## Devotions, notes and reminders
 
 Rosary progress, novenas, examination ticks, notes and bookmarks are stored only in the visitor's browser (nothing is sent anywhere). Reminders work only while the site is open; the Settings page also offers calendar alarms (.ics) for the Angelus and the Rosary that always ring.
+
+## Saints list (FishEaters) — how it loads
+
+1. `data/fe-saints.json` (made by the GitHub Action from FishEaters' sanctoral and customs pages) is read first. No third-party site is needed.
+2. If it is missing, the last live copy saved in the browser is used, then the built-in calendar of saints; the page also tries FishEaters in the background.
+3. "Refresh from FishEaters" on the page forces a live load and shows the exact failure (network, HTTP, invalid page, parser) if it fails.
+
+If the page says the snapshot answered HTTP 404, open **Actions → Refresh data → Run workflow**. The log line `fe-saints …` and `data/manifest.json` (`feSaints.status`) say precisely what FishEaters returned.

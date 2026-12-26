@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["tools/fetch-data.js", "tools/src/data.js", ".github/workflows/update-data.yml"]
+    paths: ["tools/fetch-data.js", "tools/src/data.js", "tools/src/books.js", ".github/workflows/update-data.yml"]
 permissions:
   contents: write
 concurrency:
@@ -21,6 +21,13 @@ jobs:
       # Never fails the run: each source keeps its previous data if it can't be reached (see data/manifest.json)
       - run: node tools/fetch-data.js
         continue-on-error: true
+      - name: Check the saints snapshot
+        run: |
+          if [ -s data/fe-saints.json ]; then
+            echo "data/fe-saints.json OK: $(node -e "console.log(JSON.parse(require('fs').readFileSync('data/fe-saints.json','utf8')).items.length)") entries"
+          else
+            echo "::warning title=Saints snapshot missing::data/fe-saints.json was not written. See the 'fe-saints' lines above and data/manifest.json (feSaints.status) for the exact reason."
+          fi
       - run: node tools/build-calendar.js
       - run: |
           git config user.name "github-actions"

@@ -209,3 +209,4 @@ body.offline::after{content:'Offline';position:fixed;left:10px;bottom:10px;backg
 .ntb{margin:6px 0}.ntb[aria-pressed=true]{background:var(--brand);color:var(--onbrand)}
 ul.days{list-style:none;padding:0;margin:4px 0 8px}ul.days li{padding:3px 0;border-bottom:1px solid var(--line)}ul.days li b{display:inline-block;min-width:3.2em}
 #csBox h4{margin:10px 0 2px}
+.edrow{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:4px}.edrow>*{flex:none;white-space:nowrap}#edAside .edrow{flex-wrap:wrap;overflow:visible;white-space:normal}#edAside .edrow>*{white-space:normal}

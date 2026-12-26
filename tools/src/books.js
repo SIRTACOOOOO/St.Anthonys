@@ -58,4 +58,23 @@ function parseSanctoral(html){
   }
   return out;
 }
-if(typeof module !== "undefined" && module.exports) module.exports = { parseLibrary, parseSanctoral, parseMiracles };
+/* FishEaters customs.html: rows linking to per-feast pages. Regex based so it runs in Node (GitHub Action) and in the browser. */
+function parseCustoms(html, base){
+  const txt = (s) => s.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|&#8217;/g, "’").replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ").trim();
+  const KEEP = /(St\.|Ss\.|Sts\.|Saint|Feast|Our Lady|Blessed|Dedication|Assumption|Nativity|Annunciation|Purification|Immaculate|Visitation|Transfiguration|Holy Name|Epiphany|Candlemas)/i;
+  const FEASTPG = /\/customs[a-z]+\d+\.html$/i; // per-feast pages such as customschristmas3.html (St. Stephen)
+  const out = [], seen = new Set();
+  (String(html).match(/<tr[\s\S]*?<\/tr>/gi) || []).forEach((tr) => {
+    const m = tr.match(/<a\s[^>]*href=["']([^"'#?]+\.html)["'][^>]*>([\s\S]*?)<\/a>/i); if(!m) return;
+    const name = txt(m[2]); if(!name || name.length > 90) return;
+    let href; try{ href = new URL(m[1], base).href; }catch(e){ return; } if(!KEEP.test(name) && !FEASTPG.test(href)) return; if(seen.has(href)) return; seen.add(href);
+    out.push({ name, href, date:txt(tr).replace(name, "").trim().slice(0, 40) });
+  });
+  (String(html).match(/<a\s[^>]*href=["'][^"'#?]+\.html["'][^>]*>[\s\S]*?<\/a>/gi) || []).forEach((a) => { // links outside tables (season pages)
+    const m = a.match(/href=["']([^"'#?]+\.html)["'][^>]*>([\s\S]*?)<\/a>/i); if(!m) return; const name = txt(m[2]); if(!name || name.length > 90) return;
+    let href; try{ href = new URL(m[1], base).href; }catch(e){ return; } if(!KEEP.test(name) && !FEASTPG.test(href)) return; if(seen.has(href)) return; seen.add(href); out.push({ name, href, date:"" });
+  });
+  return out;
+}
+const customsIndexLinks = (html, base) => { const s = new Set(); (String(html).match(/href=["']([^"'#?]*customs[a-z]*\.html)["']/gi) || []).forEach((h) => { try{ s.add(new URL(h.slice(6, -1), base).href); }catch(e){} }); return [...s]; };
+if(typeof module !== "undefined" && module.exports) module.exports = { customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseCustoms };

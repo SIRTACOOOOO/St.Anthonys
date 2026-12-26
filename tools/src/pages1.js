@@ -347,17 +347,20 @@ function prayerCard(p){
 }
 const prText = (id) => { const p = PRAYERS.find((x) => x.id === id); return p ? (PR.lang === "la" && p.la ? p.la : p.en) : ""; };
 function prGroup(id, title, inner, note, force){ const open = force || PR.g.has(id); return '<details class="card bkgrp prgrp" data-g="' + id + '"' + (open ? " open" : "") + "><summary><b>" + title + "</b>" + (note ? ' <span class="meta">' + note + "</span>" : "") + "</summary>" + inner + "</details>"; }
-const kindSwitch = (what) => '<div class="row kindrow" style="margin:6px 0 12px;flex-wrap:wrap"><span class="meta">Showing: <b>' + (PR.kind === "ef" ? "Traditional Latin Mass (1962)" : "New Mass (Ordinary Form)") + '</b></span><button class="ghost" data-kind="1">Switch to the ' + (PR.kind === "ef" ? "New Mass" : "Traditional Latin Mass") + "</button></div>";
+const KIND_NAME = { of:"New Mass (Ordinary Form)", ef:"Traditional Latin Mass (1962)", ec:"Eastern Catholic Divine Liturgy (Byzantine)" };
+const KIND_SHORT = { of:"New Mass", ef:"Traditional Latin Mass", ec:"Eastern Catholic Liturgy" };
+const kindSwitch = (what) => '<div class="row kindrow" style="margin:6px 0 12px;flex-wrap:wrap"><span class="meta">Showing: <b>' + KIND_NAME[PR.kind || "of"] + "</b></span>" + ["of", "ef", "ec"].filter((k) => k !== (PR.kind || "of")).map((k) => '<button class="ghost" data-kind="' + k + '">Switch to the ' + KIND_SHORT[k] + "</button>").join("") + "</div>";
 const langSwitch = () => '<div class="chips"><button class="chip" data-l="en" aria-pressed="' + (PR.lang !== "la") + '">English</button><button class="chip" data-l="la" aria-pressed="' + (PR.lang === "la") + '">Latin</button></div>';
 function massHTML(){
-  const parts = PR.kind === "ef" ? MASS_EF : MASS_OF; const la = PR.lang === "la";
-  return kindSwitch() + langSwitch() + parts.map((m) => {
+  const parts = PR.kind === "ef" ? MASS_EF : PR.kind === "ec" ? MASS_EC : MASS_OF; const la = PR.lang === "la" && PR.kind !== "ec";
+  return kindSwitch() + (PR.kind === "ec" ? "" : langSwitch()) + parts.map((m) => {
     let h = '<div class="mpart"><h4>' + esc(m[0]) + "</h4>" + (m[1] ? '<p class="meta">' + esc(m[1]) + "</p>" : "");
     const body = la ? (m[2] || m[3]) : (m[3] || m[2]); if(body) h += '<div class="para">' + esc(body) + "</div>";
     m.slice(4).forEach((t) => { if(t === "readings") h += '<p><a class="ghost" href="#readings">Today’s readings</a></p>'; else if(t === "credo" || t === "pater"){ const id = MASS_REF[t]; h += '<div class="para">' + esc(prText(id)) + "</div>"; } else if(/^bible:/.test(t)) h += '<p><a class="ghost" href="#' + esc(t) + '">Read it in the Bible</a></p>'; else if(/℣/.test(t)) h += '<div class="para">' + esc(t) + "</div>"; });
-    return h + "</div>"; }).join("") + (PR.kind === "of" ? '<p class="meta">' + esc(MASS_NOTE_OF) + ' <a href="https://www.usccb.org/prayer-and-worship/the-mass" target="_blank" rel="noopener">USCCB: The Mass ↗</a></p>' : '<p class="meta">Latin text of the 1962 Missal with a traditional English rendering. The Canon is prayed silently by the priest.</p>');
+    return h + "</div>"; }).join("") + (PR.kind === "ec" ? '<p class="meta">' + esc(MASS_NOTE_EC) + '</p>' : PR.kind === "of" ? '<p class="meta">' + esc(MASS_NOTE_OF) + ' <a href="https://www.usccb.org/prayer-and-worship/the-mass" target="_blank" rel="noopener">USCCB: The Mass ↗</a></p>' : '<p class="meta">Latin text of the 1962 Missal with a traditional English rendering. The Canon is prayed silently by the priest.</p>');
 }
 function officeHTML(){
+  if(PR.kind === "ec") return kindSwitch() + '<p class="meta">Eastern Catholics pray the daily cycle from the Horologion (Book of Hours): ' + OFFICE_EC.map((x) => "<b>" + esc(x[0]) + "</b> — " + esc(x[1])).join("; ") + '.</p><p class="meta">Free texts: <a href="https://www.oca.org/liturgics" target="_blank" rel="noopener">OCA Liturgics ↗</a></p>';
   const hrs = PR.kind === "ef" ? OFFICE_EF : OFFICE_OF; const lk = OFFICE_LINKS[PR.kind];
   return kindSwitch() + '<p class="meta">The Divine Office is the Church’s daily prayer, built mainly from the Psalms. ' + (PR.kind === "ef" ? "The traditional Roman Breviary has eight hours." : "The Liturgy of the Hours has five hours.") + '</p><div class="list">' + hrs.map((h) => '<div class="item" style="cursor:default"><span><b>' + esc(h[0]) + "</b><small>" + esc(h[1]) + " · " + esc(h[2]) + "</small></span></div>").join("") + '</div><h4 style="margin:14px 0 6px">Pray it today</h4><div class="list">' + lk.map((l) => '<a class="item" href="' + l[1] + '" target="_blank" rel="noopener"><span><b>' + esc(l[0]) + "</b><small>" + esc(l[2]) + '</small></span><span class="go">Open ' + ic("external") + "</span></a>").join("") + "</div>";
 }
@@ -387,7 +390,7 @@ function drawPrayers(){
   root.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { PR.src = b.dataset.s; PR.open = null; drawPrayers(); });
   if($("prQ")) $("prQ").oninput = () => { PR.q = $("prQ").value; PR.open = null; const pos = $("prQ").selectionStart; if(PR.src === "built") drawPrayers(); else if(PR.src === "pl") drawPL(); else drawFE(); const e = $("prQ"); if(e){ e.focus(); e.setSelectionRange(pos, pos); } };
   root.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { PR.lang = b.dataset.l; drawPrayers(); });
-  root.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { PR.kind = PR.kind === "ef" ? "of" : "ef"; PR.g.add("mass"); drawPrayers(); });
+  root.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { PR.kind = b.dataset.kind || "of"; PR.g.add("mass"); drawPrayers(); });
   root.querySelectorAll("details[data-g]").forEach((d) => d.addEventListener("toggle", () => { if(d.open) PR.g.add(d.dataset.g); else PR.g.delete(d.dataset.g); }));
   root.querySelectorAll("[data-sh]").forEach((b) => b.onclick = () => { const p = PRAYERS.find((x) => x.id === b.dataset.sh); share(p.t, p.t + "\n\n" + (PR.lang === "la" && p.la ? p.la : p.en), "prayer:" + p.id); });
   root.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { const p = PRAYERS.find((x) => x.id === b.dataset.cp); try{ await navigator.clipboard.writeText(p.t + "\n\n" + (PR.lang === "la" && p.la ? p.la : p.en)); toast("Copied"); }catch(e){} });
