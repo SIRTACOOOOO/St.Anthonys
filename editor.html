@@ -231,6 +231,7 @@ html.wide .shell{max-width:none}html.wide .layout{padding-left:clamp(10px,2vw,28
 .rdtext{max-width:46em;margin:0 auto}.rdpg.tx{display:block;background:transparent;box-shadow:none;width:auto;margin:0 0 6px;padding:2px 14px;min-height:260px;line-height:1.75;text-align:left;font-family:Georgia,"Times New Roman",serif}
 .rdpg.tx p{margin:0 0 1em}.rdpg.tx h3{margin:1.2em 0 .5em;font-size:1.2em;text-align:center}.rdpg.tx .pgno{color:#7a6f55;text-align:center;font:600 11px/1 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;margin:18px 0 12px}
 .rdbox:has(.rdtext).rd-paper{background:#fbf8ef;color:#22201a}.rdbox:has(.rdtext).rd-sepia{background:#ecdfbf;color:#33291a}.rdbox:has(.rdtext).rd-night{background:#0c0f0e;color:#d6d2c4}.rdbox:has(.rdtext).rd-night .rdpg.tx .pgno{color:#8d876f}.rdbox:has(.rdtext) canvas{filter:none}.rdbox:has(.rdtext).rd-night canvas{filter:invert(.92) hue-rotate(180deg)}
+.plplay svg.adw,[data-epp] svg.adw{display:block;margin:auto}.plplay{display:grid;place-items:center}[data-epp]{display:inline-grid;place-items:center}
 
 </style>
 </head>
@@ -296,7 +297,7 @@ html.wide .shell{max-width:none}html.wide .layout{padding-left:clamp(10px,2vw,28
   <main>
     <section class="page" id="p-home"></section><section class="page" id="p-calendar"></section><section class="page" id="p-readings"></section>
     <section class="page" id="p-prayers"></section><section class="page" id="p-bible"></section><section class="page" id="p-catechism"></section>
-    <section class="page" id="p-saints"></section><section class="page" id="p-shopping"></section><section class="page" id="p-articles"></section><section class="page" id="p-podcasts"></section><section class="page" id="p-books"></section><section class="page" id="p-miracles"></section><section class="page" id="p-youtube"></section>
+    <section class="page" id="p-saints"></section><section class="page" id="p-mcl"></section><section class="page" id="p-shopping"></section><section class="page" id="p-articles"></section><section class="page" id="p-podcasts"></section><section class="page" id="p-books"></section><section class="page" id="p-miracles"></section><section class="page" id="p-youtube"></section>
     <section class="page" id="p-mass"></section><section class="page" id="p-mine"></section><section class="page" id="p-hub"></section><section class="page" id="p-settings"></section>
     <footer class="foot">St. Anthony’s Catholic Search · Ad majorem Dei gloriam. Third-party text is shown for reading with a link to the original. Icons: GNOME Adwaita (CC-BY-SA 3.0).</footer>
   </main>
@@ -1397,7 +1398,7 @@ function initMenu(){
 /* ---- router ---- */
 const PAGES = [
   ["home","Home","home",""],["calendar","Calendar","calendar","Today"],["readings","Daily Readings","book","Today"],["prayers","Prayers","heart","Pray & Read"],["bible","Bible","book","Pray & Read"],
-  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],["mass","Find a Church","church","Discover"],["podcasts","Podcasts","headphones","Discover"],["books","Books","docs","Discover"],["miracles","Eucharistic Miracles","star","Discover"],["youtube","YouTube","play","Discover"],
+  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["mcl","My Catholic Life","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],["mass","Find a Church","church","Discover"],["podcasts","Podcasts","headphones","Discover"],["books","Books","docs","Discover"],["miracles","Eucharistic Miracles","star","Discover"],["youtube","YouTube","play","Discover"],
   ["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
 ];
 
@@ -2384,8 +2385,8 @@ function parseSanctoralFull(html){
 }
 // "Symbols: …  Relics: …  Feast: …  Patronage: …" fields from a block of text
 function factFields(t){
-  const f = {}; const re = /\b(Symbols?|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|Invoked(?: against| for)?)\s*:\s*([\s\S]*?)(?=\s+(?:Symbols?|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|German name|Italian name|French name|Spanish name|Latin name|Biography|Golden Legend|Novena)\s*:|\s+(?:Biography|Golden Legend|Novena to)\b|$)/gi; let m;
-  while((m = re.exec(t))){ const k = m[1].toLowerCase().replace(/s$/, "").replace(/^patron( of)?$/, "patronage").replace(/^invoked.*/, "invoked").replace(/^also known as/, "aka"); const v = m[2].replace(/\s+/g, " ").trim().replace(/[;,\s]+$/, ""); if(v && v.length < 400 && !f[k]) f[k] = v; }
+  const f = {}; const re = /\b(Symbols?|Depiction|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|Invoked(?: against| for)?)\s*:\s*([\s\S]*?)(?=\s+(?:Symbols?|Depiction|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|German name|Italian name|French name|Spanish name|Latin name|Biography|Golden Legend|Novena)\s*:|\s+(?:Biography|Golden Legend|Novena to)\b|$)/gi; let m;
+  while((m = re.exec(t))){ const k = m[1].toLowerCase().replace(/s$/, "").replace(/^patron( of)?$/, "patronage").replace(/^invoked.*/, "invoked").replace(/^depiction$/, "symbol").replace(/^also known as/, "aka"); const v = m[2].replace(/\s+/g, " ").trim().replace(/[;,\s]+$/, ""); if(v && v.length < 400 && !f[k]) f[k] = v; }
   return f;
 }
 // lists.html (apostles: one table row each) and 14holyhelpers.html (a bold "St. George April 23" heading, then labelled fields)
@@ -2396,6 +2397,10 @@ function parseFacts(html){
   const re = /<(b|strong|h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi; const heads = []; let m;
   while((m = re.exec(html))){ const t = txt(m[2]); if(/^(St\.|Sts?\.|Saint|Blessed|Bl\.|Pope St|SS\.)/i.test(t) && t.length < 90 && mdKeyOf(t)) heads.push({ t, at:m.index, end:re.lastIndex }); }
   heads.forEach((h, i) => { const block = txt(String(html).slice(h.end, i + 1 < heads.length ? heads[i + 1].at : h.end + 3500)); const f = factFields(block); if(Object.keys(f).length){ const name = h.t.replace(/\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}.*$/i, "").trim(); out.push(Object.assign({ name, date:h.t.slice(name.length).trim() }, f)); } });
+
+  // cells that hold a whole entry, lines separated by <br> (14holyhelpers.html): "St. Barbara<br>December 4<br>Patronage: …<br>Depiction: …"
+  (String(html).match(/<td[\s\S]*?<\/td>/gi) || []).forEach((td) => { if(!/Patronage\s*:/i.test(td)) return; const lines = td.replace(/<\/?td[^>]*>/gi, "").split(/<br\s*\/?>/i).map(txt).filter(Boolean); if(lines.length < 3 || !/^(St\.|Sts?\.|Saint|Blessed|Bl\.)/i.test(lines[0]) || lines[0].length > 70) return;
+    const f = factFields(lines.slice(1).join(" ")); if(!f.patronage && !f.symbol) return; out.push(Object.assign({ name:lines[0], date:mdKeyOf(lines[1]) ? lines[1] : "" }, f)); });
   return out;
 }
 // one saint's own page: just the short labelled facts (never the text of the page)
@@ -2454,7 +2459,7 @@ function feastChips(name){
   const seen = new Set(); f = f.filter((x) => { const k = x.form + x.date; if(seen.has(k)) return false; seen.add(k); return true; });
   return f.map((x) => '<span class="chip" style="cursor:default" title="' + esc(x.name + " — " + x.label) + '">' + dotc(x.color) + " " + (x.form === "of" ? "New" : "TLM 1962") + ": " + x.date + "</span>").join("");
 }
-const SA = { src:"fe", q:"", sort:load("ed_saSort") || "today" };
+const SA = { page:"saints", src:"fe", q:"", sort:load("ed_saSort") || "today" };
 /* ---------- Saints data: static snapshot first, live refresh optional, built-in calendar as the last resort ---------- */
 const SAINTDATA = { source:"", updated:"", errors:[], items:null };
 const sErr = (stage, kind, msg) => { const e = { stage, kind, msg:String(msg).slice(0, 220) }; SAINTDATA.errors.push(e); try{ console.warn("[saints] " + stage + " — " + kind + ": " + e.msg); }catch(_){} };
@@ -2596,9 +2601,9 @@ async function openSaint(name, pref, direct){
 }
 const saintCardHTML = (c, i) => { const fc = feastChips(c.name), d = c.db; return '<div class="card"><h3>' + esc(c.name) + "</h3>" + (c.sub ? '<div class="meta">' + esc(c.sub) + "</div>" : "") + (d && d.symbols ? '<div class="meta">Symbols: ' + esc(d.symbols.replace(/[.;\s]+$/, "")) + "</div>" : "") + '<div class="chips">' + (fc || (c.date ? '<span class="chip" style="cursor:default">' + esc(c.date) + "</span>" : "")) + (d && (d.rank || d.color) ? '<span class="chip" style="cursor:default">' + esc([d.rank, d.color].filter(Boolean).join(" · ")) + "</span>" : "") + (c.full ? '<span class="chip" style="cursor:default">Full reflection + audio</span>' : c.href ? '<span class="chip" style="cursor:default">Saved page</span>' : "") + '</div><div class="row"><button class="primary" data-o="' + i + '">' + ic("docs") + ' Read here</button><button class="ghost" data-w="' + i + '">' + ic("external") + " Web</button></div></div>"; };
 async function drawSaints(){
-  const root = $("p-saints"); const q = SA.q.trim();
-  root.innerHTML = '<h1>Saints</h1><p class="lead">Search saints and read about them here. Every card shows the feast day in the New calendar and the Traditional 1962 calendar.</p>' +
-    '<div class="chips"><button class="chip" data-s="fe" aria-pressed="' + (SA.src === "fe") + '">FishEaters</button><button class="chip" data-s="ml" aria-pressed="' + (SA.src === "ml") + '">My Catholic Life</button><button class="chip" data-s="na" aria-pressed="' + (SA.src === "na") + '">New Advent</button></div>' +
+  const MCL = SA.page === "mcl"; const root = $(MCL ? "p-mcl" : "p-saints"); const q = SA.q.trim(); if(MCL) SA.src = "ml"; else if(SA.src === "ml") SA.src = "fe";
+  root.innerHTML = (MCL ? '<h1>My Catholic Life</h1><p class="lead">Saints A–Z from <a href="https://mycatholic.life/saints/" target="_blank" rel="noopener">mycatholic.life</a>. Saints marked “Full reflection + audio” have a longer reflection and often a recording.</p>' : '<h1>Saints</h1><p class="lead">Search saints and read about them here. Every card shows the feast day in the New calendar and the Traditional 1962 calendar.</p>') +
+    (MCL ? "" : '<div class="chips"><button class="chip" data-s="fe" aria-pressed="' + (SA.src === "fe") + '">FishEaters</button><button class="chip" data-s="na" aria-pressed="' + (SA.src === "na") + '">New Advent</button></div>') +
     '<form class="field" id="saForm"><input class="f" id="saQ" value="' + esc(SA.q) + '" placeholder="' + (SA.src === "na" ? "Name of a saint (Catholic Encyclopedia)" : SA.src === "ml" ? "Search My Catholic Life saints" : "Search saints and feasts") + '" aria-label="Search saints"><button class="primary" type="submit">' + ic("search") + " Search</button>" + (SA.src === "fe" ? '<select class="f" id="saSort" style="max-width:210px" aria-label="Sort saints"><option value="cal">Order: calendar (January first)</option><option value="today">Order: calendar, starting today</option><option value="az">Order: A to Z</option><option value="patron">Order: patron saints first</option></select>' : "") + "</form><div id=\"saintView\"></div><div id=\"saList\" style=\"margin-top:14px\"></div>";
   root.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { SA.src = b.dataset.s; drawSaints(); });
   $("saForm").onsubmit = (e) => { e.preventDefault(); SA.q = $("saQ").value; fillSaintList(); };
@@ -2636,7 +2641,8 @@ async function fillSaintList(){
     catch(e){ box.innerHTML = '<div class="err">New Advent couldn’t be read from here right now. <a href="https://www.newadvent.org/cathen/" target="_blank" rel="noopener">Open the index ↗</a></div>'; }
   }
 }
-inits.saints = (force, id, arg) => { if(!$("p-saints").innerHTML || force !== true) drawSaints(); if(id === "saint" && arg) setTimeout(() => openSaint(arg, "fe"), 0); };
+inits.mcl = (force, id, arg) => { if(SA.page !== "mcl"){ SA.page = "mcl"; $("p-saints").innerHTML = ""; $("p-mcl").innerHTML = ""; } if(!$("p-mcl").innerHTML || force !== true) drawSaints(); };
+inits.saints = (force, id, arg) => { if(SA.page === "mcl"){ SA.page = "saints"; $("p-mcl").innerHTML = ""; $("p-saints").innerHTML = ""; force = false; } if(!$("p-saints").innerHTML || force !== true) drawSaints(); if(id === "saint" && arg) setTimeout(() => openSaint(arg, "fe"), 0); };
 
 /* ---------- Shopping ---------- */
 const SHOP = { items:[], status:{}, loaded:false, loading:null, section:"All", q:"", store:"all", shown:48 };
@@ -3054,6 +3060,9 @@ function edRender(page){
 window.addEventListener("resize", () => { clearTimeout(edRender.t); edRender.t = setTimeout(() => edRender(), 200); });
 
 /* ---------- Audio player (one player for the whole site) ---------- */
+/* Adwaita (GNOME) symbolic play / pause icons */
+const AD_PLAY = '<svg class="adw" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4.2 2.6v10.8c0 .55.6.88 1.07.6l8.6-5.4a.7.7 0 0 0 0-1.2l-8.6-5.4a.7.7 0 0 0-1.07.6z"/></svg>';
+const AD_PAUSE = '<svg class="adw" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3.6 2h2.8c.33 0 .6.27.6.6v10.8c0 .33-.27.6-.6.6H3.6a.6.6 0 0 1-.6-.6V2.6c0-.33.27-.6.6-.6zm6 0h2.8c.33 0 .6.27.6.6v10.8c0 .33-.27.6-.6.6H9.6a.6.6 0 0 1-.6-.6V2.6c0-.33.27-.6.6-.6z"/></svg>';
 const PLY = { au:null, cur:null, list:[], bar:null };
 const fmtT = (t) => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
 const posGet = () => { try{ return JSON.parse(localStorage.getItem("ed_pos") || "{}"); }catch(e){ return {}; } };
@@ -3061,13 +3070,13 @@ const posSet = (u, t) => { try{ const m = posGet(); delete m[u]; m[u] = Math.flo
 function initPlayer(){
   if(PLY.bar) return; const bar = document.createElement("div"); bar.id = "player"; bar.hidden = true; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Audio player");
   bar.innerHTML = '<div class="plart" id="plArt"></div><div class="pltxt"><b id="plT"></b><small id="plS"></small></div>' +
-    '<div class="plctl"><button class="plb" id="plBack" aria-label="Back 15 seconds" title="Back 15 seconds">⟲<small>15</small></button><button class="plb plplay" id="plPlay" aria-label="Play or pause">▶</button><button class="plb" id="plFwd" aria-label="Forward 30 seconds" title="Forward 30 seconds">⟳<small>30</small></button></div>' +
+    '<div class="plctl"><button class="plb" id="plBack" aria-label="Back 15 seconds" title="Back 15 seconds">⟲<small>15</small></button><button class="plb plplay" id="plPlay" aria-label="Play or pause">' + AD_PLAY + '</button><button class="plb" id="plFwd" aria-label="Forward 30 seconds" title="Forward 30 seconds">⟳<small>30</small></button></div>' +
     '<div class="plseek"><span id="plCur">0:00</span><input type="range" id="plRange" min="0" max="1000" value="0" aria-label="Seek"><span id="plDur">0:00</span></div>' +
     '<select id="plSpd" aria-label="Speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button class="plb" id="plX" aria-label="Close player">✕</button>';
   document.body.appendChild(bar); PLY.bar = bar; const au = PLY.au = new Audio(); au.preload = "none";
   const R = $("plRange"); let drag = false;
   au.addEventListener("timeupdate", () => { if(!drag && au.duration) R.value = Math.round(au.currentTime / au.duration * 1000); $("plCur").textContent = fmtT(au.currentTime); $("plDur").textContent = au.duration && isFinite(au.duration) ? fmtT(au.duration) : ""; if(PLY.cur && Math.floor(au.currentTime) % 5 === 0) posSet(PLY.cur.u, au.currentTime); if("mediaSession" in navigator && au.duration && isFinite(au.duration)){ try{ navigator.mediaSession.setPositionState({ duration:au.duration, position:au.currentTime, playbackRate:au.playbackRate }); }catch(e){} } });
-  const sync = () => { $("plPlay").textContent = au.paused ? "▶" : "⏸"; document.querySelectorAll("[data-ep]").forEach((r) => r.classList.toggle("on", !!PLY.cur && r.dataset.ep === PLY.cur.u)); document.querySelectorAll("[data-epp]").forEach((b) => { const on = !!PLY.cur && b.dataset.epp === PLY.cur.u && !au.paused; b.textContent = on ? "⏸" : "▶"; b.setAttribute("aria-label", on ? "Pause" : "Play"); }); };
+  const sync = () => { $("plPlay").innerHTML = au.paused ? AD_PLAY : AD_PAUSE; document.querySelectorAll("[data-ep]").forEach((r) => r.classList.toggle("on", !!PLY.cur && r.dataset.ep === PLY.cur.u)); document.querySelectorAll("[data-epp]").forEach((b) => { const on = !!PLY.cur && b.dataset.epp === PLY.cur.u && !au.paused; b.textContent = on ? "⏸" : "▶"; b.setAttribute("aria-label", on ? "Pause" : "Play"); }); };
   au.addEventListener("play", sync); au.addEventListener("pause", sync); au.addEventListener("loadedmetadata", () => { if(PLY.cur && PLY.cur.resume && isFinite(au.duration)){ au.currentTime = Math.min(PLY.cur.resume, au.duration - 5); PLY.cur.resume = 0; } });
   au.addEventListener("ended", () => { if(PLY.cur) posSet(PLY.cur.u, 0); const i = PLY.list.findIndex((e) => e.u === (PLY.cur || {}).u); if(i >= 0 && PLY.list[i + 1]) playEp(PLY.list[i + 1], PLY.list); });
   au.addEventListener("error", () => { toast("This audio couldn’t be played. Try the show’s website."); });
@@ -3120,13 +3129,13 @@ async function drawPodShow(i){
   const draw = () => {
     const q = $("psQ").value.trim().toLowerCase(); const l = list.filter((e) => !q || fz(q, e.t + " " + e.s)); const grp = l.some((e) => e.g); let last = null;
     $("psList").innerHTML = '<p class="meta">' + l.length + " episode" + (l.length === 1 ? "" : "s") + "</p>" + l.slice(0, n).map((e) => { const h = grp && e.g !== last ? (last = e.g, '<h3 class="epgrp">' + esc(e.g) + "</h3>") : "";
-      return h + '<div class="eprow" data-ep="' + esc(e.u) + '"><button class="epplay" data-epp="' + esc(e.u) + '" aria-label="Play">▶</button><div class="epinfo"><b>' + esc(e.t) + '</b><small>' + [e.d ? fmtDate(e.d) : "", e.n ? Math.round(e.n / 60) + " min" : ""].filter(Boolean).join(" · ") + "</small>" + (e.s ? "<span>" + esc(e.s.slice(0, 160)) + (e.s.length > 160 ? "…" : "") + "</span>" : "") + '</div><button class="epshare" data-eps="' + esc(e.u) + '" aria-label="Share this episode" title="Share this episode">' + ic("share") + "</button></div>"; }).join("") +
+      return h + '<div class="eprow" data-ep="' + esc(e.u) + '"><button class="epplay" data-epp="' + esc(e.u) + '" aria-label="Play">' + AD_PLAY + '</button><div class="epinfo"><b>' + esc(e.t) + '</b><small>' + [e.d ? fmtDate(e.d) : "", e.n ? Math.round(e.n / 60) + " min" : ""].filter(Boolean).join(" · ") + "</small>" + (e.s ? "<span>" + esc(e.s.slice(0, 160)) + (e.s.length > 160 ? "…" : "") + "</span>" : "") + '</div><button class="epshare" data-eps="' + esc(e.u) + '" aria-label="Share this episode" title="Share this episode">' + ic("share") + "</button></div>"; }).join("") +
       (l.length > n ? '<p><button class="ghost" id="psMore">Show more (' + (l.length - n) + ")</button></p>" : "");
     $("psList").querySelectorAll("[data-epp]").forEach((b) => b.onclick = async () => { const e = l.find((x) => x.u === b.dataset.epp); if(e.kf){ await playKtf(e, p[0]); return; } playEp({ t:e.t, u:e.u, show:p[0], img:podImg(p, a) }, l.map((x) => ({ t:x.t, u:x.u, show:p[0], img:podImg(p, a) }))); });
     $("psList").querySelectorAll("[data-eps]").forEach((b) => b.onclick = () => { const e = l.find((x) => x.u === b.dataset.eps); if(e) shareEp({ t:e.t, u:e.u, s:p[0], i:podImg(p, a), k:e.kf ? "1" : "" }); });
     const m = $("psMore"); if(m) m.onclick = () => { n += 60; draw(); };
     document.querySelectorAll("[data-ep]").forEach((r) => r.classList.toggle("on", !!PLY.cur && r.dataset.ep === PLY.cur.u));
-    document.querySelectorAll("[data-epp]").forEach((b) => { const on = !!PLY.cur && b.dataset.epp === PLY.cur.u && PLY.au && !PLY.au.paused; b.textContent = on ? "⏸" : "▶"; });
+    document.querySelectorAll("[data-epp]").forEach((b) => { const on = !!PLY.cur && b.dataset.epp === PLY.cur.u && PLY.au && !PLY.au.paused; b.innerHTML = on ? AD_PAUSE : AD_PLAY; });
   };
   $("psQ").oninput = () => { n = 40; draw(); }; draw();
 }
@@ -3908,7 +3917,7 @@ inits.youtube = () => drawYouTube();
   async function diagRun(kind, out){
     const log = []; const P = (s) => { log.push(s); out.textContent = log.join("\n"); };
     P("Site helper (config.json): " + (SITE.helper || "NOT SET") + "\nTime: " + new Date().toString() + "\nBrowser: " + navigator.userAgent.slice(0, 90) + "\n");
-    if(SITE.helper){ try{ const r = await fetch(SITE.helper.replace(/\?.*$/, "") + "?version", { cache:"no-store" }); const t = (await r.text()).trim().slice(0, 120); P("Worker version: " + (/version/i.test(t) && !/bad url/i.test(t) ? t : "OLD or unknown (it answered “" + t + "”). Paste the newest tools/cors-worker.js into Cloudflare and press Deploy.") + "\n"); }catch(e){ P("Worker version: couldn’t ask (" + e.message + ")\n"); } }
+    if(SITE.helper){ try{ const r = await fetch(SITE.helper.replace(/\?.*$/, "") + "?version", { cache:"no-store" }); const t = (await r.text()).trim().slice(0, 120); P("Worker version: " + (/version/i.test(t) && !/bad url/i.test(t) ? t : "OLD or unknown (it answered “" + t + "”). Paste the newest cors-worker.js into Cloudflare and press Deploy.") + "\n"); }catch(e){ P("Worker version: couldn’t ask (" + e.message + ")\n"); } }
     const targets = kind === "miracles"
       ? [["Saved miracles list (this site)", "data/miracles.json", (t) => { try{ const j = JSON.parse(t); return j.items.length + " miracles, updated " + j.updated + ", parser mode " + j.parserMode; }catch(e){ return "not valid JSON"; } }], ["Saved poster index (this site)", "data/miracle-posters.json", (t) => { try{ const j = JSON.parse(t); return j.categories.length + " categories, " + j.categories.filter((c) => c.items.length).length + " with pictures listed"; }catch(e){ return "not valid JSON"; } }], ["miracolieucaristici.org list", MIR_URL, (t) => { try{ const d = parseMiracles(t, MIR_URL); return d.items.length + " miracles parsed (" + d.mode + ")"; }catch(e){ return "parse error: " + e.message; } }], ["miracolieucaristici.org gallery", GAL, (t) => (t.match(/wh=/g) || []).length + " category links found"]]
       : kind === "saints"

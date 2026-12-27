@@ -27,7 +27,7 @@ To see what worked, open `data/manifest.json` in your repo.
 Some websites don't allow other websites to read them. The site uses free public helpers for that, which are sometimes busy. Your own helper is dependable, and **once you set it up here it works for every visitor automatically**. Nobody has to change a setting.
 1. Make a free account at **cloudflare.com**.
 2. Dashboard → **Workers & Pages → Create → Create Worker**. Name it (for example `st-anthonys-helper`), click **Deploy**, then **Edit code**.
-3. Delete the sample code, paste in the contents of `tools/cors-worker.js` from the zip, click **Deploy**. (When the site gains new sources, paste the newest version of that file again and Deploy.)
+3. Delete the sample code, paste in the contents of `cors-worker.js` from the zip, click **Deploy**. (When the site gains new sources, paste the newest version of that file again and Deploy.)
 4. Copy the worker's address (it looks like `https://st-anthonys-helper.YOURNAME.workers.dev`).
 5. On github.com open `config.json` in your repo, click the pencil (Edit), and change it to:
    `{ "helper": "https://st-anthonys-helper.YOURNAME.workers.dev/?url=%s" }` then **Commit changes**.
@@ -74,7 +74,7 @@ Visitors only see these if they turn on **Settings → Editor's choice** (off by
 
 - **Top bar search**, **Home page** section toggles, and (when Editor’s choice is on) **show on the right side** and per-kind choices are all in Settings.
 - Run **Actions → Refresh data** once so the Books list and the FishEaters saints snapshot are created.
-- Paste the newest `tools/cors-worker.js` into your Cloudflare Worker and press Deploy (adds keepthefaith.org, miracolieucaristici.org and PDF page-range support for the book reader).
+- Paste the newest `cors-worker.js` into your Cloudflare Worker and press Deploy (adds keepthefaith.org, miracolieucaristici.org and PDF page-range support for the book reader).
 
 ## Your own icon on an article
 
@@ -142,12 +142,12 @@ If the page says the snapshot answered HTTP 404, open **Actions → Refresh data
 
 ## My Catholic Life saints and Books as text
 
-- Saints → **My Catholic Life** lists the A–Z directory of mycatholic.life/saints. `data/ml-saints.json` (links only, made by the Action's `mlsaints` job) loads first; the live page is the fallback. Saints marked "Full reflection + audio" show the site's audio player (a Spreaker embed) above the reflection. "Read here" on any saint also falls back to this source when FishEaters has no page. **Redeploy `tools/cors-worker.js`** (it now allows mycatholic.life).
+- Saints → **My Catholic Life** lists the A–Z directory of mycatholic.life/saints. `data/ml-saints.json` (links only, made by the Action's `mlsaints` job) loads first; the live page is the fallback. Saints marked "Full reflection + audio" show the site's audio player (a Spreaker embed) above the reflection. "Read here" on any saint also falls back to this source when FishEaters has no page. **Redeploy `cors-worker.js`** (it now allows mycatholic.life).
 - Books open as **readable text** by default (paragraphs rebuilt from the PDF's text, resizable, Paper/Sepia/Night). Pages with no text (scans) show as pictures automatically. "Page images" switches to the original look.
 
 ## Checking the Worker version
 
-Open `https://YOUR-NAME.workers.dev/?version` in a browser. It must print the version written at the top of `tools/cors-worker.js` (currently 2026-12-26-v5). Anything else, or "bad url", means an old copy is deployed: paste the whole file again and press Deploy. Settings → Diagnostics also prints "Worker version".
+Open `https://YOUR-NAME.workers.dev/?version` in a browser. It must print the version written at the top of `cors-worker.js` (currently 2026-12-26-v5). Anything else, or "bad url", means an old copy is deployed: paste the whole file again and press Deploy. Settings → Diagnostics also prints "Worker version".
 
 ## FishEaters saints database
 

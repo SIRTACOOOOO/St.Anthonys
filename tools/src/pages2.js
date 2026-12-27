@@ -11,7 +11,7 @@ function feastChips(name){
   const seen = new Set(); f = f.filter((x) => { const k = x.form + x.date; if(seen.has(k)) return false; seen.add(k); return true; });
   return f.map((x) => '<span class="chip" style="cursor:default" title="' + esc(x.name + " — " + x.label) + '">' + dotc(x.color) + " " + (x.form === "of" ? "New" : "TLM 1962") + ": " + x.date + "</span>").join("");
 }
-const SA = { src:"fe", q:"", sort:load("sa_saSort") || "today" };
+const SA = { page:"saints", src:"fe", q:"", sort:load("sa_saSort") || "today" };
 /* ---------- Saints data: static snapshot first, live refresh optional, built-in calendar as the last resort ---------- */
 const SAINTDATA = { source:"", updated:"", errors:[], items:null };
 const sErr = (stage, kind, msg) => { const e = { stage, kind, msg:String(msg).slice(0, 220) }; SAINTDATA.errors.push(e); try{ console.warn("[saints] " + stage + " — " + kind + ": " + e.msg); }catch(_){} };
@@ -153,9 +153,9 @@ async function openSaint(name, pref, direct){
 }
 const saintCardHTML = (c, i) => { const fc = feastChips(c.name), d = c.db; return '<div class="card"><h3>' + esc(c.name) + "</h3>" + (c.sub ? '<div class="meta">' + esc(c.sub) + "</div>" : "") + (d && d.symbols ? '<div class="meta">Symbols: ' + esc(d.symbols.replace(/[.;\s]+$/, "")) + "</div>" : "") + '<div class="chips">' + (fc || (c.date ? '<span class="chip" style="cursor:default">' + esc(c.date) + "</span>" : "")) + (d && (d.rank || d.color) ? '<span class="chip" style="cursor:default">' + esc([d.rank, d.color].filter(Boolean).join(" · ")) + "</span>" : "") + (c.full ? '<span class="chip" style="cursor:default">Full reflection + audio</span>' : c.href ? '<span class="chip" style="cursor:default">Saved page</span>' : "") + '</div><div class="row"><button class="primary" data-o="' + i + '">' + ic("docs") + ' Read here</button><button class="ghost" data-w="' + i + '">' + ic("external") + " Web</button></div></div>"; };
 async function drawSaints(){
-  const root = $("p-saints"); const q = SA.q.trim();
-  root.innerHTML = '<h1>Saints</h1><p class="lead">Search saints and read about them here. Every card shows the feast day in the New calendar and the Traditional 1962 calendar.</p>' +
-    '<div class="chips"><button class="chip" data-s="fe" aria-pressed="' + (SA.src === "fe") + '">FishEaters</button><button class="chip" data-s="ml" aria-pressed="' + (SA.src === "ml") + '">My Catholic Life</button><button class="chip" data-s="na" aria-pressed="' + (SA.src === "na") + '">New Advent</button></div>' +
+  const MCL = SA.page === "mcl"; const root = $(MCL ? "p-mcl" : "p-saints"); const q = SA.q.trim(); if(MCL) SA.src = "ml"; else if(SA.src === "ml") SA.src = "fe";
+  root.innerHTML = (MCL ? '<h1>My Catholic Life</h1><p class="lead">Saints A–Z from <a href="https://mycatholic.life/saints/" target="_blank" rel="noopener">mycatholic.life</a>. Saints marked “Full reflection + audio” have a longer reflection and often a recording.</p>' : '<h1>Saints</h1><p class="lead">Search saints and read about them here. Every card shows the feast day in the New calendar and the Traditional 1962 calendar.</p>') +
+    (MCL ? "" : '<div class="chips"><button class="chip" data-s="fe" aria-pressed="' + (SA.src === "fe") + '">FishEaters</button><button class="chip" data-s="na" aria-pressed="' + (SA.src === "na") + '">New Advent</button></div>') +
     '<form class="field" id="saForm"><input class="f" id="saQ" value="' + esc(SA.q) + '" placeholder="' + (SA.src === "na" ? "Name of a saint (Catholic Encyclopedia)" : SA.src === "ml" ? "Search My Catholic Life saints" : "Search saints and feasts") + '" aria-label="Search saints"><button class="primary" type="submit">' + ic("search") + " Search</button>" + (SA.src === "fe" ? '<select class="f" id="saSort" style="max-width:210px" aria-label="Sort saints"><option value="cal">Order: calendar (January first)</option><option value="today">Order: calendar, starting today</option><option value="az">Order: A to Z</option><option value="patron">Order: patron saints first</option></select>' : "") + "</form><div id=\"saintView\"></div><div id=\"saList\" style=\"margin-top:14px\"></div>";
   root.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { SA.src = b.dataset.s; drawSaints(); });
   $("saForm").onsubmit = (e) => { e.preventDefault(); SA.q = $("saQ").value; fillSaintList(); };
@@ -193,7 +193,8 @@ async function fillSaintList(){
     catch(e){ box.innerHTML = '<div class="err">New Advent couldn’t be read from here right now. <a href="https://www.newadvent.org/cathen/" target="_blank" rel="noopener">Open the index ↗</a></div>'; }
   }
 }
-inits.saints = (force, id, arg) => { if(!$("p-saints").innerHTML || force !== true) drawSaints(); if(id === "saint" && arg) setTimeout(() => openSaint(arg, "fe"), 0); };
+inits.mcl = (force, id, arg) => { if(SA.page !== "mcl"){ SA.page = "mcl"; $("p-saints").innerHTML = ""; $("p-mcl").innerHTML = ""; } if(!$("p-mcl").innerHTML || force !== true) drawSaints(); };
+inits.saints = (force, id, arg) => { if(SA.page === "mcl"){ SA.page = "saints"; $("p-mcl").innerHTML = ""; $("p-saints").innerHTML = ""; force = false; } if(!$("p-saints").innerHTML || force !== true) drawSaints(); if(id === "saint" && arg) setTimeout(() => openSaint(arg, "fe"), 0); };
 
 /* ---------- Shopping ---------- */
 const SHOP = { items:[], status:{}, loaded:false, loading:null, section:"All", q:"", store:"all", shown:48 };

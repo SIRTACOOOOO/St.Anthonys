@@ -96,8 +96,8 @@ function parseSanctoralFull(html){
 }
 // "Symbols: …  Relics: …  Feast: …  Patronage: …" fields from a block of text
 function factFields(t){
-  const f = {}; const re = /\b(Symbols?|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|Invoked(?: against| for)?)\s*:\s*([\s\S]*?)(?=\s+(?:Symbols?|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|German name|Italian name|French name|Spanish name|Latin name|Biography|Golden Legend|Novena)\s*:|\s+(?:Biography|Golden Legend|Novena to)\b|$)/gi; let m;
-  while((m = re.exec(t))){ const k = m[1].toLowerCase().replace(/s$/, "").replace(/^patron( of)?$/, "patronage").replace(/^invoked.*/, "invoked").replace(/^also known as/, "aka"); const v = m[2].replace(/\s+/g, " ").trim().replace(/[;,\s]+$/, ""); if(v && v.length < 400 && !f[k]) f[k] = v; }
+  const f = {}; const re = /\b(Symbols?|Depiction|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|Invoked(?: against| for)?)\s*:\s*([\s\S]*?)(?=\s+(?:Symbols?|Depiction|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|German name|Italian name|French name|Spanish name|Latin name|Biography|Golden Legend|Novena)\s*:|\s+(?:Biography|Golden Legend|Novena to)\b|$)/gi; let m;
+  while((m = re.exec(t))){ const k = m[1].toLowerCase().replace(/s$/, "").replace(/^patron( of)?$/, "patronage").replace(/^invoked.*/, "invoked").replace(/^depiction$/, "symbol").replace(/^also known as/, "aka"); const v = m[2].replace(/\s+/g, " ").trim().replace(/[;,\s]+$/, ""); if(v && v.length < 400 && !f[k]) f[k] = v; }
   return f;
 }
 // lists.html (apostles: one table row each) and 14holyhelpers.html (a bold "St. George April 23" heading, then labelled fields)
@@ -108,6 +108,10 @@ function parseFacts(html){
   const re = /<(b|strong|h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi; const heads = []; let m;
   while((m = re.exec(html))){ const t = txt(m[2]); if(/^(St\.|Sts?\.|Saint|Blessed|Bl\.|Pope St|SS\.)/i.test(t) && t.length < 90 && mdKeyOf(t)) heads.push({ t, at:m.index, end:re.lastIndex }); }
   heads.forEach((h, i) => { const block = txt(String(html).slice(h.end, i + 1 < heads.length ? heads[i + 1].at : h.end + 3500)); const f = factFields(block); if(Object.keys(f).length){ const name = h.t.replace(/\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}.*$/i, "").trim(); out.push(Object.assign({ name, date:h.t.slice(name.length).trim() }, f)); } });
+
+  // cells that hold a whole entry, lines separated by <br> (14holyhelpers.html): "St. Barbara<br>December 4<br>Patronage: …<br>Depiction: …"
+  (String(html).match(/<td[\s\S]*?<\/td>/gi) || []).forEach((td) => { if(!/Patronage\s*:/i.test(td)) return; const lines = td.replace(/<\/?td[^>]*>/gi, "").split(/<br\s*\/?>/i).map(txt).filter(Boolean); if(lines.length < 3 || !/^(St\.|Sts?\.|Saint|Blessed|Bl\.)/i.test(lines[0]) || lines[0].length > 70) return;
+    const f = factFields(lines.slice(1).join(" ")); if(!f.patronage && !f.symbol) return; out.push(Object.assign({ name:lines[0], date:mdKeyOf(lines[1]) ? lines[1] : "" }, f)); });
   return out;
 }
 // one saint's own page: just the short labelled facts (never the text of the page)

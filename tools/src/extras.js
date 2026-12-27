@@ -53,6 +53,9 @@ function edRender(page){
 window.addEventListener("resize", () => { clearTimeout(edRender.t); edRender.t = setTimeout(() => edRender(), 200); });
 
 /* ---------- Audio player (one player for the whole site) ---------- */
+/* Adwaita (GNOME) symbolic play / pause icons */
+const AD_PLAY = '<svg class="adw" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4.2 2.6v10.8c0 .55.6.88 1.07.6l8.6-5.4a.7.7 0 0 0 0-1.2l-8.6-5.4a.7.7 0 0 0-1.07.6z"/></svg>';
+const AD_PAUSE = '<svg class="adw" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3.6 2h2.8c.33 0 .6.27.6.6v10.8c0 .33-.27.6-.6.6H3.6a.6.6 0 0 1-.6-.6V2.6c0-.33.27-.6.6-.6zm6 0h2.8c.33 0 .6.27.6.6v10.8c0 .33-.27.6-.6.6H9.6a.6.6 0 0 1-.6-.6V2.6c0-.33.27-.6.6-.6z"/></svg>';
 const PLY = { au:null, cur:null, list:[], bar:null };
 const fmtT = (t) => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
 const posGet = () => { try{ return JSON.parse(localStorage.getItem("sa_pos") || "{}"); }catch(e){ return {}; } };
@@ -60,13 +63,13 @@ const posSet = (u, t) => { try{ const m = posGet(); delete m[u]; m[u] = Math.flo
 function initPlayer(){
   if(PLY.bar) return; const bar = document.createElement("div"); bar.id = "player"; bar.hidden = true; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Audio player");
   bar.innerHTML = '<div class="plart" id="plArt"></div><div class="pltxt"><b id="plT"></b><small id="plS"></small></div>' +
-    '<div class="plctl"><button class="plb" id="plBack" aria-label="Back 15 seconds" title="Back 15 seconds">⟲<small>15</small></button><button class="plb plplay" id="plPlay" aria-label="Play or pause">▶</button><button class="plb" id="plFwd" aria-label="Forward 30 seconds" title="Forward 30 seconds">⟳<small>30</small></button></div>' +
+    '<div class="plctl"><button class="plb" id="plBack" aria-label="Back 15 seconds" title="Back 15 seconds">⟲<small>15</small></button><button class="plb plplay" id="plPlay" aria-label="Play or pause">' + AD_PLAY + '</button><button class="plb" id="plFwd" aria-label="Forward 30 seconds" title="Forward 30 seconds">⟳<small>30</small></button></div>' +
     '<div class="plseek"><span id="plCur">0:00</span><input type="range" id="plRange" min="0" max="1000" value="0" aria-label="Seek"><span id="plDur">0:00</span></div>' +
     '<select id="plSpd" aria-label="Speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select><button class="plb" id="plX" aria-label="Close player">✕</button>';
   document.body.appendChild(bar); PLY.bar = bar; const au = PLY.au = new Audio(); au.preload = "none";
   const R = $("plRange"); let drag = false;
   au.addEventListener("timeupdate", () => { if(!drag && au.duration) R.value = Math.round(au.currentTime / au.duration * 1000); $("plCur").textContent = fmtT(au.currentTime); $("plDur").textContent = au.duration && isFinite(au.duration) ? fmtT(au.duration) : ""; if(PLY.cur && Math.floor(au.currentTime) % 5 === 0) posSet(PLY.cur.u, au.currentTime); if("mediaSession" in navigator && au.duration && isFinite(au.duration)){ try{ navigator.mediaSession.setPositionState({ duration:au.duration, position:au.currentTime, playbackRate:au.playbackRate }); }catch(e){} } });
-  const sync = () => { $("plPlay").textContent = au.paused ? "▶" : "⏸"; document.querySelectorAll("[data-ep]").forEach((r) => r.classList.toggle("on", !!PLY.cur && r.dataset.ep === PLY.cur.u)); document.querySelectorAll("[data-epp]").forEach((b) => { const on = !!PLY.cur && b.dataset.epp === PLY.cur.u && !au.paused; b.textContent = on ? "⏸" : "▶"; b.setAttribute("aria-label", on ? "Pause" : "Play"); }); };
+  const sync = () => { $("plPlay").innerHTML = au.paused ? AD_PLAY : AD_PAUSE; document.querySelectorAll("[data-ep]").forEach((r) => r.classList.toggle("on", !!PLY.cur && r.dataset.ep === PLY.cur.u)); document.querySelectorAll("[data-epp]").forEach((b) => { const on = !!PLY.cur && b.dataset.epp === PLY.cur.u && !au.paused; b.textContent = on ? "⏸" : "▶"; b.setAttribute("aria-label", on ? "Pause" : "Play"); }); };
   au.addEventListener("play", sync); au.addEventListener("pause", sync); au.addEventListener("loadedmetadata", () => { if(PLY.cur && PLY.cur.resume && isFinite(au.duration)){ au.currentTime = Math.min(PLY.cur.resume, au.duration - 5); PLY.cur.resume = 0; } });
   au.addEventListener("ended", () => { if(PLY.cur) posSet(PLY.cur.u, 0); const i = PLY.list.findIndex((e) => e.u === (PLY.cur || {}).u); if(i >= 0 && PLY.list[i + 1]) playEp(PLY.list[i + 1], PLY.list); });
   au.addEventListener("error", () => { toast("This audio couldn’t be played. Try the show’s website."); });
@@ -119,13 +122,13 @@ async function drawPodShow(i){
   const draw = () => {
     const q = $("psQ").value.trim().toLowerCase(); const l = list.filter((e) => !q || fz(q, e.t + " " + e.s)); const grp = l.some((e) => e.g); let last = null;
     $("psList").innerHTML = '<p class="meta">' + l.length + " episode" + (l.length === 1 ? "" : "s") + "</p>" + l.slice(0, n).map((e) => { const h = grp && e.g !== last ? (last = e.g, '<h3 class="epgrp">' + esc(e.g) + "</h3>") : "";
-      return h + '<div class="eprow" data-ep="' + esc(e.u) + '"><button class="epplay" data-epp="' + esc(e.u) + '" aria-label="Play">▶</button><div class="epinfo"><b>' + esc(e.t) + '</b><small>' + [e.d ? fmtDate(e.d) : "", e.n ? Math.round(e.n / 60) + " min" : ""].filter(Boolean).join(" · ") + "</small>" + (e.s ? "<span>" + esc(e.s.slice(0, 160)) + (e.s.length > 160 ? "…" : "") + "</span>" : "") + '</div><button class="epshare" data-eps="' + esc(e.u) + '" aria-label="Share this episode" title="Share this episode">' + ic("share") + "</button></div>"; }).join("") +
+      return h + '<div class="eprow" data-ep="' + esc(e.u) + '"><button class="epplay" data-epp="' + esc(e.u) + '" aria-label="Play">' + AD_PLAY + '</button><div class="epinfo"><b>' + esc(e.t) + '</b><small>' + [e.d ? fmtDate(e.d) : "", e.n ? Math.round(e.n / 60) + " min" : ""].filter(Boolean).join(" · ") + "</small>" + (e.s ? "<span>" + esc(e.s.slice(0, 160)) + (e.s.length > 160 ? "…" : "") + "</span>" : "") + '</div><button class="epshare" data-eps="' + esc(e.u) + '" aria-label="Share this episode" title="Share this episode">' + ic("share") + "</button></div>"; }).join("") +
       (l.length > n ? '<p><button class="ghost" id="psMore">Show more (' + (l.length - n) + ")</button></p>" : "");
     $("psList").querySelectorAll("[data-epp]").forEach((b) => b.onclick = async () => { const e = l.find((x) => x.u === b.dataset.epp); if(e.kf){ await playKtf(e, p[0]); return; } playEp({ t:e.t, u:e.u, show:p[0], img:podImg(p, a) }, l.map((x) => ({ t:x.t, u:x.u, show:p[0], img:podImg(p, a) }))); });
     $("psList").querySelectorAll("[data-eps]").forEach((b) => b.onclick = () => { const e = l.find((x) => x.u === b.dataset.eps); if(e) shareEp({ t:e.t, u:e.u, s:p[0], i:podImg(p, a), k:e.kf ? "1" : "" }); });
     const m = $("psMore"); if(m) m.onclick = () => { n += 60; draw(); };
     document.querySelectorAll("[data-ep]").forEach((r) => r.classList.toggle("on", !!PLY.cur && r.dataset.ep === PLY.cur.u));
-    document.querySelectorAll("[data-epp]").forEach((b) => { const on = !!PLY.cur && b.dataset.epp === PLY.cur.u && PLY.au && !PLY.au.paused; b.textContent = on ? "⏸" : "▶"; });
+    document.querySelectorAll("[data-epp]").forEach((b) => { const on = !!PLY.cur && b.dataset.epp === PLY.cur.u && PLY.au && !PLY.au.paused; b.innerHTML = on ? AD_PAUSE : AD_PLAY; });
   };
   $("psQ").oninput = () => { n = 40; draw(); }; draw();
 }
