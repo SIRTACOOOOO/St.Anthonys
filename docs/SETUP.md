@@ -144,3 +144,16 @@ If the page says the snapshot answered HTTP 404, open **Actions → Refresh data
 
 - Saints → **My Catholic Life** lists the A–Z directory of mycatholic.life/saints. `data/ml-saints.json` (links only, made by the Action's `mlsaints` job) loads first; the live page is the fallback. Saints marked "Full reflection + audio" show the site's audio player (a Spreaker embed) above the reflection. "Read here" on any saint also falls back to this source when FishEaters has no page. **Redeploy `tools/cors-worker.js`** (it now allows mycatholic.life).
 - Books open as **readable text** by default (paragraphs rebuilt from the PDF's text, resizable, Paper/Sepia/Night). Pages with no text (scans) show as pictures automatically. "Page images" switches to the original look.
+
+## Checking the Worker version
+
+Open `https://YOUR-NAME.workers.dev/?version` in a browser. It must print the version written at the top of `tools/cors-worker.js` (currently 2026-12-26-v5). Anything else, or "bad url", means an old copy is deployed: paste the whole file again and press Deploy. Settings → Diagnostics also prints "Worker version".
+
+## FishEaters saints database
+
+The Action's `fedb` job builds `data/fe-saints-db.json` (the `fe-saints` job runs first, so its links feed it). For each saint it joins:
+- **sanctoral.html** — name, date, rank (e.g. "3 Cl."), vestment colour, Mass introit (needs at least 100 rows or the old file is kept);
+- **customs.html and its feast pages** — links to FishEaters' own page for the saint, plus any short labelled facts on that page (Patronage / Symbols / Relics / Feast — never the page text);
+- **lists.html** (apostles) and **14holyhelpers.html** — symbols, relics, patronage, feast.
+
+The Saints page attaches each record to the matching saint in the built-in calendar (by name and date): chips for rank and colour, patronage and symbols on the card, and a "FishEaters saint record" box above the reading. Saints only FishEaters has get their own card. If it's missing the page still works; Settings → Diagnostics → Saints shows the file's status, and `data/manifest.json` → `feDb` has `status` per source or `lastError`.

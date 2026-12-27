@@ -74,6 +74,44 @@ function parseMlSaints(html, base){
   }
   return out;
 }
+// ---- FishEaters saints database helpers ----
+const FE_MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+function mdKeyOf(str){ const M3 = FE_MON.map((m) => m.slice(0, 3).toLowerCase()); str = String(str || "");
+  let m = str.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/i); if(m) return (M3.indexOf(m[1].toLowerCase()) + 1) * 100 + +m[2];
+  m = str.match(/\b(\d{1,2})\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i); return m ? (M3.indexOf(m[2].toLowerCase()) + 1) * 100 + +m[1] : 0; }
+const FE_ROLE = new Set("st sts ss saint saints martyr martyrs protomartyr first virgin virgins bishop bishops doctor doctors pope confessor confessors abbot abbott abbess king queen emperor empress hermit monk nun missionary priest deacon apostle apostles evangelist widow religious founder memorial optional solemnity feast great holy blessed bl of the and church com cl".split(" "));
+const saintCore = (name) => String(name).toLowerCase().replace(/\(.*?\)/g, " ").replace(/[^a-z\s]/g, " ").split(/\s+/).filter((w) => w.length > 1 && !FE_ROLE.has(w));
+// sanctoral.html: two table rows per entry (day + name; then rank, colour, Mass introit)
+function parseSanctoralFull(html){
+  const txt = (x) => x.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|&#8217;/g, "’").replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ").trim();
+  const MRE = new RegExp("^(" + FE_MON.join("|") + ")\\b", "i"); const out = []; let mon = 0, cur = null;
+  (String(html).match(/<tr[\s\S]*?<\/tr>/gi) || []).forEach((tr) => {
+    const tds = (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(txt).filter((x) => x !== ""); if(!tds.length) return; const j = tds.join(" | ");
+    if(MRE.test(j) && !/^\d/.test(tds[0]) && j.length < 140){ mon = FE_MON.findIndex((m) => new RegExp("^" + m, "i").test(j)) + 1; cur = null; return; }
+    const d = tds[0].match(/^(\d{1,2})\.?$/);
+    if(d && tds[1] && mon){ cur = { date:FE_MON[mon - 1].slice(0, 3) + " " + d[1], key:mon * 100 + +d[1], name:tds[1].replace(/\s*\/\s*/g, " / ").trim(), rank:"", color:"", mass:"" }; out.push(cur); return; }
+    if(cur && !cur.rank && !cur.color && !cur.mass){ tds.forEach((c) => c.split(/\s*\|\s*/).forEach((x) => { x = x.replace(/^\/\s*/, "").trim(); if(/^(\d\s*cl|com|vigil|simple|double|semi)/i.test(x)) cur.rank = cur.rank || x; else if(/^(white|red|green|violet|purple|black|rose|gold)/i.test(x)) cur.color = cur.color || x; else if(/missa|mass|introit/i.test(x)) cur.mass = cur.mass || x.replace(/^missa\s*/i, "Missa "); })); }
+  });
+  return out.filter((e) => e.name.length > 2 && e.name.length < 200);
+}
+// "Symbols: …  Relics: …  Feast: …  Patronage: …" fields from a block of text
+function factFields(t){
+  const f = {}; const re = /\b(Symbols?|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|Invoked(?: against| for)?)\s*:\s*([\s\S]*?)(?=\s+(?:Symbols?|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|German name|Italian name|French name|Spanish name|Latin name|Biography|Golden Legend|Novena)\s*:|\s+(?:Biography|Golden Legend|Novena to)\b|$)/gi; let m;
+  while((m = re.exec(t))){ const k = m[1].toLowerCase().replace(/s$/, "").replace(/^patron( of)?$/, "patronage").replace(/^invoked.*/, "invoked").replace(/^also known as/, "aka"); const v = m[2].replace(/\s+/g, " ").trim().replace(/[;,\s]+$/, ""); if(v && v.length < 400 && !f[k]) f[k] = v; }
+  return f;
+}
+// lists.html (apostles: one table row each) and 14holyhelpers.html (a bold "St. George April 23" heading, then labelled fields)
+function parseFacts(html){
+  const txt = (x) => x.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|&#8217;/g, "’").replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ").trim();
+  const out = [];
+  (String(html).match(/<tr[\s\S]*?<\/tr>/gi) || []).forEach((tr) => { const tds = (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(txt).filter(Boolean); if(tds.length < 2 || tds[0].length > 60) return; const f = factFields(tds.slice(1).join(" ")); if(Object.keys(f).length) out.push(Object.assign({ name:tds[0] }, f)); });
+  const re = /<(b|strong|h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi; const heads = []; let m;
+  while((m = re.exec(html))){ const t = txt(m[2]); if(/^(St\.|Sts?\.|Saint|Blessed|Bl\.|Pope St|SS\.)/i.test(t) && t.length < 90 && mdKeyOf(t)) heads.push({ t, at:m.index, end:re.lastIndex }); }
+  heads.forEach((h, i) => { const block = txt(String(html).slice(h.end, i + 1 < heads.length ? heads[i + 1].at : h.end + 3500)); const f = factFields(block); if(Object.keys(f).length){ const name = h.t.replace(/\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}.*$/i, "").trim(); out.push(Object.assign({ name, date:h.t.slice(name.length).trim() }, f)); } });
+  return out;
+}
+// one saint's own page: just the short labelled facts (never the text of the page)
+function parseFactsPage(html){ const t = String(html).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<\/(p|div|li|tr|h\d)>|<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|&#8217;/g, "’").replace(/&[a-z]+;|&#\d+;/g, " "); const out = {}; t.split("\n").forEach((ln) => { ln = ln.replace(/\s+/g, " ").trim(); if(ln.length > 600) return; const f = factFields(ln); Object.keys(f).forEach((k) => { if(!out[k]) out[k] = f[k]; }); }); return out; }
 function parseSanctoral(html){
   const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"], M3 = MON.map((m) => m.slice(0, 3).toLowerCase());
   const txt = (s) => s.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|&#8217;/g, "’").replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ").trim();
@@ -113,4 +151,4 @@ function parseCustoms(html, base){
   return out;
 }
 const customsIndexLinks = (html, base) => { const s = new Set(); (String(html).match(/href=["']([^"'#?]*customs[a-z]*\.html)["']/gi) || []).forEach((h) => { try{ s.add(new URL(h.slice(6, -1), base).href); }catch(e){} }); return [...s]; };
-if(typeof module !== "undefined" && module.exports) module.exports = { customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseGallery, parseMlSaints, parseCustoms };
+if(typeof module !== "undefined" && module.exports) module.exports = { customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseGallery, parseMlSaints, parseSanctoralFull, parseFacts, parseFactsPage, mdKeyOf, saintCore, parseCustoms };

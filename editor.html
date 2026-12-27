@@ -2362,6 +2362,44 @@ function parseMlSaints(html, base){
   }
   return out;
 }
+// ---- FishEaters saints database helpers ----
+const FE_MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+function mdKeyOf(str){ const M3 = FE_MON.map((m) => m.slice(0, 3).toLowerCase()); str = String(str || "");
+  let m = str.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/i); if(m) return (M3.indexOf(m[1].toLowerCase()) + 1) * 100 + +m[2];
+  m = str.match(/\b(\d{1,2})\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i); return m ? (M3.indexOf(m[2].toLowerCase()) + 1) * 100 + +m[1] : 0; }
+const FE_ROLE = new Set("st sts ss saint saints martyr martyrs protomartyr first virgin virgins bishop bishops doctor doctors pope confessor confessors abbot abbott abbess king queen emperor empress hermit monk nun missionary priest deacon apostle apostles evangelist widow religious founder memorial optional solemnity feast great holy blessed bl of the and church com cl".split(" "));
+const saintCore = (name) => String(name).toLowerCase().replace(/\(.*?\)/g, " ").replace(/[^a-z\s]/g, " ").split(/\s+/).filter((w) => w.length > 1 && !FE_ROLE.has(w));
+// sanctoral.html: two table rows per entry (day + name; then rank, colour, Mass introit)
+function parseSanctoralFull(html){
+  const txt = (x) => x.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|&#8217;/g, "’").replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ").trim();
+  const MRE = new RegExp("^(" + FE_MON.join("|") + ")\\b", "i"); const out = []; let mon = 0, cur = null;
+  (String(html).match(/<tr[\s\S]*?<\/tr>/gi) || []).forEach((tr) => {
+    const tds = (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(txt).filter((x) => x !== ""); if(!tds.length) return; const j = tds.join(" | ");
+    if(MRE.test(j) && !/^\d/.test(tds[0]) && j.length < 140){ mon = FE_MON.findIndex((m) => new RegExp("^" + m, "i").test(j)) + 1; cur = null; return; }
+    const d = tds[0].match(/^(\d{1,2})\.?$/);
+    if(d && tds[1] && mon){ cur = { date:FE_MON[mon - 1].slice(0, 3) + " " + d[1], key:mon * 100 + +d[1], name:tds[1].replace(/\s*\/\s*/g, " / ").trim(), rank:"", color:"", mass:"" }; out.push(cur); return; }
+    if(cur && !cur.rank && !cur.color && !cur.mass){ tds.forEach((c) => c.split(/\s*\|\s*/).forEach((x) => { x = x.replace(/^\/\s*/, "").trim(); if(/^(\d\s*cl|com|vigil|simple|double|semi)/i.test(x)) cur.rank = cur.rank || x; else if(/^(white|red|green|violet|purple|black|rose|gold)/i.test(x)) cur.color = cur.color || x; else if(/missa|mass|introit/i.test(x)) cur.mass = cur.mass || x.replace(/^missa\s*/i, "Missa "); })); }
+  });
+  return out.filter((e) => e.name.length > 2 && e.name.length < 200);
+}
+// "Symbols: …  Relics: …  Feast: …  Patronage: …" fields from a block of text
+function factFields(t){
+  const f = {}; const re = /\b(Symbols?|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|Invoked(?: against| for)?)\s*:\s*([\s\S]*?)(?=\s+(?:Symbols?|Relics?|Feasts?|Patronage|Patron of|Patron|Also known as|German name|Italian name|French name|Spanish name|Latin name|Biography|Golden Legend|Novena)\s*:|\s+(?:Biography|Golden Legend|Novena to)\b|$)/gi; let m;
+  while((m = re.exec(t))){ const k = m[1].toLowerCase().replace(/s$/, "").replace(/^patron( of)?$/, "patronage").replace(/^invoked.*/, "invoked").replace(/^also known as/, "aka"); const v = m[2].replace(/\s+/g, " ").trim().replace(/[;,\s]+$/, ""); if(v && v.length < 400 && !f[k]) f[k] = v; }
+  return f;
+}
+// lists.html (apostles: one table row each) and 14holyhelpers.html (a bold "St. George April 23" heading, then labelled fields)
+function parseFacts(html){
+  const txt = (x) => x.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|&#8217;/g, "’").replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ").trim();
+  const out = [];
+  (String(html).match(/<tr[\s\S]*?<\/tr>/gi) || []).forEach((tr) => { const tds = (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(txt).filter(Boolean); if(tds.length < 2 || tds[0].length > 60) return; const f = factFields(tds.slice(1).join(" ")); if(Object.keys(f).length) out.push(Object.assign({ name:tds[0] }, f)); });
+  const re = /<(b|strong|h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi; const heads = []; let m;
+  while((m = re.exec(html))){ const t = txt(m[2]); if(/^(St\.|Sts?\.|Saint|Blessed|Bl\.|Pope St|SS\.)/i.test(t) && t.length < 90 && mdKeyOf(t)) heads.push({ t, at:m.index, end:re.lastIndex }); }
+  heads.forEach((h, i) => { const block = txt(String(html).slice(h.end, i + 1 < heads.length ? heads[i + 1].at : h.end + 3500)); const f = factFields(block); if(Object.keys(f).length){ const name = h.t.replace(/\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}.*$/i, "").trim(); out.push(Object.assign({ name, date:h.t.slice(name.length).trim() }, f)); } });
+  return out;
+}
+// one saint's own page: just the short labelled facts (never the text of the page)
+function parseFactsPage(html){ const t = String(html).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<\/(p|div|li|tr|h\d)>|<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|&#8217;/g, "’").replace(/&[a-z]+;|&#\d+;/g, " "); const out = {}; t.split("\n").forEach((ln) => { ln = ln.replace(/\s+/g, " ").trim(); if(ln.length > 600) return; const f = factFields(ln); Object.keys(f).forEach((k) => { if(!out[k]) out[k] = f[k]; }); }); return out; }
 function parseSanctoral(html){
   const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"], M3 = MON.map((m) => m.slice(0, 3).toLowerCase());
   const txt = (s) => s.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;|&#8217;/g, "’").replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ").trim();
@@ -2401,7 +2439,7 @@ function parseCustoms(html, base){
   return out;
 }
 const customsIndexLinks = (html, base) => { const s = new Set(); (String(html).match(/href=["']([^"'#?]*customs[a-z]*\.html)["']/gi) || []).forEach((h) => { try{ s.add(new URL(h.slice(6, -1), base).href); }catch(e){} }); return [...s]; };
-if(typeof module !== "undefined" && module.exports) module.exports = { customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseGallery, parseMlSaints, parseCustoms };
+if(typeof module !== "undefined" && module.exports) module.exports = { customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseGallery, parseMlSaints, parseSanctoralFull, parseFacts, parseFactsPage, mdKeyOf, saintCore, parseCustoms };
 
 /* ===================== Saints, Shopping, Articles, Hub, Settings ===================== */
 const NAV_STOP = /\b(st|ss|sts|saint|saints|blessed|bl|the|of|and|feast|our|lady|holy|pope|de|di|la|von)\b/g;
@@ -2416,7 +2454,7 @@ function feastChips(name){
   const seen = new Set(); f = f.filter((x) => { const k = x.form + x.date; if(seen.has(k)) return false; seen.add(k); return true; });
   return f.map((x) => '<span class="chip" style="cursor:default" title="' + esc(x.name + " — " + x.label) + '">' + dotc(x.color) + " " + (x.form === "of" ? "New" : "TLM 1962") + ": " + x.date + "</span>").join("");
 }
-const SA = { src:"fe", q:"", sort:load("ed_saSort") || "cal" };
+const SA = { src:"fe", q:"", sort:load("ed_saSort") || "today" };
 /* ---------- Saints data: static snapshot first, live refresh optional, built-in calendar as the last resort ---------- */
 const SAINTDATA = { source:"", updated:"", errors:[], items:null };
 const sErr = (stage, kind, msg) => { const e = { stage, kind, msg:String(msg).slice(0, 220) }; SAINTDATA.errors.push(e); try{ console.warn("[saints] " + stage + " — " + kind + ": " + e.msg); }catch(_){} };
@@ -2442,6 +2480,28 @@ async function loadMlSaints(refresh){
   const items = parseMlSaints(html, ML_URL); if(items.length < 50){ sErr("my catholic life live", "parser", "page loaded but only " + items.length + " saints recognised"); throw new Error("parser"); }
   MLS.items = items; MLS.updated = new Date().toISOString(); MLS.source = "live"; try{ localStorage.setItem("ed_ml", JSON.stringify({ t:Date.now(), items })); }catch(_){} return items;
 }
+/* ---------- The FishEaters saints database (data/fe-saints-db.json) ---------- */
+async function loadFeDb(){
+  if(SAINTDATA.db !== undefined) return SAINTDATA.db;
+  let r; try{ r = await fetch("data/fe-saints-db.json", { cache:"no-cache" }); }catch(e){ sErr("saints database", "network", e.message); r = null; }
+  if(r && !r.ok) sErr("saints database", "http", "data/fe-saints-db.json answered HTTP " + r.status + (r.status === 404 ? " — run Actions → Refresh data" : ""));
+  if(r && r.ok){ try{ const j = await r.json(); if(j && Array.isArray(j.items) && j.items.length >= 100){ SAINTDATA.dbUpdated = j.updated || ""; try{ localStorage.setItem("ed_fedb", JSON.stringify({ t:Date.now(), items:j.items })); }catch(_){} return SAINTDATA.db = j.items; } sErr("saints database", "empty", "too few saints in the file"); }catch(e){ sErr("saints database", "invalid-json", e.message); } }
+  try{ const c = JSON.parse(localStorage.getItem("ed_fedb") || "{}"); if(c.items && c.items.length >= 100){ SAINTDATA.dbUpdated = new Date(c.t).toISOString(); return SAINTDATA.db = c.items; } }catch(_){}
+  return SAINTDATA.db = null;
+}
+/* Gives every card its FishEaters record (rank, colour, Mass, patronage, symbols, relics, page links); saints only FishEaters has get their own card. */
+function attachDb(cards, db){
+  if(!db || !db.length) return cards;
+  db.forEach((d) => {
+    const kd = d.key || parseMD(d.date), cw = coreW(d.name), has = (c) => { const cc = coreW(c.name), fc = c.feName ? coreW(c.feName) : []; return cw.length && (cw.every((w) => cc.indexOf(w) >= 0 || fc.indexOf(w) >= 0)); };
+    const hit = cards.find((c) => !c.db && has(c) && (!kd || c.key === kd)) || cards.find((c) => !c.db && kd && c.key === kd && cw.some((w) => coreW(c.name).indexOf(w) >= 0)) || (cw.length >= 2 || !kd ? cards.find((c) => !c.db && has(c)) : null);
+    if(hit){ hit.db = d; if(!hit.href && d.pages && d.pages[0]) hit.href = d.pages[0].u; }
+    else cards.push({ name:d.name, date:d.date, key:kd || feastKey(d.name), href:d.pages && d.pages[0] ? d.pages[0].u : "", fe:true, db:d });
+  });
+  return cards;
+}
+const dbFacts = (d) => { if(!d) return ""; const rows = [["Rank", d.rank], ["Vestment colour", d.color], ["Mass", d.mass], ["Patronage", d.patronage], ["Symbols", d.symbols], ["Relics", d.relics], ["Feast", d.feast], ["Also known as", d.aka], ["Invoked", d.invoked]].filter((x) => x[1]); const pg = (d.pages || []).map((p) => '<a href="' + esc(edHttp(p.u) || "#") + '" target="_blank" rel="noopener">' + esc(p.t) + " ↗</a>").join(" · ");
+  if(!rows.length && !pg) return ""; return '<div class="note factbox"><b>FishEaters saint record</b><ul style="margin:6px 0 0;padding-left:18px">' + rows.map((x) => "<li><b>" + x[0] + ":</b> " + esc(x[1]) + "</li>").join("") + "</ul>" + (pg ? '<p class="meta" style="margin:6px 0 0">' + pg + "</p>" : "") + "</div>"; };
 /* The saints list is built into the site: both General Calendars give every saint a name and a date, so the page never depends on another website to appear. */
 const SROLE = new Set("martyr martyrs protomartyr first virgin virgins bishop bishops doctor pope confessor abbot abbess king queen emperor empress hermit monk nun missionary priest deacon apostle apostles evangelist widow religious founder memorial optional solemnity feast great holy blessed".split(" "));
 const coreW = (s2) => nwords(s2).filter((w) => !SROLE.has(w));
@@ -2470,6 +2530,7 @@ function mergeSaints(cal, fe){
   return out;
 }
 /* Finding a saved saint again from a name written differently (calendar says “St. Stephen, the First Martyr”, FishEaters says “St. Stephen, Protomartyr”). */
+const dbFor = (name) => SAINTDATA.db ? savedMatch(SAINTDATA.db, name) : null;
 function savedMatch(items, name){
   const a = bestMatch(items, name); if(a) return a;
   const cw = coreW(name); if(!cw.length) return null;
@@ -2496,7 +2557,7 @@ async function loadFESaints(refresh){
     if(!fe){ try{ const c = JSON.parse(localStorage.getItem("ed_fesaints2") || "{}"); if(c.items && c.items.length > 20){ fe = c.items; src = "cache"; SAINTDATA.updated = new Date(c.t).toISOString(); } }catch(_){} }
     if(!fe) src = "calendar";
   }
-  SAINTDATA.items = mergeSaints(calendarSaints(), fe); SAINTDATA.source = src; return SAINTDATA.items;
+  const db = await loadFeDb(); SAINTDATA.items = attachDb(mergeSaints(calendarSaints(), fe), db); SAINTDATA.source = src; return SAINTDATA.items;
 }
 const loadFESanctoral = loadFESaints, loadFECustoms = loadFESaints;
 async function loadNALetter(l){ return memo("na" + l, async () => { const html = await getText("https://www.newadvent.org/cathen/" + l + ".htm", { ms:25000 }); const doc = new DOMParser().parseFromString(html, "text/html"); const out = []; doc.querySelectorAll("a[href]").forEach((a) => { const h = a.getAttribute("href"); if(/^\d{5}[a-z]\.htm$/.test(h)) out.push({ name:a.textContent.replace(/\s+/g, " ").trim(), href:"https://www.newadvent.org/cathen/" + h }); }); return out; }); }
@@ -2509,7 +2570,7 @@ async function showSaintPage(title, url, srcName, sel){
   const v = $("saintView"); v.innerHTML = '<div class="empty">Loading ' + esc(title) + "…</div>"; v.scrollIntoView({ block:"start" });
   const html = await getText(url, { ms:25000 }); const body = clean(mainOf(html, sel), url); const ep = String(html).match(/spreaker\.com\/player\?[^"'<>]*?episode_id=(\d+)/i); const audio = ep ? '<div class="note" style="margin:10px 0"><b>Listen</b> — audio from the “Saints &amp; Feasts of the Liturgical Year” podcast<iframe title="Audio" src="https://widget.spreaker.com/player?episode_id=' + ep[1] + '&amp;theme=light&amp;playlist=false" width="100%" height="200" frameborder="0" loading="lazy" style="margin-top:8px;border:0"></iframe></div>' : "";
   if(body.replace(/<[^>]+>/g, "").trim().length < 200) throw new Error("short");
-  v.innerHTML = '<p><button class="ghost" id="svBack">' + ic("prev") + ' Back to saints</button></p><div class="reader"><div class="kicker">' + ic("star") + esc(srcName) + "</div><h2>" + esc(title) + '</h2><div class="row" style="margin-bottom:10px">' + feastChips(title) + "</div>" + audio + body + '<p class="meta">Shown here for reading; all rights remain with ' + esc(srcName) + '. <a href="' + esc(url) + '" target="_blank" rel="noopener">Open the original ↗</a></p><p class="row"><button class="ghost" id="svShare">' + ic("share") + " Share</button></p></div>";
+  v.innerHTML = '<p><button class="ghost" id="svBack">' + ic("prev") + ' Back to saints</button></p><div class="reader"><div class="kicker">' + ic("star") + esc(srcName) + "</div><h2>" + esc(title) + '</h2><div class="row" style="margin-bottom:10px">' + feastChips(title) + "</div>" + dbFacts(dbFor(title)) + audio + body + '<p class="meta">Shown here for reading; all rights remain with ' + esc(srcName) + '. <a href="' + esc(url) + '" target="_blank" rel="noopener">Open the original ↗</a></p><p class="row"><button class="ghost" id="svShare">' + ic("share") + " Share</button></p></div>";
   $("svBack").onclick = () => { v.innerHTML = ""; }; $("svShare").onclick = () => share(title, title + " — Saints", "saint:" + encodeURIComponent(title));
 }
 function nameVariants(name){
@@ -2530,10 +2591,10 @@ async function openSaint(name, pref, direct){
       if(s === "na" && !isMuted("https://www.newadvent.org")){ let hit = direct && direct.href && /newadvent/.test(direct.href) ? direct : null; if(!hit){ for(const v2 of nameVariants(name)){ hit = bestMatch(await searchNA(v2), v2); if(hit) break; } } if(hit){ await showSaintPage(hit.name, hit.href, "New Advent (Catholic Encyclopedia)", ["#springfield2", ".entry-content"]); return; } }
     }catch(e){ const m = String((e && e.message) || e); why.push((s === "fe" ? "FishEaters" : s === "ml" ? "My Catholic Life" : "New Advent") + ": " + (m === "short" ? "the page loaded but had no readable article text" : m)); try{ console.warn("[saints] " + s + " article failed for " + name + ": " + m); }catch(_){} }
   }
-  v.innerHTML = '<div class="err">I couldn’t load an article for “' + esc(name) + '” inside the site (the source may block reading, or has no page under that name). <div class="row" style="margin-top:8px"><button class="ghost" id="svWeb">Search the web for it ↗</button><a class="ghost" target="_blank" rel="noopener" href="https://www.newadvent.org/cathen/">New Advent index ↗</a><a class="ghost" target="_blank" rel="noopener" href="' + FE + 'customs.html">FishEaters calendar ↗</a></div>' + (why.length ? '<details style="margin-top:8px"><summary>What went wrong</summary><ul>' + why.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul></details>" : "") + "</div>";
+  v.innerHTML = dbFacts(dbFor(name)) + '<div class="err">I couldn’t load an article for “' + esc(name) + '” inside the site (the source may block reading, or has no page under that name). <div class="row" style="margin-top:8px"><button class="ghost" id="svWeb">Search the web for it ↗</button><a class="ghost" target="_blank" rel="noopener" href="https://www.newadvent.org/cathen/">New Advent index ↗</a><a class="ghost" target="_blank" rel="noopener" href="' + FE + 'customs.html">FishEaters calendar ↗</a></div>' + (why.length ? '<details style="margin-top:8px"><summary>What went wrong</summary><ul>' + why.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul></details>" : "") + "</div>";
   $("svWeb").onclick = () => webSearch("Saint " + name.replace(/^St\.?\s*/, "") + " life biography");
 }
-const saintCardHTML = (c, i) => { const fc = feastChips(c.name); return '<div class="card"><h3>' + esc(c.name) + "</h3>" + (c.sub ? '<div class="meta">' + esc(c.sub) + "</div>" : "") + '<div class="chips">' + (fc || (c.date ? '<span class="chip" style="cursor:default">' + esc(c.date) + "</span>" : "")) + (c.full ? '<span class="chip" style="cursor:default">Full reflection + audio</span>' : c.href ? '<span class="chip" style="cursor:default">Saved page</span>' : "") + '</div><div class="row"><button class="primary" data-o="' + i + '">' + ic("docs") + ' Read here</button><button class="ghost" data-w="' + i + '">' + ic("external") + " Web</button></div></div>"; };
+const saintCardHTML = (c, i) => { const fc = feastChips(c.name), d = c.db; return '<div class="card"><h3>' + esc(c.name) + "</h3>" + (c.sub ? '<div class="meta">' + esc(c.sub) + "</div>" : "") + (d && d.symbols ? '<div class="meta">Symbols: ' + esc(d.symbols.replace(/[.;\s]+$/, "")) + "</div>" : "") + '<div class="chips">' + (fc || (c.date ? '<span class="chip" style="cursor:default">' + esc(c.date) + "</span>" : "")) + (d && (d.rank || d.color) ? '<span class="chip" style="cursor:default">' + esc([d.rank, d.color].filter(Boolean).join(" · ")) + "</span>" : "") + (c.full ? '<span class="chip" style="cursor:default">Full reflection + audio</span>' : c.href ? '<span class="chip" style="cursor:default">Saved page</span>' : "") + '</div><div class="row"><button class="primary" data-o="' + i + '">' + ic("docs") + ' Read here</button><button class="ghost" data-w="' + i + '">' + ic("external") + " Web</button></div></div>"; };
 async function drawSaints(){
   const root = $("p-saints"); const q = SA.q.trim();
   root.innerHTML = '<h1>Saints</h1><p class="lead">Search saints and read about them here. Every card shows the feast day in the New calendar and the Traditional 1962 calendar.</p>' +
@@ -2550,7 +2611,7 @@ async function fillSaintList(){
   const bind = (cs) => { box.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => openSaint(cs[+b.dataset.o].name, SA.src === "na" ? "na" : SA.src === "ml" ? "ml" : "fe", cs[+b.dataset.o])); box.querySelectorAll("[data-w]").forEach((b) => b.onclick = () => webSearch("Saint " + cs[+b.dataset.w].name.replace(/^(St\.?|Saint|Feast of)\s*/i, "") + " biography")); };
   if(SA.src === "fe"){
     box.innerHTML = '<div class="empty">Loading the saints…</div>';
-    const muted = isMuted(FE); const items = await loadFESaints(); cards = items.map((x) => ({ name:x.name, date:x.date, key:x.key || parseMD(x.date) || feastKey(x.name), href:muted ? "" : x.href, feName:x.feName, sub:patronOf(x.name) ? "Patron of " + patronOf(x.name) : "" })).filter((x) => !q || fz(q, x.name + " " + x.sub));
+    const muted = isMuted(FE); const items = await loadFESaints(); cards = items.map((x) => ({ name:x.name, date:x.date, key:x.key || parseMD(x.date) || feastKey(x.name), href:muted ? "" : x.href, feName:x.feName, db:x.db, sub:patronOf(x.name) ? "Patron of " + patronOf(x.name) : x.db && x.db.patronage ? "Patronage: " + x.db.patronage.replace(/[.;\s]+$/, "") : "" })).filter((x) => !q || fz(q, x.name + " " + x.sub));
     const kn = (c) => c.key || 99999; const t = todayUTC(); const tk = (t.getUTCMonth() + 1) * 100 + t.getUTCDate(); const rot = (c) => { const k = kn(c); return k === 99999 ? k : k >= tk ? k - tk : k - tk + 1300; };
     const byName = (a, b) => fzNorm(a.name).localeCompare(fzNorm(b.name));
     if(SA.sort === "az") cards.sort(byName); else if(SA.sort === "patron") cards.sort((a, b) => (!!b.sub - !!a.sub) || (kn(a) - kn(b)) || byName(a, b)); else if(SA.sort === "today") cards.sort((a, b) => (rot(a) - rot(b)) || byName(a, b)); else cards.sort((a, b) => (kn(a) - kn(b)) || byName(a, b));
@@ -3810,7 +3871,7 @@ inits.youtube = () => drawYouTube();
 
   /* ---------------- Settings: offline and reminders ---------------- */
   const RM = () => Object.assign({ angelus:false, saint:false, rosary:false, saintAt:"07:30", rosaryAt:"20:00" }, dvGet().remind || {});
-  const NAMES = ["feeds", "shops", "readings", "books", "fe-saints", "miracles", "miracle-posters", "manifest"];
+  const NAMES = ["feeds", "shops", "readings", "books", "fe-saints", "miracles", "miracle-posters", "fe-saints-db", "manifest"];
   async function saveOffline(btn, out){
     btn.disabled = true; let ok = 0; const jobs = NAMES.map((n) => fetch("data/" + n + ".json").then((r) => { if(r.ok) ok++; }).catch(() => {}));
     jobs.push(fetch("parishes.json").catch(() => {})); const d0 = todayUTC();
@@ -3847,10 +3908,11 @@ inits.youtube = () => drawYouTube();
   async function diagRun(kind, out){
     const log = []; const P = (s) => { log.push(s); out.textContent = log.join("\n"); };
     P("Site helper (config.json): " + (SITE.helper || "NOT SET") + "\nTime: " + new Date().toString() + "\nBrowser: " + navigator.userAgent.slice(0, 90) + "\n");
+    if(SITE.helper){ try{ const r = await fetch(SITE.helper.replace(/\?.*$/, "") + "?version", { cache:"no-store" }); const t = (await r.text()).trim().slice(0, 120); P("Worker version: " + (/version/i.test(t) && !/bad url/i.test(t) ? t : "OLD or unknown (it answered “" + t + "”). Paste the newest tools/cors-worker.js into Cloudflare and press Deploy.") + "\n"); }catch(e){ P("Worker version: couldn’t ask (" + e.message + ")\n"); } }
     const targets = kind === "miracles"
       ? [["Saved miracles list (this site)", "data/miracles.json", (t) => { try{ const j = JSON.parse(t); return j.items.length + " miracles, updated " + j.updated + ", parser mode " + j.parserMode; }catch(e){ return "not valid JSON"; } }], ["Saved poster index (this site)", "data/miracle-posters.json", (t) => { try{ const j = JSON.parse(t); return j.categories.length + " categories, " + j.categories.filter((c) => c.items.length).length + " with pictures listed"; }catch(e){ return "not valid JSON"; } }], ["miracolieucaristici.org list", MIR_URL, (t) => { try{ const d = parseMiracles(t, MIR_URL); return d.items.length + " miracles parsed (" + d.mode + ")"; }catch(e){ return "parse error: " + e.message; } }], ["miracolieucaristici.org gallery", GAL, (t) => (t.match(/wh=/g) || []).length + " category links found"]]
       : kind === "saints"
-      ? [["FishEaters sanctoral", FE + "sanctoral.html", (t) => { try{ const it = parseSanctoral(t); return it.length + " entries parsed" + (it.length ? "; first: " + it.slice(0, 4).map((x) => x.name + (x.href ? " [link]" : "")).join(" | ") : ""); }catch(e){ return "parse error: " + e.message; } }], ["FishEaters customs", FE + "customs.html", (t) => (t.match(/<a [^>]*href="[^"]+\.html"/g) || []).length + " .html links found"], ["New Advent letter C", "https://www.newadvent.org/cathen/c.htm", (t) => (t.match(/href="\d+\.htm"/g) || []).length + " article links found"]]
+      ? [["Saved saints database (this site)", "data/fe-saints-db.json", (t) => { try{ const j = JSON.parse(t); return j.count + " saints, updated " + j.updated + "; " + j.items.filter((x) => x.pages).length + " with page links, " + j.items.filter((x) => x.patronage).length + " with patronage"; }catch(e){ return "not valid JSON"; } }], ["FishEaters sanctoral", FE + "sanctoral.html", (t) => { try{ const it = parseSanctoral(t); return it.length + " entries parsed" + (it.length ? "; first: " + it.slice(0, 4).map((x) => x.name + (x.href ? " [link]" : "")).join(" | ") : ""); }catch(e){ return "parse error: " + e.message; } }], ["FishEaters customs", FE + "customs.html", (t) => (t.match(/<a [^>]*href="[^"]+\.html"/g) || []).length + " .html links found"], ["New Advent letter C", "https://www.newadvent.org/cathen/c.htm", (t) => (t.match(/href="\d+\.htm"/g) || []).length + " article links found"]]
       : [["MassTimes data", "https://apiv4.updateparishdata.org/Churchs/?lat=42.73&long=-84.55", (t) => { try{ const arr = pickArr(JSON.parse(t)); return arr ? arr.length + " churches; fields: " + Object.keys(arr[0] || {}).slice(0, 14).join(", ") : "JSON but no list found"; }catch(e){ return "not JSON"; } }], ["Fr. Z podcast feed", "https://podcast.wdtprs.com/@wdtprs/feed.xml", (t) => (t.match(/<item>/g) || []).length + " episodes"], ["Nominatim (place search)", "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=Lansing+Michigan", (t) => t.slice(0, 60)], ["Worker alone (should say bad url)", "", () => ""]];
     for(const [name, url, chk] of targets){
       if(!url){ const r = await probe("site helper root", () => SITE.helper.replace(/\?.*$/, ""), "", 12000); P("\n== " + name + " ==\n" + r.status + " (" + r.ms + " ms): " + r.head); continue; }

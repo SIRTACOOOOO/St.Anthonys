@@ -9,6 +9,7 @@
 //   tlm/<date>.json  Traditional Mass propers (Missale Meum API, MIT; texts from open-source Divinum Officium)
 //   bible/drb/*.json  Douay-Rheims (Challoner, 1899) — public domain
 //   books.json        title + link list of FishEaters' Catholic Library (links only; files stay on FishEaters)
+//   fe-saints-db.json  FishEaters saints database: per saint rank, colour, Mass, symbols, relics, patronage, feast and page links (facts only, no page text)
 //   ml-saints.json    name + link list of mycatholic.life's saints directory (links only)
 //   miracles.json     Eucharistic miracles directory: name, country/section, year, category and the ORIGINAL url (metadata only; article text stays on miracolieucaristici.org)
 //   miracle-posters.json  poster categories, captions and ORIGINAL image urls (no pictures are copied)
@@ -17,7 +18,7 @@
 // full text of any blog post. Those are only ever read live, one page at a time, with a link to the original.
 // A failure never wipes data: whatever was fetched earlier is kept for any source that fails this run.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism,books,fesaints,mlsaints,miracles,posters').split(',');
+const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism,books,fesaints,fedb,mlsaints,miracles,posters').split(',');
 const root = path.join(__dirname, '..'), out = process.env.DATA_DIR || path.join(root, 'data'); fs.mkdirSync(out, { recursive: true });
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'src/data.js'), 'utf8') + '\n;this.FEEDS=FEEDS;this.STORES=STORES;', ctx);
@@ -237,6 +238,32 @@ async function doMlSaints() {
   if (items.length < 60 || (old && old.items && items.length < old.items.length * 0.6)) { manifest.mlSaints = Object.assign({}, manifest.mlSaints, { lastAttempt: now, lastError: { error: 'parser', found: items.length, sample: r.text.replace(/\s+/g, ' ').slice(0, 300) } }); throw new Error('mycatholic.life snapshot not written: only ' + items.length + ' entries'); }
   write('ml-saints.json', { updated: now, source: U, items }); manifest.mlSaints = { updated: now, items: items.length, full: items.filter((x) => x.full).length }; console.log('ml-saints written:', items.length, 'entries');
 }
+// FishEaters saints database: calendar facts (rank, colour, Mass), feast-customs pages, apostles/Holy Helpers facts (symbols, relics, patronage) joined per saint.
+async function doFeDb() {
+  const B = require('./src/books.js'); const old = readOld('fe-saints-db.json', null); const st = {}; const FE = 'https://www.fisheaters.com/';
+  const fail = (why) => { manifest.feDb = Object.assign({}, manifest.feDb, { lastAttempt: now, lastError: Object.assign({ why }, st), kept: old ? old.count : 0 }); console.log('fe-saints-db FAILED:', why, '— previous database kept'); throw new Error('fe-saints-db not written: ' + why); };
+  const sa = await getDiag(FE + 'sanctoral.html'); if (!sa.ok) { st.sanctoral = { error: sa.kind, detail: sa.message }; fail('sanctoral page not fetched (' + sa.kind + ')'); }
+  const rows = B.parseSanctoralFull(sa.text); st.sanctoral = { rows: rows.length, bytes: sa.text.length }; if (rows.length < 100) { st.sanctoral.sample = sa.text.replace(/\s+/g, ' ').slice(0, 300); fail('sanctoral parser found only ' + rows.length + ' rows'); }
+  let entries = []; const add = (o) => { o.core = B.saintCore(o.name); o.pages = o.pages || []; o.src = o.src || []; entries.push(o); return o; };
+  rows.forEach((r) => r.name.split(/\s*\/\s*/).filter((n) => n.length > 2).forEach((n) => add({ name: n, date: r.date, key: r.key, rank: r.rank, color: r.color, mass: r.mass, src: ['sanctoral'] })));
+  const find = (name, key) => { const c = B.saintCore(name); if (!c.length) return null; const cand = entries.filter((e) => e.core.length && (c.every((w) => e.core.includes(w)) || e.core.every((w) => c.includes(w)))); return (key && cand.find((e) => e.key === key)) || (!key ? cand[0] : (c.length >= 2 ? cand[0] : null)) || null; };
+  const fix = (f) => ({ symbols: f.symbol, relics: f.relic, patronage: f.patronage, feast: f.feast, aka: f.aka, invoked: f.invoked });
+  const attach = (e, f, tag) => { Object.entries(fix(f)).forEach(([k, v]) => { if (v && !e[k]) e[k] = v; }); if (!e.src.includes(tag)) e.src.push(tag); };
+  // feast-customs pages (from the fe-saints job)
+  const fe = readOld('fe-saints.json', { items: [] }); let linked = 0, added = 0;
+  fe.items.filter((x) => x.href).forEach((x) => { const key = B.mdKeyOf(x.date); let e = find(x.name, key); if (!e) { e = add({ name: x.name.replace(/^(Feast of|The Feast of)\s+/i, ''), date: x.date || '', key, src: ['customs'] }); added++; } if (!e.pages.some((p) => p.u === x.href)) e.pages.push({ t: 'Feast customs & traditions', u: x.href }); if (!e.src.includes('customs')) e.src.push('customs'); linked++; });
+  st.customs = { linked, added };
+  // apostles + Holy Helpers
+  let factRows = 0; for (const [u, tag] of [[FE + 'lists.html', 'lists'], [FE + '14holyhelpers.html', 'holy-helpers']]) { const r = await getDiag(u); if (!r.ok) { st[tag] = { error: r.kind, detail: r.message }; continue; } const fs = B.parseFacts(r.text); st[tag] = { facts: fs.length }; fs.forEach((f) => { const key = B.mdKeyOf(f.feast || f.date); let e = find(f.name, key) || find(f.name, 0); if (!e) { e = add({ name: f.name, date: f.date || '', key, src: [] }); } attach(e, f, tag); factRows++; }); await sleep(process.env.FAST ? 1 : 500); }
+  // each saint's own page: only the short labelled facts
+  const urls = [...new Set(entries.flatMap((e) => e.pages.map((p) => p.u)))].slice(0, 140); let pg = 0, pgFail = 0;
+  for (const u of urls) { const r = await getDiag(u); await sleep(process.env.FAST ? 1 : 500); if (!r.ok) { pgFail++; continue; } pg++; const f = B.parseFactsPage(r.text); if (!Object.keys(f).length) continue; entries.filter((e) => e.pages.some((p) => p.u === u)).slice(0, 2).forEach((e) => attach(e, f, 'page')); }
+  st.pages = { fetched: pg, failed: pgFail, of: urls.length };
+  const items = entries.map((e, i) => { const o = { id: i + 1, name: e.name, date: e.date, key: e.key || 0 }; ['rank', 'color', 'mass', 'symbols', 'relics', 'patronage', 'feast', 'aka', 'invoked'].forEach((k) => { if (e[k]) o[k] = e[k]; }); if (e.pages.length) o.pages = e.pages; o.src = e.src; return o; });
+  if (old && old.items && items.length < old.items.length * 0.6) fail('only ' + items.length + ' saints against ' + old.items.length + ' in the saved database');
+  write('fe-saints-db.json', { updated: now, count: items.length, sources: [FE + 'sanctoral.html', FE + 'customs.html', FE + 'lists.html', FE + '14holyhelpers.html'], items });
+  manifest.feDb = { updated: now, count: items.length, withPages: items.filter((x) => x.pages).length, withPatronage: items.filter((x) => x.patronage).length, status: st }; console.log('fe-saints-db written:', items.length, 'saints,', manifest.feDb.withPages, 'with pages,', manifest.feDb.withPatronage, 'with patronage', JSON.stringify(st));
+}
 async function doBooks() {
   const { parseLibrary } = require('./src/books.js');
   const html = await get('https://www.fisheaters.com/catholiclibrary.html');
@@ -246,7 +273,7 @@ async function doBooks() {
 }
 
 (async () => {
-  const jobs = { books: doBooks, fesaints: doFeSaints, mlsaints: doMlSaints, miracles: doMiracles, posters: doPosters, feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
+  const jobs = { books: doBooks, fesaints: doFeSaints, fedb: doFeDb, mlsaints: doMlSaints, miracles: doMiracles, posters: doPosters, feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
   for (const k of only) if (jobs[k]) { try { await jobs[k](); } catch (e) { console.log(k, 'crashed:', e.message); manifest[k] = Object.assign(manifest[k] || {}, { error: e.message }); } }
   write('manifest.json', Object.assign(manifest, { updated: now }));
 })();
