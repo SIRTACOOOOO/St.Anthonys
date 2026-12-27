@@ -390,19 +390,30 @@ function fillMiracles(){
 }
 /* Individual articles are never needed for the list. The card below always works from the saved details; the article text is read live (and kept in this browser) only when the site allows it. */
 const MIRART = () => { try{ return JSON.parse(localStorage.getItem("sa_mirart") || "{}"); }catch(_){ return {}; } };
+function posterGrid(out, imgs){
+  out.innerHTML = '<div class="postgrid">' + imgs.map((x, i) => '<button class="poster" data-i="' + i + '"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(x.th) + '" alt="' + esc(x.cap || "Eucharistic miracle poster") + '">' + (x.cap ? "<small>" + esc(x.cap) + "</small>" : "") + "</button>").join("") + "</div>";
+  out.querySelectorAll(".poster").forEach((b) => b.onclick = () => { const x = imgs[+b.dataset.i]; const lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = '<button class="ghost" aria-label="Close">✕ Close</button><img referrerpolicy="no-referrer" src="' + esc(x.full) + '" alt="' + esc(x.cap) + '"><a class="ghost" target="_blank" rel="noopener" href="' + esc(x.full) + '">Open the full size ↗</a>'; lb.onclick = (e) => { if(e.target.tagName !== "A" && e.target.tagName !== "IMG") lb.remove(); }; document.addEventListener("keydown", function k(e){ if(e.key === "Escape"){ lb.remove(); document.removeEventListener("keydown", k); } }); document.body.appendChild(lb); });
+}
 async function openMiracle(o){
   const box = $("miBox"); const meta = MIR.data ? MIR.data.items.find((x) => x.u === o.u) : null;
-  box.innerHTML = '<p><button class="ghost" id="miBack">' + ic("prev") + ' All miracles</button></p><div class="reader"><h2>' + esc(o.t) + '</h2>' + (meta ? '<p class="meta">' + [meta.s, meta.y, meta.c].filter(Boolean).map(esc).join(" · ") + "</p>" : "") + '<p class="row"><a class="primary" target="_blank" rel="noopener" href="' + esc(o.u) + '">' + ic("external") + ' Read the full account on miracolieucaristici.org</a><button class="ghost" id="miShare">' + ic("share") + ' Share</button></p><div id="miBody"><div class="empty">Loading the article…</div></div></div>'; $("miBack").onclick = () => go("miracles");
+  box.innerHTML = '<p><button class="ghost" id="miBack">' + ic("prev") + ' All miracles</button></p><div class="reader"><h2>' + esc(o.t) + '</h2>' + (meta ? '<p class="meta">' + [meta.s, meta.y, meta.c].filter(Boolean).map(esc).join(" · ") + "</p>" : "") + '<p class="row"><a class="primary" target="_blank" rel="noopener" href="' + esc(o.u) + '">' + ic("external") + ' Read the full account on miracolieucaristici.org</a><button class="ghost" id="miShare">' + ic("share") + ' Share</button></p><div id="miBody"><div class="empty">Loading the posters…</div></div></div>'; $("miBack").onclick = () => go("miracles");
   $("miShare").onclick = () => share(o.t, o.t + " — Eucharistic miracle", "miracles:r=" + pkd(o, ["t","u","s"], ["u"]));
   const credit = '<p class="meta">From the international exhibition of Eucharistic miracles; all rights remain with its authors. <a href="' + esc(o.u) + '" target="_blank" rel="noopener">Open the original ↗</a></p>';
+  /* show the miracle's posters: pictures on its own page first, then the posters of its country */
   try{
-    const html = await getText(o.u, { ms:20000 }); const body = clean(mainOf(html, ["body"]), o.u); if(body.replace(/<[^>]+>/g, "").trim().length < 120) throw Object.assign(new Error("the page was read but no article text was found"), { kind:"parser" });
-    if($("miBody")) $("miBody").innerHTML = body + credit;
-    try{ const c = MIRART(); c[o.u] = { t:Date.now(), h:body }; const ks = Object.keys(c).sort((a, b) => c[b].t - c[a].t).slice(0, 15); const n = {}; ks.forEach((k) => n[k] = c[k]); localStorage.setItem("sa_mirart", JSON.stringify(n)); }catch(_){}
+    const html = await getText(o.u, { ms:20000 }); let imgs = galParse(html, o.u).imgs.filter((x) => !/thumb|banner|header|menu|flag|social|\bfb\b/i.test(x.th)); const el = $("miBody"); if(!el) return;
+    if(imgs.length){ el.innerHTML = '<h3>Posters</h3><div id="miPos"></div>' + credit; posterGrid($("miPos"), imgs); return; }
+    throw Object.assign(new Error("no pictures were found on the miracle’s page"), { kind:"parser" });
   }catch(e){
-    const kind = e.kind || (/time/i.test(e.message) ? "timeout" : "network/CORS or proxy"); mErr("article", kind, o.u + " — " + e.message);
-    const c = MIRART()[o.u]; const el = $("miBody"); if(!el) return;
-    el.innerHTML = c ? '<p class="meta">The website can’t be reached right now, so this is the copy this browser kept on ' + esc(dateLabel(c.t)) + ".</p>" + c.h + credit : '<div class="note">The full text can’t be shown here right now (' + esc(kind) + "). Use the button above to read it on the exhibition’s own site; the rest of this section still works.</div>";
+    const kind = e.kind || (/time/i.test(e.message) ? "timeout" : "network/CORS or proxy"); mErr("miracle posters", kind, o.u + " — " + e.message);
+    const el = $("miBody"); if(!el) return;
+    try{
+      const idx = await loadPosterIndex(); const norm = (x) => String(x || "").toLowerCase(); const sl = (POSTER_CATS.find((c) => c[0] && norm(c[1]) === norm(o.s)) || [])[0] || ((idx && idx.categories.find((c) => norm(c.label) === norm(o.s))) || {}).slug;
+      const list = idx && sl ? ((idx.categories.find((c) => c.slug === sl) || {}).items || []) : [];
+      if(list.length){ el.innerHTML = '<h3>Posters from ' + esc(o.s) + '</h3><div id="miPos"></div>' + credit; posterGrid($("miPos"), list.map((x) => ({ th:x.th, full:x.full, cap:x.cap }))); return; }
+      const pu = GAL + (sl ? "?wh=" + encodeURIComponent(sl) : "");
+      el.innerHTML = '<h3>Posters' + (sl ? " from " + esc(o.s) : "") + '</h3><div class="mifit"><iframe title="Eucharistic miracle posters" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pu) + '"></iframe></div><p class="meta">If the posters stay blank, <a href="' + esc(pu) + '" target="_blank" rel="noopener">open them on miracolieucaristici.org ↗</a>.</p>' + credit;
+    }catch(e2){ el.innerHTML = '<div class="note">The posters can’t be shown here right now. Use the button above to see them on the exhibition’s own site.</div>'; }
   }
 }
 inits.miracles = (force, id, arg) => { if(!$("p-miracles").innerHTML || force !== true || arg) drawMiracles(arg); };

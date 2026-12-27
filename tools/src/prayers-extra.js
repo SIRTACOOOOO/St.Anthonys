@@ -88,7 +88,7 @@
     ["Dismissal and blessing","","℣. Ite, missa est.\n℟. Deo grátias.\n\nBenedícat vos omnípotens Deus, Pater, et Fílius, et Spíritus Sanctus. Amen.","℣. Go, it is the dismissal.\n℟. Thanks be to God.\n\nMay almighty God bless you, the Father, and the Son, and the Holy Ghost. Amen."],
     ["Last Gospel","The beginning of the Gospel of St. John.","","John 1:1–14 — read it on the Bible page.","bible:John 1"]];
 
-  window.MASS_NOTE_EC = "An outline of the Divine Liturgy of St. John Chrysostom as celebrated in the Byzantine Catholic Churches (Ruthenian, Ukrainian, Melkite, Romanian and others). Details, languages and some prayers differ by Church and parish; follow your parish’s service book.";
+  window.MASS_NOTE_EC = "An outline of the Divine Liturgy of St. John Chrysostom as celebrated in the Melkite Greek Catholic Church and other Byzantine Catholic Churches. St. Basil’s Liturgy is used on certain days (the Sundays of the Great Fast, Holy Thursday and Saturday, the eves of Christmas and Theophany, Jan 1) and St. James’ on Oct 23. Languages, chants and some prayers differ by eparchy and parish; follow your parish’s service book.";
   window.OFFICE_EC = [["Vespers", "evening, begins the liturgical day"], ["Compline", "before sleep"], ["Midnight Office", "night"], ["Matins (Orthros)", "morning"], ["The Hours", "First, Third, Sixth and Ninth Hours through the day"]];
   window.MASS_EC = [
     ["Great Litany and Antiphons","The priest begins “Blessed is the Kingdom of the Father and of the Son and of the Holy Spirit.” The deacon sings the Great Litany, with the people answering “Lord, have mercy.” Antiphons and the Beatitudes follow.","","Deacon: In peace let us pray to the Lord.\nPeople: Lord, have mercy."],

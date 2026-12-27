@@ -233,6 +233,8 @@ html.wide .shell{max-width:none}html.wide .layout{padding-left:clamp(10px,2vw,28
 .rdbox:has(.rdtext).rd-paper{background:#fbf8ef;color:#22201a}.rdbox:has(.rdtext).rd-sepia{background:#ecdfbf;color:#33291a}.rdbox:has(.rdtext).rd-night{background:#0c0f0e;color:#d6d2c4}.rdbox:has(.rdtext).rd-night .rdpg.tx .pgno{color:#8d876f}.rdbox:has(.rdtext) canvas{filter:none}.rdbox:has(.rdtext).rd-night canvas{filter:invert(.92) hue-rotate(180deg)}
 .plplay svg.adw,[data-epp] svg.adw{display:block;margin:auto}.plplay{display:grid;place-items:center}[data-epp]{display:inline-grid;place-items:center}
 
+.rdg>summary{cursor:pointer;padding:6px 0}.rdg{border-bottom:1px solid var(--line);padding:4px 0}.rdg .para{padding:6px 0 10px}
+
 </style>
 </head>
 <body>
@@ -297,7 +299,7 @@ html.wide .shell{max-width:none}html.wide .layout{padding-left:clamp(10px,2vw,28
   <main>
     <section class="page" id="p-home"></section><section class="page" id="p-calendar"></section><section class="page" id="p-readings"></section>
     <section class="page" id="p-prayers"></section><section class="page" id="p-bible"></section><section class="page" id="p-catechism"></section>
-    <section class="page" id="p-saints"></section><section class="page" id="p-mcl"></section><section class="page" id="p-shopping"></section><section class="page" id="p-articles"></section><section class="page" id="p-podcasts"></section><section class="page" id="p-books"></section><section class="page" id="p-miracles"></section><section class="page" id="p-youtube"></section>
+    <section class="page" id="p-saints"></section><section class="page" id="p-shopping"></section><section class="page" id="p-articles"></section><section class="page" id="p-podcasts"></section><section class="page" id="p-books"></section><section class="page" id="p-miracles"></section><section class="page" id="p-youtube"></section>
     <section class="page" id="p-mass"></section><section class="page" id="p-mine"></section><section class="page" id="p-hub"></section><section class="page" id="p-settings"></section>
     <footer class="foot">St. Anthony’s Catholic Search · Ad majorem Dei gloriam. Third-party text is shown for reading with a link to the original. Icons: GNOME Adwaita (CC-BY-SA 3.0).</footer>
   </main>
@@ -1163,7 +1165,7 @@ const YT_CH = [
     ["Dismissal and blessing","","℣. Ite, missa est.\n℟. Deo grátias.\n\nBenedícat vos omnípotens Deus, Pater, et Fílius, et Spíritus Sanctus. Amen.","℣. Go, it is the dismissal.\n℟. Thanks be to God.\n\nMay almighty God bless you, the Father, and the Son, and the Holy Ghost. Amen."],
     ["Last Gospel","The beginning of the Gospel of St. John.","","John 1:1–14 — read it on the Bible page.","bible:John 1"]];
 
-  window.MASS_NOTE_EC = "An outline of the Divine Liturgy of St. John Chrysostom as celebrated in the Byzantine Catholic Churches (Ruthenian, Ukrainian, Melkite, Romanian and others). Details, languages and some prayers differ by Church and parish; follow your parish’s service book.";
+  window.MASS_NOTE_EC = "An outline of the Divine Liturgy of St. John Chrysostom as celebrated in the Melkite Greek Catholic Church and other Byzantine Catholic Churches. St. Basil’s Liturgy is used on certain days (the Sundays of the Great Fast, Holy Thursday and Saturday, the eves of Christmas and Theophany, Jan 1) and St. James’ on Oct 23. Languages, chants and some prayers differ by eparchy and parish; follow your parish’s service book.";
   window.OFFICE_EC = [["Vespers", "evening, begins the liturgical day"], ["Compline", "before sleep"], ["Midnight Office", "night"], ["Matins (Orthros)", "morning"], ["The Hours", "First, Third, Sixth and Ninth Hours through the day"]];
   window.MASS_EC = [
     ["Great Litany and Antiphons","The priest begins “Blessed is the Kingdom of the Father and of the Son and of the Holy Spirit.” The deacon sings the Great Litany, with the people answering “Lord, have mercy.” Antiphons and the Beatitudes follow.","","Deacon: In peace let us pray to the Lord.\nPeople: Lord, have mercy."],
@@ -1398,7 +1400,7 @@ function initMenu(){
 /* ---- router ---- */
 const PAGES = [
   ["home","Home","home",""],["calendar","Calendar","calendar","Today"],["readings","Daily Readings","book","Today"],["prayers","Prayers","heart","Pray & Read"],["bible","Bible","book","Pray & Read"],
-  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["mcl","My Catholic Life","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],["mass","Find a Church","church","Discover"],["podcasts","Podcasts","headphones","Discover"],["books","Books","docs","Discover"],["miracles","Eucharistic Miracles","star","Discover"],["youtube","YouTube","play","Discover"],
+  ["catechism","Catechism","docs","Pray & Read"],["saints","Saints","star","Discover"],["shopping","Shopping","box","Discover"],["articles","Articles","article","Discover"],["mass","Find a Church","church","Discover"],["podcasts","Podcasts","headphones","Discover"],["books","Books","docs","Discover"],["miracles","Eucharistic Miracles","star","Discover"],["youtube","YouTube","play","Discover"],
   ["mine","Our Articles","edit","Discover"],["hub","Catholic Hub","network","Discover"],["settings","Settings","settings",""]
 ];
 
@@ -1445,7 +1447,7 @@ function renderChrome(){ edBtnSync();
   const k = kind(), kl = KINDS_ON();
   $("formBtn").hidden = kl.length < 2; $("formBtn").innerHTML = ic("church") + "<span>" + (k === "ef" ? "Traditional" : k === "ec" ? "Byzantine" : "New") + "</span>";
   $("formBtn").setAttribute("aria-pressed", k === "of" ? "false" : "true");
-  $("formBtn").title = "Tap to change: " + kl.map((x) => x === "ef" ? "Traditional (1962)" : x === "ec" ? "Eastern Catholic (Byzantine)" : "New (Ordinary Form)").join(" → ") + " → …";
+  $("formBtn").title = "Tap to change: " + kl.map((x) => x === "ef" ? "Traditional (1962)" : x === "ec" ? "Byzantine Catholic" : "New (Ordinary Form)").join(" → ") + " → …";
   const t = dayInfo(todayUTC());
   $("litBtn").innerHTML = dotc(t.color) + "<span>" + cap(t.color) + "</span>"; $("litBtn").title = t.name;
 }
@@ -1467,8 +1469,8 @@ function saintOfDay(d, f){
 /* ---------- Home ---------- */
 function formToggleChips(fn){
   const l = KINDS_ON(); if(l.length < 2) return "";
-  const LB = { of:"Ordinary Form", ef:"Traditional 1962", ec:"Byzantine (Eastern Catholic)" };
-  return '<div class="chips" role="group" aria-label="Form">' + l.map((k) => '<button class="chip" data-f="' + k + '" aria-pressed="' + (kind() === k) + '">' + LB[k] + "</button>").join("") + "</div>" + (kind() === "ec" ? '<div class="note">Byzantine view. The dates and feasts below follow the Revised Julian calendar, which keeps the fixed feasts on the same days as the New calendar; Pascha and the movable feasts follow the Julian reckoning (see the Eastern Catholic card on the Calendar page). Daily Byzantine Scripture readings aren’t built in — <a href="https://www.oca.org/readings" target="_blank" rel="noopener">see them here ↗</a>. The Roman readings shown are for reference.</div>' : "");
+  const LB = { of:"Ordinary Form", ef:"Traditional 1962", ec:"Byzantine Catholic" };
+  return '<div class="chips" role="group" aria-label="Form">' + l.map((k) => '<button class="chip" data-f="' + k + '" aria-pressed="' + (kind() === k) + '">' + LB[k] + "</button>").join("") + "</div>" + (kind() === "ec" ? '<div class="note">Byzantine Catholic view. The day’s feasts, readings and fasting come from the church-year calendar of Byzantine Catholic Louisiana (shown below), with the Cantor Institute lectionary linked. Fixed feasts fall on the same dates as the Roman calendar.</div>' : "");
 }
 function bindFormChips(root){ root.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => setForm(b.dataset.f)); }
 
@@ -1496,7 +1498,7 @@ async function homeInit(){
   $("shQ").onclick = () => share("Quote of the day", "“" + q[0] + "” — " + q[1] + " (" + q[2] + ")");
   let qi = 0; $("nxQ").onclick = () => { qi++; const x = QUOTES[(dayOfYear(d) + qi * 5) % QUOTES.length]; root.querySelector(".quote").textContent = "“" + x[0] + "”"; root.querySelector(".quote + .meta").textContent = "— " + x[1] + " · " + x[2]; };
   // Today card
-  $("cToday").innerHTML = '<div class="kicker">' + ic("calendar") + longDate(d) + '</div><h3>' + dotc(r.color) + " " + esc(r.name) + '</h3><div class="meta">' + esc(cap(r.color)) + (r.label ? " · " + esc(r.label) : "") + " · " + esc(r.season) + " · " + formName(f) + "</div>" +
+  $("cToday").innerHTML = '<div class="kicker">' + ic("calendar") + longDate(d) + '</div><h3>' + dotc(r.color) + " " + esc(r.name) + '</h3><div class="meta">' + esc(cap(r.color)) + " · <b>" + esc(rankText(r, f)) + "</b>" + " · " + esc(r.season) + " · " + formName(f) + "</div>" +
     (r.also.length ? '<p class="meta">Also: ' + esc(r.also.slice(0, 3).join("; ")) + "</p>" : "") + (r.optional.length ? '<p class="meta">Optional: ' + esc(r.optional.slice(0, 3).join("; ")) + "</p>" : "") + formToggleChips() +
     '<button class="ghost" data-go="calendar">' + ic("calendar") + " Open calendar</button>";
   bindFormChips($("cToday")); $("cToday").querySelector("[data-go]").onclick = () => go("calendar");
@@ -1596,14 +1598,30 @@ function drawCal(root){
   root.innerHTML = '<h1>Calendar</h1><p class="lead">The feast of the day and its liturgical color, for the Ordinary Form (US) and the Traditional 1962 calendar.</p>' + formToggleChips() +
     '<div class="row" style="justify-content:space-between;margin:10px 0"><div class="row"><button class="ghost" id="cPrev" aria-label="Previous month">' + ic("prev") + '</button><h2 style="margin:0;min-width:11ch;text-align:center">' + Liturgy.MON[m] + " " + y + '</h2><button class="ghost" id="cNext" aria-label="Next month">' + ic("next") + '</button></div><button class="ghost" id="cToday">Today</button></div>' +
     '<div class="cal">' + Liturgy.DOWN.map((x) => '<div class="h">' + x.slice(0, 3) + "</div>").join("") + cells + "</div>" +
-    '<div class="card" style="margin-top:16px"><div class="kicker">' + longDate(calSel) + " · " + formName(f) + "</div><h2>" + dotc(sel.color) + " " + esc(sel.name) + '</h2><div class="meta">' + esc(cap(sel.color)) + (sel.label ? " · " + esc(sel.label) : "") + " · " + esc(sel.season) + "</div>" +
+    '<div class="card" style="margin-top:16px"><div class="kicker">' + longDate(calSel) + " · " + formName(f) + "</div><h2>" + dotc(sel.color) + " " + esc(sel.name) + '</h2><div class="meta">' + esc(cap(sel.color)) + " · <b>" + esc(rankText(sel, f)) + "</b>" + " · " + esc(sel.season) + "</div>" +
     (sel.also.length ? "<p>" + sel.also.map(esc).join("<br>") + "</p>" : "") + (sel.optional.length ? '<p class="meta">Optional memorials: ' + esc(sel.optional.join("; ")) + "</p>" : "") + '<div class="row"><button class="ghost" id="cRead">' + ic("book") + ' Readings for this day</button></div>' + dayLinksHTML(sel, f, calSel) + '</div>' +
     subscribeHTML();
   root.querySelectorAll("[data-d]").forEach((b) => b.onclick = () => { const [yy, mm, dd] = b.dataset.d.split("-").map(Number); calSel = Liturgy.U(yy, mm, dd); if(calSel.getUTCMonth() !== calMon.getUTCMonth()) calMon = Liturgy.U(yy, mm, 1); drawCal(root); });
   $("cPrev").onclick = () => { calMon = Liturgy.U(y, m, 1); drawCal(root); }; $("cNext").onclick = () => { calMon = Liturgy.U(y, m + 2, 1); drawCal(root); };
   $("cToday").onclick = () => { calSel = todayUTC(); calMon = Liturgy.U(calSel.getUTCFullYear(), calSel.getUTCMonth() + 1, 1); drawCal(root); };
-  $("cRead").onclick = () => { RD_DATE = Liturgy.ymd(calSel); go("readings"); };
+  root.querySelector("#cRead").onclick = () => { RD_DATE = Liturgy.ymd(calSel); go("readings"); };
   bindFormChips(root);
+  if(kind() === "ec") ecCal(root, start);
+}
+/* Byzantine Catholic view of the calendar page: grid and day card come from the Byzantine feed, not the Roman calendar */
+async function ecCal(root, start){
+  const lead = root.querySelector(".lead"); if(lead) lead.textContent = "The Byzantine Catholic day by day: feasts, tone and fasting from the church-year calendar of Byzantine Catholic Louisiana (Pascha by the Latin date). Days it doesn’t list use the dates computed in this app.";
+  root.querySelectorAll(".cal .dot").forEach((x) => x.remove());
+  const how = window.melHow ? window.melHow() : "latin";
+  const nameOf = (d, L) => L && L.length ? L[0].t : (window.melDay ? (window.melDay(d, how).filter((x) => !x.fast)[0] || {}).name : "") || "";
+  root.querySelectorAll(".cal [data-d]").forEach((b) => { const [yy, mm, dd] = b.dataset.d.split("-").map(Number); const n = b.querySelector(".n"); n.textContent = nameOf(Liturgy.U(yy, mm, dd), null); });
+  const cr = root.querySelector("#cRead"); const card = cr.closest(".card"); const roman = [...card.children].filter((x) => x !== card.querySelector(".kicker") && !x.contains(cr) && x.tagName !== "H2");
+  roman.forEach((x) => { if(x.tagName !== "H2") x.remove(); });
+  card.querySelector("h2").textContent = "…"; const kk = card.querySelector(".kicker"); kk.textContent = longDate(calSel) + " · Byzantine Catholic";
+  const j = window.byzTitle ? await Promise.resolve(window.byzTitle(calSel)) : null;
+  const L = j || null; card.querySelector("h2").textContent = nameOf(calSel, L) || "Byzantine Catholic";
+  if(L && L.length > 1){ card.querySelector("h2").insertAdjacentHTML("afterend", '<p class="meta">' + L.slice(1).map((x) => esc(x.t)).join(" · ") + "</p>"); }
+  if(window.byzFeed) window.byzFeed().then((feed) => { if(!feed) return; root.querySelectorAll(".cal [data-d]").forEach((b) => { const l = feed.days[b.dataset.d]; if(l && l.length) b.querySelector(".n").textContent = l[0].t; }); });
 }
 function dayLinksHTML(r, f, d){
   const base = location.href.split("#")[0];
@@ -1630,6 +1648,12 @@ const RAPI = "https://cpbjr.github.io/catholic-readings-api";
 let RD_DATE = null;
 const doUrl = (d) => "https://www.divinumofficium.com/cgi-bin/missa/missa.pl?date=" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + "-" + d.getUTCFullYear() + "&lang2=English&version=Rubrics%201960%20-%201960";
 function loadDayOF(d){ const y = d.getUTCFullYear(), md = pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); return memo("rd" + y + md, async () => { try{ return await getJSON(RAPI + "/readings/" + y + "/" + md + ".json", { ms:10000 }); }catch(e){ const sn = await snap("readings"); const v = sn && sn.days && sn.days[y + "-" + md]; if(v){ v.__snap = sn.updated; return v; } throw e; } }).catch(() => null); }
+function rankText(r, f){
+  const l = r.label || "", M = { "I Class":"Class: 1st class", "II Class":"Class: 2nd class", "III Class":"Class: 3rd class", "IV Class":"Class: 4th class" };
+  if(M[l]) return M[l]; if(l === "Commemoration") return "Class: Commemoration (simple)";
+  if(l) return "Rank: " + l;
+  return f === "ef" ? "Class: 4th class (ferial day)" : "Rank: Weekday";
+}
 const RLAB = [["firstReading","First Reading"],["psalm","Responsorial Psalm"],["secondReading","Second Reading"],["gospelAcclamation","Gospel Acclamation"],["gospel","Gospel"]];
 const tlmStrip = (x) => String(x == null ? "" : x).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
 async function loadTlm(d){
@@ -1644,7 +1668,8 @@ function snippet(t, n){ t = t.trim(); if(t.length <= n) return esc(t).replace(/\
 function readingRefs(res){ return RLAB.map(([k, l]) => { const v = res[k] || (res.readings && res.readings[k]); if(!v) return null; const ref = typeof v === "string" ? v : (v.reference || v.citation || v.ref || ""); return ref && /\d/.test(ref) ? [l, ref] : null; }).filter(Boolean); }
 function readingBlock(label, v){
   if(!v) return ""; const ref = typeof v === "string" ? "" : (v.reference || v.citation || v.ref || v.title || ""); const text = typeof v === "string" ? v : (v.text || v.content || v.body || "");
-  return '<div class="reader" style="margin-bottom:14px"><div class="kicker">' + label + "</div>" + (ref ? "<h3>" + esc(ref) + "</h3>" : "") + (text ? '<div class="para">' + esc(text) + "</div>" : (ref && /\d/.test(ref) ? '<div class="para rtext" data-pref="' + esc(ref) + '" data-k="' + esc(label) + '"><span class="meta">Loading the text…</span></div>' : "")) + (ref && /\d/.test(ref) ? '<p><button class="ghost" data-ref="' + esc(ref) + '">' + ic("book") + " Read in the Bible</button></p>" : "") + "</div>";
+  const hasRef = ref && /\d/.test(ref);
+  return '<details class="reader rdg" open style="margin-bottom:14px"><summary style="cursor:pointer"><span class="kicker" style="display:inline">' + esc(label) + "</span>" + (ref ? ' <b>' + esc(ref) + "</b>" : "") + "</summary>" + (text ? '<div class="para">' + esc(text) + "</div>" : (hasRef ? '<div class="para rtext" data-pref="' + esc(ref) + '" data-k="' + esc(label) + '"><span class="meta">Loading the text…</span></div>' : "")) + (hasRef ? '<p><button class="ghost" data-ref="' + esc(ref) + '">' + ic("book") + " Read in the Bible</button></p>" : "") + "</details>";
 }
 /* full text of a reading, from the Douay-Rheims (the Mass lectionary's own translation is not freely licensed) */
 async function passageText(ref, isPsalm){
@@ -1664,7 +1689,7 @@ async function passageText(ref, isPsalm){
 }
 function fillReadingText(root){
   root.querySelectorAll(".rtext").forEach(async (el) => {
-    try{ const t = await passageText(el.dataset.pref); if(!t) throw 0; el.innerHTML = esc(t).replace(/\n/g, "<br>") + '<div class="meta" style="margin-top:6px">Douay-Rheims text of this passage' + (/psalm/i.test(el.dataset.k) ? " (Psalm numbering follows the Vulgate, and the whole psalm is shown)" : "") + ".</div>"; }
+    try{ let t = ""; try{ t = await passageText(el.dataset.pref); }catch(e){} if(!t){ const j = await getJSON("https://bible-api.com/" + encodeURIComponent(el.dataset.pref.replace(/\(.*?\)/g, "").trim()) + "?translation=kjv", { ms:12000 }); t = (j.verses || []).map((v) => v.text.trim()).join(" ") || String(j.text || "").trim(); el.dataset.alt = "1"; } if(!t) throw 0; el.innerHTML = esc(t).replace(/\n/g, "<br>") + '<div class="meta" style="margin-top:6px">' + (el.dataset.alt ? "King James text of this passage (backup source)" : "Douay-Rheims text of this passage") + (/psalm/i.test(el.dataset.k) ? " (Psalm numbering follows the Vulgate, and the whole psalm is shown)" : "") + ".</div>"; }
     catch(e){ el.innerHTML = '<span class="meta">The full text couldn’t be loaded here. Use “Read in the Bible”.</span>'; }
   });
 }
@@ -1672,8 +1697,13 @@ inits.readings = async () => {
   const root = $("p-readings"); const dt = RD_DATE ? RD_DATE : Liturgy.ymd(todayUTC()); RD_DATE = null; const [yy, mm, dd] = dt.split("-").map(Number); const d = Liturgy.U(yy, mm, dd); const f = form(); const r = dayInfo(d, f);
   root.innerHTML = '<h1>Daily Readings</h1><p class="lead">The Mass of the day — in the Ordinary Form, or the Traditional Latin Mass (1962).</p>' + formToggleChips() +
     '<div class="field"><input class="f" type="date" id="rdDate" value="' + dt + '" style="max-width:200px" aria-label="Date"><button class="ghost" id="rdToday">Today</button></div>' +
-    '<div class="card" style="margin-bottom:16px"><div class="kicker">' + longDate(d) + " · " + formName(f) + "</div><h2>" + dotc(r.color) + " " + esc(r.name) + '</h2><div class="meta">' + esc(cap(r.color)) + (r.label ? " · " + esc(r.label) : "") + "</div></div><div id=\"rdOut\"><div class=\"empty\">Loading…</div></div>";
+    '<div class="card" style="margin-bottom:16px"><div class="kicker">' + longDate(d) + " · " + formName(f) + "</div><h2>" + dotc(r.color) + " " + esc(r.name) + '</h2><div class="meta">' + esc(cap(r.color)) + " · <b>" + esc(rankText(r, f)) + "</b>" + "</div></div><div id=\"rdOut\"><div class=\"empty\">Loading…</div></div>";
   bindFormChips(root);
+  if(kind() === "ec" && window.byzDayCard){
+    const card = root.querySelector(".card"); const kk = card.querySelector(".kicker"); kk.textContent = longDate(d) + " · Byzantine Catholic"; const mt = card.querySelector(".meta"); if(mt) mt.textContent = "";
+    window.byzTitle(d).then((L) => { if(L){ card.querySelector("h2").textContent = L[0].t; if(mt) mt.textContent = L.slice(1).map((x) => x.t).join(" · "); } else card.querySelector("h2").textContent = "Byzantine Catholic"; });
+    window.byzDayCard(d, $("rdOut"), true); return;
+  }
   $("rdDate").onchange = () => { RD_DATE = $("rdDate").value; inits.readings(); }; $("rdToday").onclick = () => { RD_DATE = Liturgy.ymd(todayUTC()); inits.readings(); };
   const out = $("rdOut");
   if(f === "of"){
@@ -1897,9 +1927,9 @@ const CATS_SRC = [
   { id:"bal2", name:"Baltimore Catechism No. 2", short:"Baltimore 2", kind:"qa", gut:14552, about:"The Baltimore Catechism for First Communion and confirmation classes. Public domain.", src:"https://www.gutenberg.org/ebooks/14552", srcName:"Project Gutenberg", embed:"https://www.gutenberg.org/cache/epub/14552/pg14552-images.html" },
   { id:"bal3", name:"Baltimore Catechism No. 3", short:"Baltimore 3", kind:"qa", gut:14553, about:"The fuller Baltimore Catechism for older students. Public domain.", src:"https://www.gutenberg.org/ebooks/14553", srcName:"Project Gutenberg", embed:"https://www.gutenberg.org/cache/epub/14553/pg14553-images.html" },
   { id:"canon", name:"Code of Canon Law (1983)", short:"Canon Law", kind:"canon", about:"The law of the Latin Church, from the Vatican. Look up a canon by number, or browse and search the table of contents.", src:"https://www.vatican.va/archive/cod-iuris-canonici/cic_index_en.html", srcName:"Vatican" },
-  { id:"comp", name:"Compendium of the Catechism", short:"Compendium", kind:"link", about:"A short question-and-answer summary of the Catechism of the Catholic Church (2005).", src:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html", srcName:"Vatican", embed:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html" },
-  { id:"trent", name:"Roman Catechism (Council of Trent)", short:"Trent", kind:"find", q:"Catechism of the Council of Trent Roman Catechism full text", about:"The catechism of the Council of Trent (1566), written for parish priests." },
-  { id:"pius", name:"Catechism of St. Pius X", short:"Pius X", kind:"find", q:"Catechism of Saint Pius X full text", about:"A short, classic catechism issued in 1908." }
+  { id:"comp", name:"Compendium of the Catechism", short:"Compendium", kind:"doc", about:"A short question-and-answer summary of the Catechism of the Catholic Church (2005).", src:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html", srcName:"Vatican", embed:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html" },
+  { id:"trent", name:"Roman Catechism (Council of Trent)", short:"Trent", kind:"doc", about:"The catechism of the Council of Trent (1566), written for parish priests. Translation by McHugh and Callan (1923).", src:"https://fordham.edu/Halsall/mod/romancat.asp", srcName:"Fordham" },
+  { id:"pius", name:"Catechism of St. Pius X", short:"Pius X", kind:"doc", about:"A short, classic catechism issued in 1908, in the Hagan translation.", src:"https://www.ewtn.com/catholicism/library/catechism-of-st-pius-x-1286", srcName:"EWTN" }
 ];
 let catCur = "ccc"; const catState = { para:1, qaFilter:"", qaShown:60, hl:null, sel:new Set() };
 function parseBaltimore(raw){
@@ -1914,9 +1944,26 @@ const loadBaltimore = (id) => memo("bal" + id, async () => {
   if(!raw){ const g = CATS_SRC.find((s) => s.id === id).gut; raw = await getText(GUT(g), { ms:25000 }); }
   return parseBaltimore(raw);
 });
+
+/* long catechisms read as text: saved copy (data/catechism/<id>.json) → live page through the helper */
+const loadCatDoc = (id) => memo("catdoc" + id, async () => {
+  try{ const j = JSON.parse(await getText("data/catechism/" + id + ".json", { direct:true, ms:12000 })); if(j && j.sections && j.sections.length > 2) return j; }catch(e){}
+  const s = CATS_SRC.find((x) => x.id === id); const raw = await getText(s.src, { ms:40000 }); const p = parseCatDoc(raw);
+  if(p.sections.length < 3) throw new Error("bad"); return p;
+});
+const catDocState = { q:"", shown:25 };
+async function drawCatDoc(s){
+  const out = $("qaOut"); if(!out) return; let d; try{ d = await loadCatDoc(s.id); }catch(e){ out.innerHTML = '<div class="err">Couldn’t load this text right now. Use “Show the full text here” or “Open on ' + esc(s.srcName) + '”. (If you run this site yourself, the “Update data” action saves a copy.)</div>'; return; }
+  const q = catDocState.q.trim().toLowerCase(); const rows = d.sections.map((x, i) => ({ x, i })).filter((r) => !q || (r.x.h + " " + r.x.t).toLowerCase().indexOf(q) >= 0);
+  let h = '<div class="reader"><div class="meta">' + rows.length + " section" + (rows.length === 1 ? "" : "s") + (q ? " match" : "") + " · tap a heading to open or close</div>";
+  rows.slice(0, catDocState.shown).forEach((r, k) => { h += '<details class="rdg"' + (q && k < 3 ? " open" : "") + '><summary><b>' + hilite(r.x.h, q) + '</b></summary><div class="para">' + hilite(r.x.t, q).replace(/\n/g, "<br>") + "</div></details>"; });
+  if(!rows.length) h += '<div class="empty">Nothing matches.</div>'; h += "</div>";
+  if(rows.length > catDocState.shown) h += '<p><button class="ghost" id="cdMore">Show more</button></p>';
+  out.innerHTML = h; const m = $("cdMore"); if(m) m.onclick = () => { catDocState.shown += 25; drawCatDoc(s); };
+}
 function renderCatSources(){
   const w = $("catSources"); w.innerHTML = "";
-  CATS_SRC.forEach((s) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = s.short; b.setAttribute("aria-pressed", s.id === catCur ? "true" : "false"); b.onclick = () => { catCur = s.id; renderCatSources(); renderCatPanel(); }; w.append(b); });
+  CATS_SRC.forEach((s) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = s.short; b.setAttribute("aria-pressed", s.id === catCur ? "true" : "false"); b.onclick = () => { catCur = s.id; catDocState.q = ""; catDocState.shown = 25; renderCatSources(); renderCatPanel(); }; w.append(b); });
 }
 const srcButtons = (s) => (s.src ? '<a class="chip" href="' + esc(s.src) + '" target="_blank" rel="noopener">Open on ' + esc(s.srcName) + " ↗</a> " : "") + (s.embed ? '<button class="chip" id="catEmbedBtn">Show the full text here</button>' : "");
 function bindEmbed(s){
@@ -1928,6 +1975,10 @@ async function renderCatPanel(opt){
   let h = '<div class="card"><h3>' + esc(s.name) + "</h3><p>" + esc(s.about) + "</p>";
   if(s.kind === "find"){ h += '<button class="primary" id="catFind">Find it online with ' + esc(engine().name) + " ↗</button></div>"; box.innerHTML = h; $("catFind").onclick = () => webSearch(s.q); return; }
   if(s.kind === "link"){ h += '<div class="chips">' + srcButtons(s) + '</div><div id="catEmbed"></div></div>'; box.innerHTML = h; bindEmbed(s); return; }
+  if(s.kind === "doc"){
+    h += '<div class="field"><input class="f" id="cdFilter" placeholder="Search this text…" value="' + esc(catDocState.q) + '" aria-label="Search this text"></div><div class="chips">' + srcButtons(s) + '</div><div id="catEmbed"></div></div><div id="qaOut" style="margin-top:14px"><div class="empty">Loading…</div></div>';
+    box.innerHTML = h; bindEmbed(s); $("cdFilter").oninput = () => { catDocState.q = $("cdFilter").value; catDocState.shown = 25; drawCatDoc(s); }; drawCatDoc(s); return;
+  }
   if(s.kind === "canon"){ h += '<div class="chips">' + srcButtons(s) + '</div></div><div id="canonBox" style="margin-top:14px"></div>'; box.innerHTML = h; drawCanon(opt); return; }
   if(s.kind === "ccc"){
     h += '<div class="field"><button class="ghost" id="cccPrev" aria-label="Previous">' + ic("prev") + '</button><input class="f" style="max-width:150px" inputmode="numeric" id="cccNum" value="' + (opt.spec || catState.para) + '" placeholder="1324 or 1324-1327" aria-label="Paragraph number or range"><button class="ghost" id="cccNext" aria-label="Next">' + ic("next") + '</button><button class="primary" id="cccGo">Read paragraph</button></div>' +
@@ -2059,8 +2110,8 @@ function prayerCard(p){
 }
 const prText = (id) => { const p = PRAYERS.find((x) => x.id === id); return p ? (PR.lang === "la" && p.la ? p.la : p.en) : ""; };
 function prGroup(id, title, inner, note, force){ const open = force || PR.g.has(id); return '<details class="card bkgrp prgrp" data-g="' + id + '"' + (open ? " open" : "") + "><summary><b>" + title + "</b>" + (note ? ' <span class="meta">' + note + "</span>" : "") + "</summary>" + inner + "</details>"; }
-const KIND_NAME = { of:"New Mass (Ordinary Form)", ef:"Traditional Latin Mass (1962)", ec:"Eastern Catholic Divine Liturgy (Byzantine)" };
-const KIND_SHORT = { of:"New Mass", ef:"Traditional Latin Mass", ec:"Eastern Catholic Liturgy" };
+const KIND_NAME = { of:"New Mass (Ordinary Form)", ef:"Traditional Latin Mass (1962)", ec:"Melkite Divine Liturgy (Byzantine)" };
+const KIND_SHORT = { of:"New Mass", ef:"Traditional Latin Mass", ec:"Melkite Divine Liturgy" };
 const kindSwitch = (what) => '<div class="row kindrow" style="margin:6px 0 12px;flex-wrap:wrap"><span class="meta">Showing: <b>' + KIND_NAME[PR.kind || "of"] + "</b></span>" + KINDS_ON().filter((k) => k !== (PR.kind || "of")).map((k) => '<button class="ghost" data-kind="' + k + '">Switch to the ' + KIND_SHORT[k] + "</button>").join("") + "</div>";
 const langSwitch = () => '<div class="chips"><button class="chip" data-l="en" aria-pressed="' + (PR.lang !== "la") + '">English</button><button class="chip" data-l="la" aria-pressed="' + (PR.lang === "la") + '">Latin</button></div>';
 function massHTML(){
@@ -2208,20 +2259,8 @@ function loadLeaflet(){
 }
 let LMAPOBJ = null;
 async function drawMap(lat, lon, items){
-  const box = $("mfMap"); if(!box) return;
-  try{
-    const L = await loadLeaflet(); box.innerHTML = '<div id="mfLeaf" style="height:420px;border:1px solid var(--line);border-radius:12px;margin-top:12px"></div><p class="meta">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.</p>';
-    if(LMAPOBJ){ try{ LMAPOBJ.remove(); }catch(e){} } const map = LMAPOBJ = L.map("mfLeaf").setView([lat, lon], 12);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19, attribution:"© OpenStreetMap" }).addTo(map);
-    const pts = [[lat, lon]]; L.circleMarker([lat, lon], { radius:7, color:"#2563eb", fillOpacity:.9 }).addTo(map).bindPopup("Your search");
-    items.forEach((e) => { const t = e.tags || {}; const la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon; if(la == null) return; pts.push([la, lo]);
-      const site = safeUrl(t.website || t["contact:website"] || t.url || ""); const el = document.createElement("div"); el.innerHTML = "<b></b><br><span></span>"; el.querySelector("b").textContent = t.name || "Catholic church"; el.querySelector("span").textContent = t.service_times || t["service_times:mass"] || t.opening_hours || "";
-      if(site){ const a = document.createElement("a"); a.href = site; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Website"; el.appendChild(document.createElement("br")); el.appendChild(a); }
-      L.marker([la, lo]).addTo(map).bindPopup(el); });
-    if(pts.length > 1) map.fitBounds(pts, { padding:[24, 24], maxZoom:15 });
-  }catch(e){
-    const d = 0.06; box.innerHTML = '<iframe title="Map" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:380px;border:1px solid var(--line);border-radius:12px;margin-top:12px" src="https://www.openstreetmap.org/export/embed.html?bbox=' + [lon - d, lat - d, lon + d, lat + d].join("%2C") + "&layer=mapnik&marker=" + lat + "%2C" + lon + '"></iframe>';
-  }
+  const box = $("mfMap"); if(!box) return; const u = USCCB(lat, lon); const o = $("mfOpen"); if(o) o.href = u;
+  box.innerHTML = frameHTML(u, "USCCB Mass times map", "Map and Mass times from the USCCB (usccb.org). If the map stays blank, your browser or the USCCB may be blocking embedding. Use “USCCB Mass times map” above to open it in its own tab.");
 }
 const safeUrl = (s) => { s = String(s || "").trim(); if(!s) return ""; if(!/^https?:\/\//i.test(s)) s = "https://" + s.replace(/^\/+/, ""); try{ const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : ""; }catch(e){ return ""; } };
 function wireMT(){ const b = $("mtShow"); if(b) b.onclick = () => { $("mtBox").innerHTML = '<iframe src="' + MT_URL() + '" title="MassTimes.org" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:560px;border:1px solid var(--line);border-radius:12px;margin-top:12px"></iframe>'; b.hidden = true; }; }
@@ -2265,14 +2304,14 @@ function mountMass(root){
   const P = $("massParish");
   P.innerHTML = '<form class="card row" id="mfForm" style="flex-wrap:wrap"><input class="f" id="mfQ" placeholder="ZIP code, city or address" style="flex:1;min-width:200px" aria-label="Location"><select class="f" id="mfR" aria-label="Distance" style="width:auto"><option value="5">5 mi</option><option value="10" selected>10 mi</option><option value="25">25 mi</option></select><button class="primary" type="submit">' + ic("search") + ' Find churches</button><button class="ghost" type="button" id="mfGeo">Use my location</button></form>' +
     '<div class="chips" id="mfKind" style="margin-top:12px"><button class="chip" data-k="mass" aria-pressed="true">Mass</button><button class="chip" data-k="confession" aria-pressed="false">Confession</button><button class="chip" data-k="adoration" aria-pressed="false">Adoration</button></div><div class="row" style="flex-wrap:wrap;margin-top:12px"><a class="ghost" id="mfOpen" target="_blank" rel="noopener" href="' + USCCB() + '">' + ic("external") + ' USCCB Mass times map</a></div>' +
-    '<div id="mfMap"></div><div id="mfOut" style="margin-top:14px"></div>';
+    '<div id="mfMap">' + frameHTML(USCCB(), "USCCB Mass times map", "Map and Mass times from the USCCB (usccb.org). If the map stays blank, your browser or the USCCB may be blocking embedding. Use “USCCB Mass times map” above to open it in its own tab.") + '</div><div id="mfOut" style="margin-top:14px"></div>';
   P.querySelectorAll("#mfKind [data-k]").forEach((b) => b.onclick = () => { MFK.v = b.dataset.k; P.querySelectorAll("#mfKind [data-k]").forEach((x) => x.setAttribute("aria-pressed", x === b)); const q = $("mfQ").value.trim(); $("mfOut").querySelectorAll("h2").forEach((h) => { if(/^More ways/.test(h.textContent)){ let n = h; const rm = []; while(n){ rm.push(n); n = n.nextElementSibling; } const tmp = document.createElement("div"); tmp.innerHTML = dirCards(q); rm.forEach((x) => x.remove()); [...tmp.children].forEach((x) => $("mfOut").appendChild(x)); } }); wireMT(); });
   const place = (lat, lon, label, q) => runFinder(lat, lon, label, q);
   $("mfForm").onsubmit = async (e) => { e.preventDefault(); const q = $("mfQ").value.trim(); if(!q) return; $("mfOut").innerHTML = '<div class="empty">Finding that place…</div>'; try{ const g = await geocode(q); await place(g.lat, g.lon, g.name, q); }catch(er){ $("mfOut").innerHTML = '<div class="err">' + (er.message === "nf" ? "Couldn’t find that place. Try a ZIP code or “City, State”." : "The place-lookup service is busy. Try again in a minute.") + "</div>" + dirCards(q); wireMT(); } };
   $("mfGeo").onclick = () => { if(!navigator.geolocation){ toast("Location isn’t available here"); return; } navigator.geolocation.getCurrentPosition((p) => { $("mfQ").value = p.coords.latitude.toFixed(4) + ", " + p.coords.longitude.toFixed(4); place(p.coords.latitude, p.coords.longitude, "your location"); }, () => toast("Couldn’t get your location"), { timeout:10000 }); };
   $("mfOut").innerHTML = dirCards(""); wireMT();
-  const EA = $("massEast"); const edraw = (q) => { const near = q || "me"; const X = [["Google Maps: Byzantine / Eastern Catholic church near " + near, gmaps("Byzantine Catholic church near " + near)], ["Web: Eastern Catholic Divine Liturgy times near " + near, gsearch("Eastern Catholic Divine Liturgy times near " + near)], ["Web: Ruthenian or Ukrainian Greek Catholic parish near " + near, gsearch("Ruthenian OR Ukrainian Greek Catholic parish near " + near)], ["Web: Melkite or Maronite parish near " + near, gsearch("Melkite OR Maronite Catholic parish near " + near)], ["Web: Syro-Malabar or Chaldean parish near " + near, gsearch("Syro-Malabar OR Chaldean OR Syriac Catholic parish near " + near)], ["MassTimes.org", MT_URL()], ["Discover Mass", "https://www.discovermass.com/"]]; $("eaOut").innerHTML = '<h2 style="margin-top:18px">' + (q ? "Search near " + esc(q) : "Find an Eastern Catholic parish") + '</h2><div class="list">' + X.map((x) => '<a class="item" target="_blank" rel="noopener" href="' + esc(x[1]) + '"><span><b>' + esc(x[0]) + '</b></span><span class="go">' + ic("external") + "</span></a>").join("") + "</div>"; };
-  EA.innerHTML = '<div class="card"><h3>Eastern Catholic Divine Liturgy</h3><p class="meta">The Eastern Catholic Churches (Byzantine, Alexandrian, Antiochene, Chaldean and Armenian traditions) are in full communion with the Pope and celebrate the Divine Liturgy in their own rites. Catholics may fulfil their Sunday obligation at any Catholic Divine Liturgy. Nearby Eastern parishes also show up in the Parish Mass finder when OpenStreetMap marks them as Catholic.</p></div><form class="card row" id="eaForm" style="flex-wrap:wrap;margin-top:14px"><input class="f" id="eaQ" placeholder="ZIP code or city" style="flex:1;min-width:200px" aria-label="Location"><button class="primary" type="submit">' + ic("search") + ' Search nearby</button></form><div id="eaOut"></div>';
+  const EA = $("massEast"); const edraw = (q) => { const near = q || "me"; const X = [["Google Maps: Melkite Greek Catholic church near " + near, gmaps("Melkite Greek Catholic church near " + near)], ["Web: Melkite parish and Divine Liturgy times near " + near, gsearch("Melkite Greek Catholic parish Divine Liturgy times near " + near)], ["Google Maps: Byzantine / Eastern Catholic church near " + near, gmaps("Byzantine Catholic church near " + near)], ["Web: Eastern Catholic Divine Liturgy times near " + near, gsearch("Eastern Catholic Divine Liturgy times near " + near)], ["Web: Ruthenian or Ukrainian Greek Catholic parish near " + near, gsearch("Ruthenian OR Ukrainian Greek Catholic parish near " + near)], ["Web: Melkite or Maronite parish near " + near, gsearch("Melkite OR Maronite Catholic parish near " + near)], ["Web: Syro-Malabar or Chaldean parish near " + near, gsearch("Syro-Malabar OR Chaldean OR Syriac Catholic parish near " + near)], ["MassTimes.org", MT_URL()], ["Discover Mass", "https://www.discovermass.com/"]]; $("eaOut").innerHTML = '<h2 style="margin-top:18px">' + (q ? "Search near " + esc(q) : "Find an Eastern Catholic parish") + '</h2><div class="list">' + X.map((x) => '<a class="item" target="_blank" rel="noopener" href="' + esc(x[1]) + '"><span><b>' + esc(x[0]) + '</b></span><span class="go">' + ic("external") + "</span></a>").join("") + "</div>"; };
+  EA.innerHTML = '<div class="card"><h3>Melkite and Eastern Catholic Divine Liturgy</h3><p class="meta">The Eastern Catholic Churches (Byzantine, Alexandrian, Antiochene, Chaldean and Armenian traditions) are in full communion with the Pope and celebrate the Divine Liturgy in their own rites. Catholics may fulfil their Sunday obligation at any Catholic Divine Liturgy. Nearby Eastern parishes also show up in the Parish Mass finder when OpenStreetMap marks them as Catholic.</p></div><form class="card row" id="eaForm" style="flex-wrap:wrap;margin-top:14px"><input class="f" id="eaQ" placeholder="ZIP code or city" style="flex:1;min-width:200px" aria-label="Location"><button class="primary" type="submit">' + ic("search") + ' Search nearby</button></form><div id="eaOut"></div>';
   $("eaForm").onsubmit = (e) => { e.preventDefault(); edraw($("eaQ").value.trim()); }; edraw("");
   const L = $("massLatin");
   L.innerHTML = '<div class="card"><h3>Latin Mass map — latinmass.com</h3><p class="meta">The most complete map of Traditional Latin Masses, kept by Latin Mass Magazine. Click a pin for the parish, Mass times and a link to its website.</p><div class="row" style="flex-wrap:wrap"><a class="primary" target="_blank" rel="noopener" href="' + LMAP + '">' + ic("external") + ' Open the map</a><a class="ghost" target="_blank" rel="noopener" href="https://www.latinmass.com/find-latin-mass">latinmass.com page ' + ic("external") + '</a><a class="ghost" target="_blank" rel="noopener" href="https://www.latinmass.com/map-update">Submit a correction</a></div>' + frameHTML(LMAP, "Latin Mass map", "If the map stays blank, the site doesn’t allow embedding — use “Open the map”.") + '</div>' +
@@ -2444,7 +2483,39 @@ function parseCustoms(html, base){
   return out;
 }
 const customsIndexLinks = (html, base) => { const s = new Set(); (String(html).match(/href=["']([^"'#?]*customs[a-z]*\.html)["']/gi) || []).forEach((h) => { try{ s.add(new URL(h.slice(6, -1), base).href); }catch(e){} }); return [...s]; };
-if(typeof module !== "undefined" && module.exports) module.exports = { customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseGallery, parseMlSaints, parseSanctoralFull, parseFacts, parseFactsPage, mdKeyOf, saintCore, parseCustoms };
+/* Long catechism pages (Trent, Pius X, Compendium) → { sections:[{h, t}] }. Works on a whole HTML page or plain text. */
+function parseCatDoc(raw){
+  let t = String(raw || "");
+  const body = t.match(/<body[^>]*>([\s\S]*)<\/body>/i); if(body) t = body[1];
+  t = t.replace(/<(script|style|nav|header|footer|form|noscript)[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<\/(p|div|h[1-6]|li|tr|table|blockquote|pre|section|article)>/gi, "\n\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;|&#34;/g, '"').replace(/&#0?39;|&rsquo;|&lsquo;/g, "'").replace(/&ldquo;|&rdquo;/g, '"').replace(/&mdash;/g, "—").replace(/&ndash;/g, "–").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n))
+    .replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n");
+  let blocks = t.split(/\n{2,}/).map((b) => b.replace(/\n/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  /* hard-wrapped plain text has no blank lines between paragraphs: treat each line as a block instead */
+  if(blocks.length < 40 && t.length > 20000) blocks = t.split("\n").map((b) => b.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const isH = (b) => b.length <= 90 && b.length >= 4 && !/[.?!:;,"”)]$/.test(b) && /^[A-Z0-9“"(]/.test(b) && !/^\d+\.?\s*Q\./.test(b) && !/^(Q|A)\./.test(b);
+  const nh = blocks.filter(isH).length; const secs = [];
+  if(nh > blocks.length * 0.3 || nh < 3){
+    let cur = null, n = 0; blocks.forEach((b) => { if(!cur || cur.t.length > 7000){ n++; cur = { h:"Section " + n, t:"" }; secs.push(cur); } cur.t += (cur.t ? "\n\n" : "") + b; });
+  } else {
+    let cur = { h:"Introduction", t:"" }; secs.push(cur);
+    blocks.forEach((b) => { if(isH(b) && cur.t.length > 0){ cur = { h:b, t:"" }; secs.push(cur); } else if(isH(b)){ cur.h = cur.h === "Introduction" ? b : cur.h + " — " + b; } else cur.t += (cur.t ? "\n\n" : "") + b; });
+  }
+  return { sections: secs.filter((x) => x.t.length > 30) };
+}
+/* iCalendar feed → { days: { "YYYY-MM-DD": [{ t, d }] } } (Byzantine church-year feed) */
+function parseIcs(raw){
+  const lines = String(raw || "").replace(/\r/g, "").replace(/\n[ \t]/g, "").split("\n"); const days = {}; let ev = null, n = 0;
+  const un = (v) => String(v || "").replace(/\\n/gi, "\n").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\\\/g, "\\").trim();
+  lines.forEach((ln) => {
+    if(ln === "BEGIN:VEVENT") ev = {}; else if(ln === "END:VEVENT"){ if(ev && ev.date && ev.t){ (days[ev.date] = days[ev.date] || []).push({ t:ev.t, d:ev.d || "" }); n++; } ev = null; }
+    else if(ev){ const i = ln.indexOf(":"); if(i < 0) return; const k = ln.slice(0, i).split(";")[0].toUpperCase(), v = ln.slice(i + 1);
+      if(k === "DTSTART"){ const m = v.match(/^(\d{4})(\d{2})(\d{2})/); if(m) ev.date = m[1] + "-" + m[2] + "-" + m[3]; } else if(k === "SUMMARY") ev.t = un(v); else if(k === "DESCRIPTION") ev.d = un(v); }
+  });
+  return { days, count:n };
+}
+if(typeof module !== "undefined" && module.exports) module.exports = { parseIcs, parseCatDoc, customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseGallery, parseMlSaints, parseSanctoralFull, parseFacts, parseFactsPage, mdKeyOf, saintCore, parseCustoms };
 
 /* ===================== Saints, Shopping, Articles, Hub, Settings ===================== */
 const NAV_STOP = /\b(st|ss|sts|saint|saints|blessed|bl|the|of|and|feast|our|lady|holy|pope|de|di|la|von)\b/g;
@@ -2601,9 +2672,9 @@ async function openSaint(name, pref, direct){
 }
 const saintCardHTML = (c, i) => { const fc = feastChips(c.name), d = c.db; return '<div class="card"><h3>' + esc(c.name) + "</h3>" + (c.sub ? '<div class="meta">' + esc(c.sub) + "</div>" : "") + (d && d.symbols ? '<div class="meta">Symbols: ' + esc(d.symbols.replace(/[.;\s]+$/, "")) + "</div>" : "") + '<div class="chips">' + (fc || (c.date ? '<span class="chip" style="cursor:default">' + esc(c.date) + "</span>" : "")) + (d && (d.rank || d.color) ? '<span class="chip" style="cursor:default">' + esc([d.rank, d.color].filter(Boolean).join(" · ")) + "</span>" : "") + (c.full ? '<span class="chip" style="cursor:default">Full reflection + audio</span>' : c.href ? '<span class="chip" style="cursor:default">Saved page</span>' : "") + '</div><div class="row"><button class="primary" data-o="' + i + '">' + ic("docs") + ' Read here</button><button class="ghost" data-w="' + i + '">' + ic("external") + " Web</button></div></div>"; };
 async function drawSaints(){
-  const MCL = SA.page === "mcl"; const root = $(MCL ? "p-mcl" : "p-saints"); const q = SA.q.trim(); if(MCL) SA.src = "ml"; else if(SA.src === "ml") SA.src = "fe";
+  const MCL = false; const root = $("p-saints"); const q = SA.q.trim();
   root.innerHTML = (MCL ? '<h1>My Catholic Life</h1><p class="lead">Saints A–Z from <a href="https://mycatholic.life/saints/" target="_blank" rel="noopener">mycatholic.life</a>. Saints marked “Full reflection + audio” have a longer reflection and often a recording.</p>' : '<h1>Saints</h1><p class="lead">Search saints and read about them here. Every card shows the feast day in the New calendar and the Traditional 1962 calendar.</p>') +
-    (MCL ? "" : '<div class="chips"><button class="chip" data-s="fe" aria-pressed="' + (SA.src === "fe") + '">FishEaters</button><button class="chip" data-s="na" aria-pressed="' + (SA.src === "na") + '">New Advent</button></div>') +
+    (MCL ? "" : '<div class="chips"><button class="chip" data-s="fe" aria-pressed="' + (SA.src === "fe") + '">FishEaters</button><button class="chip" data-s="ml" aria-pressed="' + (SA.src === "ml") + '">My Catholic Life</button><button class="chip" data-s="na" aria-pressed="' + (SA.src === "na") + '">New Advent</button></div>') +
     '<form class="field" id="saForm"><input class="f" id="saQ" value="' + esc(SA.q) + '" placeholder="' + (SA.src === "na" ? "Name of a saint (Catholic Encyclopedia)" : SA.src === "ml" ? "Search My Catholic Life saints" : "Search saints and feasts") + '" aria-label="Search saints"><button class="primary" type="submit">' + ic("search") + " Search</button>" + (SA.src === "fe" ? '<select class="f" id="saSort" style="max-width:210px" aria-label="Sort saints"><option value="cal">Order: calendar (January first)</option><option value="today">Order: calendar, starting today</option><option value="az">Order: A to Z</option><option value="patron">Order: patron saints first</option></select>' : "") + "</form><div id=\"saintView\"></div><div id=\"saList\" style=\"margin-top:14px\"></div>";
   root.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { SA.src = b.dataset.s; drawSaints(); });
   $("saForm").onsubmit = (e) => { e.preventDefault(); SA.q = $("saQ").value; fillSaintList(); };
@@ -2641,8 +2712,7 @@ async function fillSaintList(){
     catch(e){ box.innerHTML = '<div class="err">New Advent couldn’t be read from here right now. <a href="https://www.newadvent.org/cathen/" target="_blank" rel="noopener">Open the index ↗</a></div>'; }
   }
 }
-inits.mcl = (force, id, arg) => { if(SA.page !== "mcl"){ SA.page = "mcl"; $("p-saints").innerHTML = ""; $("p-mcl").innerHTML = ""; } if(!$("p-mcl").innerHTML || force !== true) drawSaints(); };
-inits.saints = (force, id, arg) => { if(SA.page === "mcl"){ SA.page = "saints"; $("p-mcl").innerHTML = ""; $("p-saints").innerHTML = ""; force = false; } if(!$("p-saints").innerHTML || force !== true) drawSaints(); if(id === "saint" && arg) setTimeout(() => openSaint(arg, "fe"), 0); };
+inits.saints = (force, id, arg) => { if(!$("p-saints").innerHTML || force !== true) drawSaints(); if(id === "saint" && arg) setTimeout(() => openSaint(arg, "fe"), 0); };
 
 /* ---------- Shopping ---------- */
 const SHOP = { items:[], status:{}, loaded:false, loading:null, section:"All", q:"", store:"all", shown:48 };
@@ -2866,7 +2936,7 @@ function drawSettings(){
     '<div class="sw"><div class="sub"><b>Icon preview</b><small>The icon follows the theme color. An installed app’s home-screen icon is fixed by your device; reinstall to change it.</small></div><span class="row" id="icoPrev"></span></div>' +
     '<div class="sw"><div class="sub"><b>Theme color</b><small>Default follows the liturgical color of the day. Pick any other color to keep it fixed.</small></div><select class="f" id="stLit" style="max-width:220px"><option value="today">Color of the day (default)</option><option value="green">Green</option><option value="violet">Violet</option><option value="rose">Rose</option><option value="red">Red</option><option value="white">White (ivory)</option><option value="black">Black</option><option value="plain">Original deep green (no theme)</option></select></div></div>' +
     '<h2 style="margin-top:24px">New or Traditional</h2><div class="card"><div class="sw"><div class="sub"><b>Default form</b><small>Calendar, readings and saint of the day open in this form</small></div><select class="f" id="stDef" style="max-width:220px"><option value="of">Ordinary Form (new)</option><option value="ef">Traditional (1962)</option><option value="ec">Byzantine (Eastern Catholic)</option></select></div>' +
-    '<div class="sw"><div class="sub"><b>Show options for</b><small>Hide the other form’s toggles, calendar subscriptions and feast dates everywhere</small></div><select class="f" id="stShow" style="max-width:220px"><option value="both">Both forms</option><option value="ef">Traditional only</option><option value="of">New only</option></select></div><div class="sw"><div class="sub"><b>Byzantine (Eastern Catholic) option</b><small>Adds Byzantine to the New / Traditional button at the top, and to the toggles on Calendar, Readings and Prayers</small></div><select class="f" id="stEast" style="max-width:220px"><option value="on">On</option><option value="off">Off</option></select></div></div>' +
+    '<div class="sw"><div class="sub"><b>Show options for</b><small>Hide the other form’s toggles, calendar subscriptions and feast dates everywhere</small></div><select class="f" id="stShow" style="max-width:220px"><option value="both">Both forms</option><option value="ef">Traditional only</option><option value="of">New only</option></select></div><div class="sw"><div class="sub"><b>Melkite (Byzantine) option</b><small>Adds Byzantine to the New / Traditional button at the top, and to the toggles on Calendar, Readings and Prayers</small></div><select class="f" id="stEast" style="max-width:220px"><option value="on">On</option><option value="off">Off</option></select></div></div>' +
     '<h2 style="margin-top:24px">Pages</h2><div class="card"><p class="meta" style="margin-top:0">Choose which pages appear in the menu and move them up or down. Home and Settings are always on.</p>' + '<div id="stPages"></div></div>' +
     '<h2 style="margin-top:24px">Editor’s choice</h2><div class="card">' + sw("stEd", "Show the editor’s choice", "The site’s editor can recommend prayers, Bible passages, saints, shop items, articles, podcasts and websites. Off by default.", !!S.editors) + '</div>' +
     '<div id="stExtra"></div><h2 style="margin-top:24px">Loading content</h2><div class="card">' + sw("stProxy", "Read articles and prayers inside the site", "Lets the site open articles, prayers and saints from other websites even when they don’t allow direct access.", S.proxy) +
@@ -3397,19 +3467,30 @@ function fillMiracles(){
 }
 /* Individual articles are never needed for the list. The card below always works from the saved details; the article text is read live (and kept in this browser) only when the site allows it. */
 const MIRART = () => { try{ return JSON.parse(localStorage.getItem("sa_mirart") || "{}"); }catch(_){ return {}; } };
+function posterGrid(out, imgs){
+  out.innerHTML = '<div class="postgrid">' + imgs.map((x, i) => '<button class="poster" data-i="' + i + '"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(x.th) + '" alt="' + esc(x.cap || "Eucharistic miracle poster") + '">' + (x.cap ? "<small>" + esc(x.cap) + "</small>" : "") + "</button>").join("") + "</div>";
+  out.querySelectorAll(".poster").forEach((b) => b.onclick = () => { const x = imgs[+b.dataset.i]; const lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = '<button class="ghost" aria-label="Close">✕ Close</button><img referrerpolicy="no-referrer" src="' + esc(x.full) + '" alt="' + esc(x.cap) + '"><a class="ghost" target="_blank" rel="noopener" href="' + esc(x.full) + '">Open the full size ↗</a>'; lb.onclick = (e) => { if(e.target.tagName !== "A" && e.target.tagName !== "IMG") lb.remove(); }; document.addEventListener("keydown", function k(e){ if(e.key === "Escape"){ lb.remove(); document.removeEventListener("keydown", k); } }); document.body.appendChild(lb); });
+}
 async function openMiracle(o){
   const box = $("miBox"); const meta = MIR.data ? MIR.data.items.find((x) => x.u === o.u) : null;
-  box.innerHTML = '<p><button class="ghost" id="miBack">' + ic("prev") + ' All miracles</button></p><div class="reader"><h2>' + esc(o.t) + '</h2>' + (meta ? '<p class="meta">' + [meta.s, meta.y, meta.c].filter(Boolean).map(esc).join(" · ") + "</p>" : "") + '<p class="row"><a class="primary" target="_blank" rel="noopener" href="' + esc(o.u) + '">' + ic("external") + ' Read the full account on miracolieucaristici.org</a><button class="ghost" id="miShare">' + ic("share") + ' Share</button></p><div id="miBody"><div class="empty">Loading the article…</div></div></div>'; $("miBack").onclick = () => go("miracles");
+  box.innerHTML = '<p><button class="ghost" id="miBack">' + ic("prev") + ' All miracles</button></p><div class="reader"><h2>' + esc(o.t) + '</h2>' + (meta ? '<p class="meta">' + [meta.s, meta.y, meta.c].filter(Boolean).map(esc).join(" · ") + "</p>" : "") + '<p class="row"><a class="primary" target="_blank" rel="noopener" href="' + esc(o.u) + '">' + ic("external") + ' Read the full account on miracolieucaristici.org</a><button class="ghost" id="miShare">' + ic("share") + ' Share</button></p><div id="miBody"><div class="empty">Loading the posters…</div></div></div>'; $("miBack").onclick = () => go("miracles");
   $("miShare").onclick = () => share(o.t, o.t + " — Eucharistic miracle", "miracles:r=" + pkd(o, ["t","u","s"], ["u"]));
   const credit = '<p class="meta">From the international exhibition of Eucharistic miracles; all rights remain with its authors. <a href="' + esc(o.u) + '" target="_blank" rel="noopener">Open the original ↗</a></p>';
+  /* show the miracle's posters: pictures on its own page first, then the posters of its country */
   try{
-    const html = await getText(o.u, { ms:20000 }); const body = clean(mainOf(html, ["body"]), o.u); if(body.replace(/<[^>]+>/g, "").trim().length < 120) throw Object.assign(new Error("the page was read but no article text was found"), { kind:"parser" });
-    if($("miBody")) $("miBody").innerHTML = body + credit;
-    try{ const c = MIRART(); c[o.u] = { t:Date.now(), h:body }; const ks = Object.keys(c).sort((a, b) => c[b].t - c[a].t).slice(0, 15); const n = {}; ks.forEach((k) => n[k] = c[k]); localStorage.setItem("sa_mirart", JSON.stringify(n)); }catch(_){}
+    const html = await getText(o.u, { ms:20000 }); let imgs = galParse(html, o.u).imgs.filter((x) => !/thumb|banner|header|menu|flag|social|\bfb\b/i.test(x.th)); const el = $("miBody"); if(!el) return;
+    if(imgs.length){ el.innerHTML = '<h3>Posters</h3><div id="miPos"></div>' + credit; posterGrid($("miPos"), imgs); return; }
+    throw Object.assign(new Error("no pictures were found on the miracle’s page"), { kind:"parser" });
   }catch(e){
-    const kind = e.kind || (/time/i.test(e.message) ? "timeout" : "network/CORS or proxy"); mErr("article", kind, o.u + " — " + e.message);
-    const c = MIRART()[o.u]; const el = $("miBody"); if(!el) return;
-    el.innerHTML = c ? '<p class="meta">The website can’t be reached right now, so this is the copy this browser kept on ' + esc(dateLabel(c.t)) + ".</p>" + c.h + credit : '<div class="note">The full text can’t be shown here right now (' + esc(kind) + "). Use the button above to read it on the exhibition’s own site; the rest of this section still works.</div>";
+    const kind = e.kind || (/time/i.test(e.message) ? "timeout" : "network/CORS or proxy"); mErr("miracle posters", kind, o.u + " — " + e.message);
+    const el = $("miBody"); if(!el) return;
+    try{
+      const idx = await loadPosterIndex(); const norm = (x) => String(x || "").toLowerCase(); const sl = (POSTER_CATS.find((c) => c[0] && norm(c[1]) === norm(o.s)) || [])[0] || ((idx && idx.categories.find((c) => norm(c.label) === norm(o.s))) || {}).slug;
+      const list = idx && sl ? ((idx.categories.find((c) => c.slug === sl) || {}).items || []) : [];
+      if(list.length){ el.innerHTML = '<h3>Posters from ' + esc(o.s) + '</h3><div id="miPos"></div>' + credit; posterGrid($("miPos"), list.map((x) => ({ th:x.th, full:x.full, cap:x.cap }))); return; }
+      const pu = GAL + (sl ? "?wh=" + encodeURIComponent(sl) : "");
+      el.innerHTML = '<h3>Posters' + (sl ? " from " + esc(o.s) : "") + '</h3><div class="mifit"><iframe title="Eucharistic miracle posters" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pu) + '"></iframe></div><p class="meta">If the posters stay blank, <a href="' + esc(pu) + '" target="_blank" rel="noopener">open them on miracolieucaristici.org ↗</a>.</p>' + credit;
+    }catch(e2){ el.innerHTML = '<div class="note">The posters can’t be shown here right now. Use the button above to see them on the exhibition’s own site.</div>'; }
   }
 }
 inits.miracles = (force, id, arg) => { if(!$("p-miracles").innerHTML || force !== true || arg) drawMiracles(arg); };
@@ -3617,12 +3698,12 @@ inits.youtube = () => drawYouTube();
     const sets = f === "ef" ? ["joyful", "sorrowful", "glorious"] : ["joyful", "luminous", "sorrowful", "glorious"];
     const pct = Math.round(RS.step / (steps.length - 1) * 100);
     const m = MYST[RS.set][1];
-    box.innerHTML = '<p class="meta">Today (' + (f === "ef" ? "Traditional" : "New order") + ') the mysteries are the <b>' + esc(MYST[sugg][0].replace(/^The /, "")) + "</b>. Your place is saved on this device.</p>" +
-      '<div class="chips">' + sets.map((k) => '<button class="chip" data-set="' + k + '" aria-pressed="' + (k === RS.set) + '">' + esc(MYST[k][0].replace(/^The /, "").replace(" Mysteries", "")) + "</button>").join("") + "</div>" +
+    box.innerHTML = '<div class="chips">' + sets.map((k) => '<button class="chip" data-set="' + k + '" aria-pressed="' + (k === RS.set) + '">' + esc(MYST[k][0].replace(/^The /, "").replace(" Mysteries", "")) + "</button>").join("") + "</div>" +
       '<div class="card rosary"><div class="kicker">' + esc(MYST[RS.set][0]) + (s.dec ? " · Decade " + s.dec + " of 5" : "") + '</div><h2>' + esc(s.h) + '</h2>' + (s.sub ? '<div class="meta">' + esc(s.sub) + "</div>" : "") +
       '<div class="bar" role="progressbar" aria-valuenow="' + pct + '" style="height:6px;background:var(--surface2);border-radius:6px;margin:10px 0"><div style="height:6px;width:' + pct + '%;background:var(--gold);border-radius:6px"></div></div>' +
       '<p style="white-space:pre-line;font-size:1.05em">' + esc(s.t) + '</p><div class="row"><button class="ghost" id="rsPrev"' + (RS.step ? "" : " disabled") + '>' + ic("prev") + ' Back</button><button class="primary" id="rsNext">' + (RS.step >= steps.length - 1 ? "Finish" : "Next prayer " ) + ic("next") + '</button><button class="ghost" id="rsReset">Start over</button></div></div>' +
-      '<details class="card"><summary><b>The five mysteries</b></summary><ol>' + m.map((x) => "<li>" + esc(x[0]) + ' <span class="meta">' + esc(x[1]) + "</span></li>").join("") + "</ol></details>";
+      '<details class="card"><summary><b>The five mysteries</b></summary><ol>' + m.map((x) => "<li>" + esc(x[0]) + ' <span class="meta">' + esc(x[1]) + "</span></li>").join("") + "</ol></details>" +
+      '<p class="meta">Today (' + (f === "ef" ? "Traditional" : "New order") + ') the mysteries are the <b>' + esc(MYST[sugg][0].replace(/^The /, "")) + "</b>. Your place is saved on this device.</p>";
     const save = () => { const o = dvGet(); o.rosary = { date:Liturgy.ymd(today), set:RS.set, step:RS.step }; dvSet(o); };
     box.querySelectorAll("[data-set]").forEach((b) => b.onclick = () => { RS.set = b.dataset.set; RS.step = 0; save(); drawRosary(box); });
     $("rsNext").onclick = () => { if(RS.step >= steps.length - 1){ const o = dvGet(); o.rosaryLog = (o.rosaryLog || []).concat([Liturgy.ymd(today)]).slice(-400); o.rosary = null; dvSet(o); RS.set = null; RS.step = 0; toast("Rosary complete. God bless you."); drawRosary(box); return; } RS.step++; save(); drawRosary(box); };
@@ -3649,12 +3730,12 @@ inits.youtube = () => drawYouTube();
   function drawNovenas(box){
     const today = todayUTC(), y = today.getUTCFullYear(), act = NV();
     const nameOf = (id) => NOVENAS.find((x) => x.id === id) || NOVENAS[NOVENAS.length - 1];
-    let h = '<p class="meta">Track a nine-day novena. Each day, pray the novena prayer, an Our Father, a Hail Mary and a Glory Be, then tick the day.</p>';
+    let h = "";
     if(act.length) h += act.map((n, idx) => { const N = nameOf(n.id), day = nvDay(n, today), done = n.done || []; const cur = Math.min(Math.max(day, 1), N.days);
       return '<div class="card"><div class="kicker">' + (day < 1 ? "Begins " + n.start : day > N.days ? "Finished" : "Day " + day + " of " + N.days) + "</div><h3>" + esc(N.name) + (n.intention ? " — " + esc(n.intention) : "") + "</h3>" +
         (day >= 1 && day <= N.days ? "<p>" + esc(N.day ? N.day(day - 1) : "") + '</p><p style="font-style:italic">' + esc(N.pr) + "</p>" : "") +
         '<div class="row" style="flex-wrap:wrap;gap:6px">' + Array.from({ length:N.days }, (_, i) => '<button class="chip" data-nd="' + idx + ":" + (i + 1) + '" aria-pressed="' + done.includes(i + 1) + '"' + (i + 1 > day ? " disabled" : "") + ">" + (i + 1) + "</button>").join("") + '</div><div class="row" style="margin-top:10px"><button class="ghost" data-ndel="' + idx + '">Remove</button></div></div>'; }).join("");
-    h += '<h2 style="margin-top:22px">Start a novena</h2><div class="list">' + NOVENAS.map((N) => { const st = N.start(y); const st2 = st < Liturgy.add(today, -(N.days - 1)) ? N.start(y + 1) : st; return '<button class="item" data-nstart="' + N.id + '"><span><b>' + esc(N.name) + '</b><small>' + esc(N.note) + " Next start: " + Liturgy.ymd(st2) + '</small></span><span class="go">' + ic("add") + "</span></button>"; }).join("") + "</div>";
+    h += '<h2 style="margin-top:22px">Start a novena</h2><div class="list">' + NOVENAS.map((N) => { const st = N.start(y); const st2 = st < Liturgy.add(today, -(N.days - 1)) ? N.start(y + 1) : st; return '<button class="item" data-nstart="' + N.id + '"><span><b>' + esc(N.name) + '</b><small>' + esc(N.note) + " Next start: " + Liturgy.ymd(st2) + '</small></span><span class="go">' + ic("add") + "</span></button>"; }).join("") + '</div><p class="meta" style="margin-top:14px">Track a nine-day novena. Each day, pray the novena prayer, an Our Father, a Hail Mary and a Glory Be, then tick the day.</p>';
     box.innerHTML = h;
     box.querySelectorAll("[data-nstart]").forEach((b) => b.onclick = () => { const N = nameOf(b.dataset.nstart); let st = N.start(y); if(st < Liturgy.add(today, -(N.days - 1))) st = N.start(y + 1); const when = prompt("First day of the novena (YYYY-MM-DD):", N.id === "own" ? Liturgy.ymd(today) : Liturgy.ymd(st)); if(!when || !/^\d{4}-\d{2}-\d{2}$/.test(when)) return; const intent = prompt("Intention (optional, kept only on this device):", "") || ""; const o = dvGet(); o.novenas = (o.novenas || []).concat([{ id:N.id, start:when, intention:intent.slice(0, 120), done:[] }]); dvSet(o); drawNovenas(box); });
     box.querySelectorAll("[data-nd]").forEach((b) => b.onclick = () => { const [i, d] = b.dataset.nd.split(":").map(Number); const o = dvGet(); const n = o.novenas[i]; n.done = n.done || []; const k = n.done.indexOf(d); if(k >= 0) n.done.splice(k, 1); else n.done.push(d); dvSet(o); drawNovenas(box); });
@@ -3690,9 +3771,9 @@ inits.youtube = () => drawYouTube();
   const CONF_STEPS = [["Examine your conscience", "Ask the Holy Spirit for light. Go through the commandments honestly."], ["Greet the priest", "Make the Sign of the Cross. Say: “Bless me, Father, for I have sinned. It has been ___ since my last confession.”"], ["Confess your sins", "Name them simply, with their kind and, as best you can, how often. All mortal sins must be confessed."], ["Listen and accept your penance", "The priest may counsel you. Accept the penance he gives."], ["Say the Act of Contrition", "Pray it aloud, from the heart (see Prayers)."], ["Receive absolution", "The priest absolves you in the name of the Father, and of the Son, and of the Holy Spirit. Answer “Amen.”"], ["Give thanks and do your penance", "Thank God for His mercy. Do your penance as soon as you can."]];
   function drawExam(box){
     const ck = (dvGet().exam || {}); const kidMode = dvGet().examKids !== false; const LIST = kidMode ? EXAM_KIDS : EXAM;
-    let h = '<div class="chips"><button class="chip" data-em="kids" aria-pressed="' + kidMode + '">For children</button><button class="chip" data-em="adult" aria-pressed="' + !kidMode + '">For teens and adults</button></div><div class="note">' + (kidMode ? "God loves you and always forgives. Think about your day, tick what you remember, and tell it to the priest. " : "") + 'This list stays on this device and is never sent anywhere. Tick what applies to help you remember, then take it to Confession. <b>Clear</b> wipes it.</div>';
+    let h = '<div class="chips"><button class="chip" data-em="kids" aria-pressed="' + kidMode + '">For children</button><button class="chip" data-em="adult" aria-pressed="' + !kidMode + '">For teens and adults</button></div>' + (kidMode ? '<div class="note">God loves you and always forgives. Think about your day, tick what you remember, and tell it to the priest.</div>' : "");
     h += LIST.map((c, i) => '<details class="card"' + (i === 0 ? " open" : "") + "><summary><b>" + (!kidMode && i < 9 ? (i + 1) + ". " : "") + esc(c[0]) + "</b></summary>" + c[1].map((q, j) => '<label class="sw" style="display:flex;gap:10px;margin:8px 0;align-items:flex-start"><input type="checkbox" data-ex="' + i + "-" + j + '"' + (ck[i + "-" + j] ? " checked" : "") + "><span>" + esc(q) + "</span></label>").join("") + "</details>").join("");
-    h += '<div class="row" style="margin:14px 0"><button class="ghost" id="exClear">Clear</button></div><h2>How to go to Confession</h2><ol>' + CONF_STEPS.map((x) => "<li><b>" + esc(x[0]) + "</b> — " + esc(x[1]) + "</li>").join("") + '</ol><p><button class="ghost" data-go2="prayers">' + ic("heart") + ' Act of Contrition and other prayers</button> <button class="ghost" data-go2="mass">' + ic("church") + " Find Confession times</button></p>";
+    h += '<div class="row" style="margin:14px 0"><button class="ghost" id="exClear">Clear</button></div><p class="meta">This list stays on this device and is never sent anywhere. Tick what applies to help you remember, then take it to Confession. <b>Clear</b> wipes it.</p><h2>How to go to Confession</h2><ol>' + CONF_STEPS.map((x) => "<li><b>" + esc(x[0]) + "</b> — " + esc(x[1]) + "</li>").join("") + '</ol><p><button class="ghost" data-go2="prayers">' + ic("heart") + ' Act of Contrition and other prayers</button> <button class="ghost" data-go2="mass">' + ic("church") + " Find Confession times</button></p>";
     box.innerHTML = h;
     box.querySelectorAll("[data-em]").forEach((b) => b.onclick = () => { const o = dvGet(); o.examKids = b.dataset.em === "kids"; o.exam = {}; dvSet(o); drawExam(box); });
     box.querySelectorAll("[data-ex]").forEach((c) => c.onchange = () => { const o = dvGet(); o.exam = o.exam || {}; if(c.checked) o.exam[c.dataset.ex] = 1; else delete o.exam[c.dataset.ex]; dvSet(o); });
@@ -3781,10 +3862,76 @@ inits.youtube = () => drawYouTube();
   function yearList(y, f){ const L = []; for(let d = Liturgy.U(y, 1, 1); d.getUTCFullYear() === y; d = Liturgy.add(d, 1)){ const o = obligations(d, f); if(o.holy && !/^Sunday/.test(o.holy) || (o.fast && (f === "ef" ? !/Lent/.test(o.fast) : true)) ) L.push([d, o]); } return L; }
 
   function julianPascha(y){ const a = y % 4, b = y % 7, c = y % 19, dd = (19 * c + 15) % 30, e = (2 * a + 4 * b - dd + 34) % 7, mo = Math.floor((dd + e + 114) / 31), da = ((dd + e + 114) % 31) + 1; return Liturgy.add(Liturgy.U(y, mo, da), 13); }
+  const MEL_FEASTS = { "1-1":["Circumcision of the Lord; St. Basil the Great","Major feast"], "1-6":["Theophany of Our Lord (Holy Baptism)","Great Feast (class 1)"], "1-7":["Synaxis of St. John the Baptist",""], "1-17":["St. Anthony the Great",""], "1-18":["Sts. Athanasius and Cyril of Alexandria",""], "1-25":["St. Gregory the Theologian",""], "1-30":["Three Great Hierarchs: Basil, Gregory, John Chrysostom",""], "2-2":["Encounter (Presentation) of Our Lord in the Temple","Great Feast (class 1)"], "3-25":["Annunciation to the Theotokos","Great Feast (class 1)"], "4-23":["Great Martyr George",""], "4-25":["St. Mark the Evangelist",""], "4-30":["St. James, brother of St. John",""], "5-21":["Sts. Constantine and Helen",""], "6-24":["Nativity of St. John the Baptist","Major feast"], "6-29":["Holy Apostles Peter and Paul","Major feast"], "8-6":["Transfiguration of Our Lord","Great Feast (class 1)"], "8-15":["Dormition (Falling Asleep) of the Theotokos","Great Feast (class 1)"], "8-29":["Beheading of St. John the Baptist",""], "9-1":["Beginning of the Church Year (Indiction)",""], "9-8":["Nativity of the Theotokos","Great Feast (class 1)"], "9-14":["Universal Exaltation of the Precious and Life-giving Cross","Great Feast (class 1)"], "9-26":["St. John the Theologian",""], "10-1":["Protection of the Theotokos",""], "10-18":["St. Luke the Evangelist",""], "10-23":["St. James, brother of the Lord",""], "10-26":["Great Martyr Demetrius",""], "11-8":["Synaxis of the Archangel Michael and the Angelic Powers",""], "11-13":["St. John Chrysostom",""], "11-14":["St. Philip the Apostle",""], "11-21":["Entrance of the Theotokos into the Temple","Great Feast (class 1)"], "11-25":["Great Martyr Catherine",""], "11-30":["St. Andrew the First-Called",""], "12-4":["Great Martyr Barbara",""], "12-6":["St. Nicholas of Myra",""], "12-12":["St. Spyridon",""], "12-25":["Nativity of Our Lord Jesus Christ","Great Feast (class 1)"], "12-26":["Synaxis of the Theotokos",""], "12-27":["Protomartyr and Archdeacon Stephen",""] };
+  function melPascha(y, how){ return how === "julian" ? julianPascha(y) : Liturgy.easter(y); }
+  function melHow(){ try { return localStorage.getItem("sa_pasch") === "julian" ? "julian" : "latin"; } catch(e){ return "latin"; } }
+  const MEL_MOV = { "-70":["Sunday of the Publican and the Pharisee",""], "-63":["Sunday of the Prodigal Son",""], "-57":["Saturday of Souls (Meatfare)",""], "-56":["Meatfare Sunday — the Last Judgment",""], "-49":["Cheesefare Sunday — Forgiveness Sunday",""], "-48":["Clean Monday — the Great Fast begins",""], "-42":["First Sunday of the Great Fast — Triumph of Orthodoxy",""], "-35":["Second Sunday of the Great Fast — St. Gregory Palamas",""], "-28":["Third Sunday of the Great Fast — Veneration of the Cross",""], "-21":["Fourth Sunday of the Great Fast — St. John Climacus",""], "-14":["Fifth Sunday of the Great Fast — St. Mary of Egypt",""], "-8":["Lazarus Saturday",""], "-7":["Palm Sunday — Entrance of the Lord into Jerusalem","Great Feast"], "-3":["Great and Holy Thursday",""], "-2":["Great and Holy Friday",""], "-1":["Great and Holy Saturday",""], "0":["HOLY PASCHA — the Resurrection of Our Lord","Feast of Feasts"], "7":["Thomas Sunday (Antipascha)",""], "14":["Sunday of the Myrrh-bearing Women",""], "21":["Sunday of the Paralytic",""], "24":["Mid-Pentecost",""], "28":["Sunday of the Samaritan Woman",""], "35":["Sunday of the Man Born Blind",""], "39":["Ascension of Our Lord","Great Feast"], "42":["Sunday of the Holy Fathers of the First Council of Nicaea",""], "48":["Saturday of Souls (Pentecost eve)",""], "49":["Pentecost — Descent of the Holy Spirit","Great Feast"], "50":["Monday of the Holy Spirit",""], "56":["Sunday of All Saints",""] };
+  const MEL_FIX = { "1-5":["Vigil of Theophany (fast day)",""], "12-24":["Vigil of the Nativity (fast day)",""], "8-1":["Dormition Fast begins; Procession of the Cross",""], "8-14":["Dormition Fast ends (Forefeast of the Dormition)",""], "11-15":["Nativity Fast (St. Philip’s Fast) begins",""], "6-28":["Apostles’ Fast ends",""] };
+  function melFast(y, how){ const P = melPascha(y, how); return [["Great Fast (Holy Forty Days)", Liturgy.add(P, -48), Liturgy.add(P, -1)], ["Apostles’ Fast", Liturgy.add(P, 57), Liturgy.U(y, 6, 28)], ["Dormition Fast", Liturgy.U(y, 8, 1), Liturgy.U(y, 8, 14)], ["Nativity Fast (St. Philip’s Fast)", Liturgy.U(y, 11, 15), Liturgy.U(y, 12, 24)]].filter((r) => r[2] >= r[1]); }
+  /* Byzantine church-year feed (Byzantine Catholic Louisiana): saved copy first, then the live feed */
+  const BYZ_ICS = "https://byzantineoutreachofacadiana-art.github.io/liturgy-music/calendar/church-year.ics";
+  let BYZP = null;
+  function loadByz(){
+    return BYZP || (BYZP = (async () => {
+      try{ const j = JSON.parse(await getText("data/byz-calendar.json", { direct:true, ms:12000 })); if(j && j.days && Object.keys(j.days).length > 30) return j; }catch(e){}
+      try{ const j = parseIcs(await getText(BYZ_ICS, { direct:true, ms:30000 })); if(j.count > 30) return j; }catch(e){}
+      return null;
+    })());
+  }
+  const byzKeyOf = (d) => Liturgy.ymd(d);
+  function byzHTML(list){
+    return list.map((e, i) => '<details class="rdg"' + (i === 0 ? " open" : "") + '><summary><b>' + esc(e.t) + '</b></summary><div class="para">' + esc(e.d || "No details for this day.").replace(/\n/g, "<br>") + "</div></details>").join("");
+  }
+  const byzNorm = (r) => String(r).replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
+  function byzReadings(desc){
+    const out = []; let grp = "";
+    String(desc || "").split("\n").forEach((ln) => { ln = ln.trim(); if(!ln) return;
+      let m = ln.match(/^((?:Matins )?(?:Epistle|Gospel|Old Testament|Reading|Prokeimenon|Vespers[^:]*)[^:]{0,30}):\s*(.+)$/i);
+      if(m && /\d/.test(m[2])) out.push({ g:grp, label:m[1], ref:byzNorm(m[2]) });
+      else if(/:$/.test(ln) && !/^readings:$/i.test(ln)) grp = ln.replace(/:$/, ""); });
+    return out;
+  }
+  const byzNotes = (desc) => String(desc || "").split("\n").map((x) => x.trim()).filter((x) => x && !/^readings:$/i.test(x) && !/:$/.test(x) && !/^(Matins )?(Epistle|Gospel|Old Testament|Reading)/i.test(x) && !/^Readings, saints, feasts/i.test(x)).join("\n");
+  window.byzFeed = () => loadByz();
+  window.byzTitle = async function(d){ const j = await loadByz(); const L = j && j.days[byzKeyOf(d)]; return L && L.length ? L : null; };
+  window.byzDayCard = async function(d, el, full){
+    if(!el) return; el.innerHTML = '<div class="meta">Loading the Byzantine calendar…</div>';
+    const j = await loadByz(); const L = j && j.days[byzKeyOf(d)];
+    const links = '<p class="meta">More: <a href="https://www.byzantinecatholiclouisiana.com/pray.html" target="_blank" rel="noopener">Byzantine Catholic Louisiana: Pray ↗</a> · <a href="https://mci.archpitt.org/Lectionary.html" target="_blank" rel="noopener">Cantor Institute lectionary ↗</a> · <a href="https://mci.archpitt.org/LiturgicalCalendar.html" target="_blank" rel="noopener">Cantor Institute calendar ↗</a> · <a href="https://ssjc.uk/liturgical-calendar/" target="_blank" rel="noopener">SSJC calendar ↗</a></p>';
+    const src = '<p class="meta">From the church-year calendar of Byzantine Catholic Louisiana (Ruthenian usage, Pascha by the Latin date)' + (j && j.updated ? ", saved " + esc(String(j.updated).slice(0, 10)) : "") + ".</p>";
+    if(!(L && L.length)){ el.innerHTML = '<div class="card" style="margin-bottom:16px"><div class="kicker">Byzantine Catholic</div><div class="meta">The day-by-day Byzantine calendar has no entry for this date' + (j ? "" : " (it couldn’t be loaded right now)") + ". The feasts and fasts in the Byzantine card on the Calendar page are computed in this app.</div>" + links + "</div>"; return; }
+    if(!full){ el.innerHTML = '<div class="card" style="margin-bottom:16px"><div class="kicker">Byzantine Catholic · day by day</div>' + byzHTML(L) + src + links + "</div>"; return; }
+    let h = "";
+    L.forEach((e) => { const rd = byzReadings(e.d), note = byzNotes(e.d); if(note) h += '<div class="card" style="margin-bottom:16px"><div class="kicker">' + esc(e.t) + '</div><p style="margin:0">' + esc(note).replace(/\n/g, "<br>") + "</p></div>";
+      let g = null; rd.forEach((r) => { if(r.g !== g){ g = r.g; if(g) h += '<h3 style="margin:14px 0 4px">' + esc(g) + "</h3>"; } h += readingBlock(r.label, { reference:r.ref }); }); });
+    el.innerHTML = h + '<p class="meta">Byzantine readings and fasting from the church-year calendar of Byzantine Catholic Louisiana. Scripture text: Douay-Rheims (or King James as a backup), so wording and verse numbering can differ from the Byzantine lectionary. Check your parish’s lectionary.</p>' + links; fillReadingText(el);
+  };
+  function melDay(d, how){
+    const y = d.getUTCFullYear(), P = melPascha(y, how), off = Math.round((d - P) / 864e5), k = (d.getUTCMonth() + 1) + "-" + d.getUTCDate(), out = [];
+    if(MEL_MOV[off]) out.push({ name:MEL_MOV[off][0], cls:MEL_MOV[off][1] });
+    if(MEL_FEASTS[k]) out.push({ name:MEL_FEASTS[k][0], cls:MEL_FEASTS[k][1] ? "Great Feast" : "" });
+    if(MEL_FIX[k]) out.push({ name:MEL_FIX[k][0], cls:"" });
+    if(MEL_FEASTS[k] && /Major/.test(MEL_FEASTS[k][1])) out[out.length - 1 - (MEL_FIX[k] ? 1 : 0)].cls = "Major feast";
+    if(!out.length && d.getUTCDay() === 0){ const sun = Liturgy.add(d, 0); if(d.getUTCMonth() === 0 && d.getUTCDate() >= 2 && d.getUTCDate() <= 5) out.push({ name:"Sunday before Theophany", cls:"" }); else if(d.getUTCMonth() === 0 && d.getUTCDate() >= 7 && d.getUTCDate() <= 13) out.push({ name:"Sunday after Theophany", cls:"" }); }
+    const fa = melFast(y, how).find((r) => d >= r[1] && d <= r[2]); if(fa) out.push({ name:"Fast: " + fa[0], cls:"", fast:1 });
+    return out;
+  }
+  window.melDay = melDay; window.melHow = melHow; window.melFast = melFast;
   function easternCard(y){
-    const P = julianPascha(y), f = (d) => Liturgy.DOWN[d.getUTCDay()].slice(0, 3) + " " + Liturgy.MON[d.getUTCMonth()].slice(0, 3) + " " + d.getUTCDate();
-    const rows = [["Clean Monday (Great Lent begins)", Liturgy.add(P, -48)], ["Lazarus Saturday", Liturgy.add(P, -8)], ["Palm Sunday (Flowery Sunday)", Liturgy.add(P, -7)], ["Holy (Great) Friday", Liturgy.add(P, -2)], ["Pascha (Easter)", P], ["Ascension", Liturgy.add(P, 39)], ["Pentecost", Liturgy.add(P, 49)], ["Apostles’ Fast begins (Monday after All Saints)", Liturgy.add(P, 57)]];
-    return '<details class="card" style="margin-top:16px"><summary><b>Eastern Catholic (Byzantine) dates — ' + y + '</b></summary><div class="list" style="margin-top:8px">' + rows.map((r) => '<div class="item" style="cursor:default"><span><b>' + esc(r[0]) + '</b><small>' + f(r[1]) + "</small></span></div>").join("") + '</div><p class="meta">Pascha is figured by the Julian reckoning. Fixed feasts follow the Revised Julian calendar (same dates as the Roman calendar, e.g. Nativity on December 25); some parishes use the Old Calendar, 13 days later. Fasts: Great Lent (strictest on Clean Monday and Good Friday), the Nativity Fast (Nov 15–Dec 24), the Apostles’ Fast and the Dormition Fast (Aug 1–14) — discipline varies by Church; ask your pastor. Wednesdays and Fridays are traditional days of abstinence.</p><div class="row"><a class="ghost" target="_blank" rel="noopener" href="https://www.oca.org/readings">Daily readings and saints (OCA) ' + ic("external") + '</a><a class="ghost" target="_blank" rel="noopener" href="https://www.oca.org/saints/lives">Saints of the day ' + ic("external") + "</a></div></details>";
+    const how = melHow(), P = melPascha(y, how), PJ = julianPascha(y), PL = Liturgy.easter(y), f = (d) => Liturgy.DOWN[d.getUTCDay()].slice(0, 3) + " " + Liturgy.MON[d.getUTCMonth()].slice(0, 3) + " " + d.getUTCDate();
+    const fasts = melFast(y, how).map((r) => '<div class="item" style="cursor:default"><span><b>' + esc(r[0]) + "</b><small>" + f(r[1]) + " – " + f(r[2]) + "</small></span></div>").join("");
+    let months = "";
+    for(let m = 0; m < 12; m++){
+      let rows = ""; for(let d = Liturgy.U(y, m + 1, 1); d.getUTCMonth() === m; d = Liturgy.add(d, 1)){ const L = melDay(d, how).filter((x) => !x.fast); if(!L.length) continue;
+        rows += '<div class="item" style="cursor:default"><span><b>' + L.map((x) => (x.cls === "Great Feast" || x.cls === "Feast of Feasts" ? "<strong>" + esc(x.name) + "</strong> (" + esc(x.cls) + ")" : esc(x.name) + (x.cls ? " (" + esc(x.cls) + ")" : ""))).join("; ") + "</b><small>" + f(d) + "</small></span></div>"; }
+      months += '<details' + (m === new Date().getMonth() && y === new Date().getFullYear() ? " open" : "") + '><summary><b>' + Liturgy.MON[m] + "</b></summary><div class=\"list\">" + (rows || '<div class="meta">No major observances listed.</div>') + "</div></details>";
+    }
+    return '<details class="card" style="margin-top:16px"><summary><b>Byzantine Catholic (Melkite) liturgical calendar — ' + y + '</b></summary>' +
+      '<p class="meta" style="margin-top:8px">Pascha counted by: <button class="chip" id="melLat" aria-pressed="' + (how === "latin") + '">Latin (Gregorian) date — ' + f(PL) + '</button> <button class="chip" id="melJul" aria-pressed="' + (how === "julian") + '">Julian date — ' + f(PJ) + '</button></p>' +
+      '<h4 style="margin:12px 0 4px">Fasts</h4><div class="list">' + fasts + '</div>' +
+      '<h4 style="margin:14px 0 4px">The year, month by month</h4><p class="meta">Pascha and the twelve Great Feasts are in bold. Fixed feasts use the Revised Julian calendar, so they fall on the same dates as the Roman calendar.</p>' + months +
+      '<p class="meta" style="margin-top:12px">Compare with the <a href="https://www.byzcath.org/index.php/resources/2025-liturgical-calendar" target="_blank" rel="noopener">byzcath calendar ↗</a> and the <a href="https://ephx.org/byzantine-catholic-liturgical-calendar" target="_blank" rel="noopener">Eparchy of Phoenix calendar ↗</a>. Saints’ days are a short list written from memory; your eparchy’s calendar is the authority.</p>' +
+      '<div class="row"><a class="ghost" target="_blank" rel="noopener" href="https://www.byzcath.org/index.php/bible/byzantine-lectionary">Byzantine lectionary ' + ic("external") + '</a><a class="ghost" target="_blank" rel="noopener" href="https://akroasis.org/byzantine-daily-lectionary/">Daily lectionary (Akroasis) ' + ic("external") + '</a><a class="ghost" target="_blank" rel="noopener" href="https://dailyorthodox.com/calendar/index.html">Daily Orthodox calendar ' + ic("external") + '</a><a class="ghost" target="_blank" rel="noopener" href="https://parma.org/liturgical-calendar">Eparchy of Parma ' + ic("external") + '</a></div></details>';
   }
   function calExtras(root){
     const f = form(); const sel = calSel; const o = obligations(sel, f); const card = root.querySelector(".card .kicker") && root.querySelector("#cRead").closest(".card");
@@ -3793,6 +3940,9 @@ inits.youtube = () => drawYouTube();
     root.insertAdjacentHTML("beforeend", '<details class="card" style="margin-top:16px"><summary><b>Fasting, abstinence and holy days — ' + y + " (" + (f === "ef" ? "Traditional" : "New order, US") + ')</b></summary><div class="list" style="margin-top:8px">' + yearList(y, f).map((x) => '<div class="item" style="cursor:default"><span><b>' + Liturgy.MON[x[0].getUTCMonth()].slice(0, 3) + " " + x[0].getUTCDate() + "</b> <small>" + esc([x[1].holy, x[1].fast, x[1].abst && x[1].abst.trim()].filter(Boolean).join(" · ")) + "</small></span></div>").join("") + '</div><p class="meta">Every Friday outside Lent is also a day of penance (abstain from meat in the Traditional calendar). Sundays are never fast days. Please check your diocese for local rules; these dates were compiled from the general law and may need proofreading.</p></details>' +
       '<div class="card" style="margin-top:16px"><h3>Print this month</h3><p class="meta">A one-page printable list of every day in ' + Liturgy.MON[calMon.getUTCMonth()] + " " + y + ", with both the New order and Traditional calendars.</p><div class=\"row\"><button class=\"ghost\" id=\"cPrint\">" + ic("article") + " Print month (both calendars)</button><button class=\"ghost\" id=\"cPrintY\">Print the whole year</button></div></div>");
     root.insertAdjacentHTML("beforeend", easternCard(y));
+    const pc = (v) => { try { localStorage.setItem("sa_pasch", v); } catch(e){} drawCal(root); };
+    if($("melLat")) { $("melLat").onclick = () => pc("latin"); $("melJul").onclick = () => pc("julian"); }
+    if(kind() === "ec" && card){ window.byzTitle(sel).then((L) => { if(L) return; const md = melDay(sel, melHow()); const h2 = card.querySelector("h2"); if(h2 && md.length) h2.insertAdjacentHTML("afterend", '<div class="note" style="margin:8px 0"><b>Byzantine (computed):</b> ' + md.map((x) => esc(x.name) + (x.cls ? " <i>(" + esc(x.cls) + ")</i>" : "")).join("<br>") + "</div>"); }); }
     $("cPrint").onclick = () => printCal(y, calMon.getUTCMonth()); $("cPrintY").onclick = () => printCal(y, -1);
   }
   function printCal(y, m){

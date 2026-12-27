@@ -157,3 +157,19 @@ The Action's `fedb` job builds `data/fe-saints-db.json` (the `fe-saints` job run
 - **lists.html** (apostles) and **14holyhelpers.html** — symbols, relics, patronage, feast.
 
 The Saints page attaches each record to the matching saint in the built-in calendar (by name and date): chips for rank and colour, patronage and symbols on the card, and a "FishEaters saint record" box above the reading. Saints only FishEaters has get their own card. If it's missing the page still works; Settings → Diagnostics → Saints shows the file's status, and `data/manifest.json` → `feDb` has `status` per source or `lastError`.
+
+## v40 changes
+
+- **Melkite (Byzantine)**: the Eastern option is now Melkite. The Calendar has a Melkite card with Pascha by the Latin or the Julian date (your choice), the Great Fast, Palm Sunday, Ascension, Pentecost, All Saints, fasts, and the Great Feasts with their class. The feast list was written from memory of Melkite usage, so check it against your parish calendar.
+- **Catechisms**: Compendium, Trent and Pius X now read inside the site. The "Update data" action saves them (job `catdocs`, files in `data/catechism/`). The Worker allow list gained `fordham.edu` and `ewtn.com`: re-paste `cors-worker.js` (version `2026-12-27-v6`) and Deploy.
+- **Readings** are collapsible and show the full passage text (Douay-Rheims, with a King James backup).
+- **Find a Church** embeds the USCCB Mass times map.
+- **Miracles → Read here** shows posters. **My Catholic Life** is a tab inside Saints again.
+
+## v41
+
+The Byzantine calendar card now lists the fasts with dates for the year and the whole year month by month (Sundays of the Great Fast, Pascha-based feasts, Great Feasts, vigils), checked against the byzcath and Eparchy of Phoenix calendars.
+
+## v42: Byzantine day-by-day feed
+
+In the Byzantine Catholic view, the Calendar and Readings pages show the day's feast, readings and fasting from the church-year calendar of Byzantine Catholic Louisiana (`church-year.ics`). The "Update data" action saves it as `data/byz-calendar.json` (job `byzcal`); if that file is missing the site reads the feed directly. Links to the Cantor Institute (mci.archpitt.org) lectionary and calendar and to the SSJC calendar are shown with it. No Worker change is needed.

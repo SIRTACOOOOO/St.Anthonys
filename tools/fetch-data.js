@@ -18,7 +18,7 @@
 // full text of any blog post. Those are only ever read live, one page at a time, with a link to the original.
 // A failure never wipes data: whatever was fetched earlier is kept for any source that fails this run.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism,books,fesaints,fedb,mlsaints,miracles,posters').split(',');
+const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism,books,fesaints,fedb,mlsaints,miracles,posters,catdocs,byzcal').split(',');
 const root = path.join(__dirname, '..'), out = process.env.DATA_DIR || path.join(root, 'data'); fs.mkdirSync(out, { recursive: true });
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'src/data.js'), 'utf8') + '\n;this.FEEDS=FEEDS;this.STORES=STORES;', ctx);
@@ -162,6 +162,29 @@ async function doCatechism() {
   manifest.catechism = { updated: now, files: res }; console.log('catechism', res);
 }
 
+const BYZ_ICS = 'https://byzantineoutreachofacadiana-art.github.io/liturgy-music/calendar/church-year.ics';
+async function doByzCal() {
+  const { parseIcs } = require('./src/books.js'); const old = readOld('byz-calendar.json');
+  try {
+    const p = parseIcs(await get(BYZ_ICS)); if (p.count < 30) throw new Error('only ' + p.count + ' events parsed');
+    write('byz-calendar.json', { source: BYZ_ICS, updated: now, days: p.days }); manifest.byzcal = { updated: now, events: p.count }; console.log('byzcal', p.count);
+  } catch (e) { console.log('byzcal FAIL', e.message); manifest.byzcal = { lastError: String(e.message || e), kept: !!old }; }
+}
+const CATDOCS = { trent: 'https://fordham.edu/Halsall/mod/romancat.asp', pius: 'https://www.ewtn.com/catholicism/library/catechism-of-st-pius-x-1286', comp: 'https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html' };
+async function doCatDocs() {
+  const { parseCatDoc } = require('./src/books.js'); const res = {};
+  for (const [id, url] of Object.entries(CATDOCS)) {
+    try {
+      const txt = await get(url);
+      const p = parseCatDoc(txt); const chars = p.sections.reduce((n, x) => n + x.t.length, 0);
+      if (p.sections.length < 3 || chars < 20000) throw new Error('parsed too little: ' + p.sections.length + ' sections, ' + chars + ' chars');
+      write('catechism/' + id + '.json', { id, source: url, updated: now, sections: p.sections }); res[id] = { ok: true, sections: p.sections.length, chars };
+    } catch (e) { res[id] = { ok: false, error: String(e.message || e) }; console.log('catdocs FAIL', id, e.message); }
+    await sleep(800);
+  }
+  manifest.catdocs = { updated: now, files: res }; console.log('catdocs', res);
+}
+
 // Fetches one page and reports precisely what happened, so a failure can be diagnosed from the Action log / manifest.json
 async function getDiag(url) {
   const heads = [UA, { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36', accept: 'text/html,application/xhtml+xml' }];
@@ -273,7 +296,7 @@ async function doBooks() {
 }
 
 (async () => {
-  const jobs = { books: doBooks, fesaints: doFeSaints, fedb: doFeDb, mlsaints: doMlSaints, miracles: doMiracles, posters: doPosters, feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
+  const jobs = { byzcal: doByzCal, catdocs: doCatDocs, books: doBooks, fesaints: doFeSaints, fedb: doFeDb, mlsaints: doMlSaints, miracles: doMiracles, posters: doPosters, feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
   for (const k of only) if (jobs[k]) { try { await jobs[k](); } catch (e) { console.log(k, 'crashed:', e.message); manifest[k] = Object.assign(manifest[k] || {}, { error: e.message }); } }
   write('manifest.json', Object.assign(manifest, { updated: now }));
 })();

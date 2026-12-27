@@ -185,9 +185,9 @@ const CATS_SRC = [
   { id:"bal2", name:"Baltimore Catechism No. 2", short:"Baltimore 2", kind:"qa", gut:14552, about:"The Baltimore Catechism for First Communion and confirmation classes. Public domain.", src:"https://www.gutenberg.org/ebooks/14552", srcName:"Project Gutenberg", embed:"https://www.gutenberg.org/cache/epub/14552/pg14552-images.html" },
   { id:"bal3", name:"Baltimore Catechism No. 3", short:"Baltimore 3", kind:"qa", gut:14553, about:"The fuller Baltimore Catechism for older students. Public domain.", src:"https://www.gutenberg.org/ebooks/14553", srcName:"Project Gutenberg", embed:"https://www.gutenberg.org/cache/epub/14553/pg14553-images.html" },
   { id:"canon", name:"Code of Canon Law (1983)", short:"Canon Law", kind:"canon", about:"The law of the Latin Church, from the Vatican. Look up a canon by number, or browse and search the table of contents.", src:"https://www.vatican.va/archive/cod-iuris-canonici/cic_index_en.html", srcName:"Vatican" },
-  { id:"comp", name:"Compendium of the Catechism", short:"Compendium", kind:"link", about:"A short question-and-answer summary of the Catechism of the Catholic Church (2005).", src:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html", srcName:"Vatican", embed:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html" },
-  { id:"trent", name:"Roman Catechism (Council of Trent)", short:"Trent", kind:"find", q:"Catechism of the Council of Trent Roman Catechism full text", about:"The catechism of the Council of Trent (1566), written for parish priests." },
-  { id:"pius", name:"Catechism of St. Pius X", short:"Pius X", kind:"find", q:"Catechism of Saint Pius X full text", about:"A short, classic catechism issued in 1908." }
+  { id:"comp", name:"Compendium of the Catechism", short:"Compendium", kind:"doc", about:"A short question-and-answer summary of the Catechism of the Catholic Church (2005).", src:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html", srcName:"Vatican", embed:"https://www.vatican.va/archive/compendium_ccc/documents/archive_2005_compendium-ccc_en.html" },
+  { id:"trent", name:"Roman Catechism (Council of Trent)", short:"Trent", kind:"doc", about:"The catechism of the Council of Trent (1566), written for parish priests. Translation by McHugh and Callan (1923).", src:"https://fordham.edu/Halsall/mod/romancat.asp", srcName:"Fordham" },
+  { id:"pius", name:"Catechism of St. Pius X", short:"Pius X", kind:"doc", about:"A short, classic catechism issued in 1908, in the Hagan translation.", src:"https://www.ewtn.com/catholicism/library/catechism-of-st-pius-x-1286", srcName:"EWTN" }
 ];
 let catCur = "ccc"; const catState = { para:1, qaFilter:"", qaShown:60, hl:null, sel:new Set() };
 function parseBaltimore(raw){
@@ -202,9 +202,26 @@ const loadBaltimore = (id) => memo("bal" + id, async () => {
   if(!raw){ const g = CATS_SRC.find((s) => s.id === id).gut; raw = await getText(GUT(g), { ms:25000 }); }
   return parseBaltimore(raw);
 });
+
+/* long catechisms read as text: saved copy (data/catechism/<id>.json) → live page through the helper */
+const loadCatDoc = (id) => memo("catdoc" + id, async () => {
+  try{ const j = JSON.parse(await getText("data/catechism/" + id + ".json", { direct:true, ms:12000 })); if(j && j.sections && j.sections.length > 2) return j; }catch(e){}
+  const s = CATS_SRC.find((x) => x.id === id); const raw = await getText(s.src, { ms:40000 }); const p = parseCatDoc(raw);
+  if(p.sections.length < 3) throw new Error("bad"); return p;
+});
+const catDocState = { q:"", shown:25 };
+async function drawCatDoc(s){
+  const out = $("qaOut"); if(!out) return; let d; try{ d = await loadCatDoc(s.id); }catch(e){ out.innerHTML = '<div class="err">Couldn’t load this text right now. Use “Show the full text here” or “Open on ' + esc(s.srcName) + '”. (If you run this site yourself, the “Update data” action saves a copy.)</div>'; return; }
+  const q = catDocState.q.trim().toLowerCase(); const rows = d.sections.map((x, i) => ({ x, i })).filter((r) => !q || (r.x.h + " " + r.x.t).toLowerCase().indexOf(q) >= 0);
+  let h = '<div class="reader"><div class="meta">' + rows.length + " section" + (rows.length === 1 ? "" : "s") + (q ? " match" : "") + " · tap a heading to open or close</div>";
+  rows.slice(0, catDocState.shown).forEach((r, k) => { h += '<details class="rdg"' + (q && k < 3 ? " open" : "") + '><summary><b>' + hilite(r.x.h, q) + '</b></summary><div class="para">' + hilite(r.x.t, q).replace(/\n/g, "<br>") + "</div></details>"; });
+  if(!rows.length) h += '<div class="empty">Nothing matches.</div>'; h += "</div>";
+  if(rows.length > catDocState.shown) h += '<p><button class="ghost" id="cdMore">Show more</button></p>';
+  out.innerHTML = h; const m = $("cdMore"); if(m) m.onclick = () => { catDocState.shown += 25; drawCatDoc(s); };
+}
 function renderCatSources(){
   const w = $("catSources"); w.innerHTML = "";
-  CATS_SRC.forEach((s) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = s.short; b.setAttribute("aria-pressed", s.id === catCur ? "true" : "false"); b.onclick = () => { catCur = s.id; renderCatSources(); renderCatPanel(); }; w.append(b); });
+  CATS_SRC.forEach((s) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = s.short; b.setAttribute("aria-pressed", s.id === catCur ? "true" : "false"); b.onclick = () => { catCur = s.id; catDocState.q = ""; catDocState.shown = 25; renderCatSources(); renderCatPanel(); }; w.append(b); });
 }
 const srcButtons = (s) => (s.src ? '<a class="chip" href="' + esc(s.src) + '" target="_blank" rel="noopener">Open on ' + esc(s.srcName) + " ↗</a> " : "") + (s.embed ? '<button class="chip" id="catEmbedBtn">Show the full text here</button>' : "");
 function bindEmbed(s){
@@ -216,6 +233,10 @@ async function renderCatPanel(opt){
   let h = '<div class="card"><h3>' + esc(s.name) + "</h3><p>" + esc(s.about) + "</p>";
   if(s.kind === "find"){ h += '<button class="primary" id="catFind">Find it online with ' + esc(engine().name) + " ↗</button></div>"; box.innerHTML = h; $("catFind").onclick = () => webSearch(s.q); return; }
   if(s.kind === "link"){ h += '<div class="chips">' + srcButtons(s) + '</div><div id="catEmbed"></div></div>'; box.innerHTML = h; bindEmbed(s); return; }
+  if(s.kind === "doc"){
+    h += '<div class="field"><input class="f" id="cdFilter" placeholder="Search this text…" value="' + esc(catDocState.q) + '" aria-label="Search this text"></div><div class="chips">' + srcButtons(s) + '</div><div id="catEmbed"></div></div><div id="qaOut" style="margin-top:14px"><div class="empty">Loading…</div></div>';
+    box.innerHTML = h; bindEmbed(s); $("cdFilter").oninput = () => { catDocState.q = $("cdFilter").value; catDocState.shown = 25; drawCatDoc(s); }; drawCatDoc(s); return;
+  }
   if(s.kind === "canon"){ h += '<div class="chips">' + srcButtons(s) + '</div></div><div id="canonBox" style="margin-top:14px"></div>'; box.innerHTML = h; drawCanon(opt); return; }
   if(s.kind === "ccc"){
     h += '<div class="field"><button class="ghost" id="cccPrev" aria-label="Previous">' + ic("prev") + '</button><input class="f" style="max-width:150px" inputmode="numeric" id="cccNum" value="' + (opt.spec || catState.para) + '" placeholder="1324 or 1324-1327" aria-label="Paragraph number or range"><button class="ghost" id="cccNext" aria-label="Next">' + ic("next") + '</button><button class="primary" id="cccGo">Read paragraph</button></div>' +
@@ -347,8 +368,8 @@ function prayerCard(p){
 }
 const prText = (id) => { const p = PRAYERS.find((x) => x.id === id); return p ? (PR.lang === "la" && p.la ? p.la : p.en) : ""; };
 function prGroup(id, title, inner, note, force){ const open = force || PR.g.has(id); return '<details class="card bkgrp prgrp" data-g="' + id + '"' + (open ? " open" : "") + "><summary><b>" + title + "</b>" + (note ? ' <span class="meta">' + note + "</span>" : "") + "</summary>" + inner + "</details>"; }
-const KIND_NAME = { of:"New Mass (Ordinary Form)", ef:"Traditional Latin Mass (1962)", ec:"Eastern Catholic Divine Liturgy (Byzantine)" };
-const KIND_SHORT = { of:"New Mass", ef:"Traditional Latin Mass", ec:"Eastern Catholic Liturgy" };
+const KIND_NAME = { of:"New Mass (Ordinary Form)", ef:"Traditional Latin Mass (1962)", ec:"Melkite Divine Liturgy (Byzantine)" };
+const KIND_SHORT = { of:"New Mass", ef:"Traditional Latin Mass", ec:"Melkite Divine Liturgy" };
 const kindSwitch = (what) => '<div class="row kindrow" style="margin:6px 0 12px;flex-wrap:wrap"><span class="meta">Showing: <b>' + KIND_NAME[PR.kind || "of"] + "</b></span>" + KINDS_ON().filter((k) => k !== (PR.kind || "of")).map((k) => '<button class="ghost" data-kind="' + k + '">Switch to the ' + KIND_SHORT[k] + "</button>").join("") + "</div>";
 const langSwitch = () => '<div class="chips"><button class="chip" data-l="en" aria-pressed="' + (PR.lang !== "la") + '">English</button><button class="chip" data-l="la" aria-pressed="' + (PR.lang === "la") + '">Latin</button></div>';
 function massHTML(){

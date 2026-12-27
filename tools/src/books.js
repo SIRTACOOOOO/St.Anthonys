@@ -155,4 +155,36 @@ function parseCustoms(html, base){
   return out;
 }
 const customsIndexLinks = (html, base) => { const s = new Set(); (String(html).match(/href=["']([^"'#?]*customs[a-z]*\.html)["']/gi) || []).forEach((h) => { try{ s.add(new URL(h.slice(6, -1), base).href); }catch(e){} }); return [...s]; };
-if(typeof module !== "undefined" && module.exports) module.exports = { customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseGallery, parseMlSaints, parseSanctoralFull, parseFacts, parseFactsPage, mdKeyOf, saintCore, parseCustoms };
+/* Long catechism pages (Trent, Pius X, Compendium) → { sections:[{h, t}] }. Works on a whole HTML page or plain text. */
+function parseCatDoc(raw){
+  let t = String(raw || "");
+  const body = t.match(/<body[^>]*>([\s\S]*)<\/body>/i); if(body) t = body[1];
+  t = t.replace(/<(script|style|nav|header|footer|form|noscript)[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<\/(p|div|h[1-6]|li|tr|table|blockquote|pre|section|article)>/gi, "\n\n").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;|&#34;/g, '"').replace(/&#0?39;|&rsquo;|&lsquo;/g, "'").replace(/&ldquo;|&rdquo;/g, '"').replace(/&mdash;/g, "—").replace(/&ndash;/g, "–").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n))
+    .replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n");
+  let blocks = t.split(/\n{2,}/).map((b) => b.replace(/\n/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  /* hard-wrapped plain text has no blank lines between paragraphs: treat each line as a block instead */
+  if(blocks.length < 40 && t.length > 20000) blocks = t.split("\n").map((b) => b.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const isH = (b) => b.length <= 90 && b.length >= 4 && !/[.?!:;,"”)]$/.test(b) && /^[A-Z0-9“"(]/.test(b) && !/^\d+\.?\s*Q\./.test(b) && !/^(Q|A)\./.test(b);
+  const nh = blocks.filter(isH).length; const secs = [];
+  if(nh > blocks.length * 0.3 || nh < 3){
+    let cur = null, n = 0; blocks.forEach((b) => { if(!cur || cur.t.length > 7000){ n++; cur = { h:"Section " + n, t:"" }; secs.push(cur); } cur.t += (cur.t ? "\n\n" : "") + b; });
+  } else {
+    let cur = { h:"Introduction", t:"" }; secs.push(cur);
+    blocks.forEach((b) => { if(isH(b) && cur.t.length > 0){ cur = { h:b, t:"" }; secs.push(cur); } else if(isH(b)){ cur.h = cur.h === "Introduction" ? b : cur.h + " — " + b; } else cur.t += (cur.t ? "\n\n" : "") + b; });
+  }
+  return { sections: secs.filter((x) => x.t.length > 30) };
+}
+/* iCalendar feed → { days: { "YYYY-MM-DD": [{ t, d }] } } (Byzantine church-year feed) */
+function parseIcs(raw){
+  const lines = String(raw || "").replace(/\r/g, "").replace(/\n[ \t]/g, "").split("\n"); const days = {}; let ev = null, n = 0;
+  const un = (v) => String(v || "").replace(/\\n/gi, "\n").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\\\/g, "\\").trim();
+  lines.forEach((ln) => {
+    if(ln === "BEGIN:VEVENT") ev = {}; else if(ln === "END:VEVENT"){ if(ev && ev.date && ev.t){ (days[ev.date] = days[ev.date] || []).push({ t:ev.t, d:ev.d || "" }); n++; } ev = null; }
+    else if(ev){ const i = ln.indexOf(":"); if(i < 0) return; const k = ln.slice(0, i).split(";")[0].toUpperCase(), v = ln.slice(i + 1);
+      if(k === "DTSTART"){ const m = v.match(/^(\d{4})(\d{2})(\d{2})/); if(m) ev.date = m[1] + "-" + m[2] + "-" + m[3]; } else if(k === "SUMMARY") ev.t = un(v); else if(k === "DESCRIPTION") ev.d = un(v); }
+  });
+  return { days, count:n };
+}
+if(typeof module !== "undefined" && module.exports) module.exports = { parseIcs, parseCatDoc, customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseGallery, parseMlSaints, parseSanctoralFull, parseFacts, parseFactsPage, mdKeyOf, saintCore, parseCustoms };
