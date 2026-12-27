@@ -101,7 +101,7 @@ const USCCB = (lat, lon) => "https://www.usccb.org/mass-times" + (lat != null ? 
 const LMAP = "https://viewer.mapme.com/tradvillage";
 const frameHTML = (url, title, note) => '<iframe src="' + esc(url) + '" title="' + esc(title) + '" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:560px;border:1px solid var(--line);border-radius:12px;margin-top:12px"></iframe><p class="meta">' + note + "</p>";
 inits.mass = (force, id, arg) => {
-  const root = $("p-mass"); const want = (arg === "latin" || id === "latinmass") ? "latin" : (arg === "east" ? "east" : arg === "parish" ? "parish" : (load("sa_massTab") || "parish"));
+  const root = $("p-mass"); const want = (arg === "latin" || id === "latinmass") ? "latin" : (arg === "east" ? "east" : arg === "parish" ? "parish" : (kind() === "ec" ? "east" : kind() === "ef" ? "latin" : (load("sa_massTab") || "parish")));
   if(root.dataset.f !== "1"){ root.dataset.f = "1"; mountMass(root); }
   setMassTab(want, root);
 };

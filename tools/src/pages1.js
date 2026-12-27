@@ -349,7 +349,7 @@ const prText = (id) => { const p = PRAYERS.find((x) => x.id === id); return p ? 
 function prGroup(id, title, inner, note, force){ const open = force || PR.g.has(id); return '<details class="card bkgrp prgrp" data-g="' + id + '"' + (open ? " open" : "") + "><summary><b>" + title + "</b>" + (note ? ' <span class="meta">' + note + "</span>" : "") + "</summary>" + inner + "</details>"; }
 const KIND_NAME = { of:"New Mass (Ordinary Form)", ef:"Traditional Latin Mass (1962)", ec:"Eastern Catholic Divine Liturgy (Byzantine)" };
 const KIND_SHORT = { of:"New Mass", ef:"Traditional Latin Mass", ec:"Eastern Catholic Liturgy" };
-const kindSwitch = (what) => '<div class="row kindrow" style="margin:6px 0 12px;flex-wrap:wrap"><span class="meta">Showing: <b>' + KIND_NAME[PR.kind || "of"] + "</b></span>" + ["of", "ef", "ec"].filter((k) => k !== (PR.kind || "of")).map((k) => '<button class="ghost" data-kind="' + k + '">Switch to the ' + KIND_SHORT[k] + "</button>").join("") + "</div>";
+const kindSwitch = (what) => '<div class="row kindrow" style="margin:6px 0 12px;flex-wrap:wrap"><span class="meta">Showing: <b>' + KIND_NAME[PR.kind || "of"] + "</b></span>" + KINDS_ON().filter((k) => k !== (PR.kind || "of")).map((k) => '<button class="ghost" data-kind="' + k + '">Switch to the ' + KIND_SHORT[k] + "</button>").join("") + "</div>";
 const langSwitch = () => '<div class="chips"><button class="chip" data-l="en" aria-pressed="' + (PR.lang !== "la") + '">English</button><button class="chip" data-l="la" aria-pressed="' + (PR.lang === "la") + '">Latin</button></div>';
 function massHTML(){
   const parts = PR.kind === "ef" ? MASS_EF : PR.kind === "ec" ? MASS_EC : MASS_OF; const la = PR.lang === "la" && PR.kind !== "ec";
@@ -374,7 +374,7 @@ function builtGroups(){
   return h;
 }
 function drawPrayers(){
-  const root = $("p-prayers"); const f = S.show;
+  const root = $("p-prayers"); const f = S.show; PR.kind = kind();
   let body = "";
   if(PR.src === "built"){
     const q = PR.q.toLowerCase(); const list = PRAYERS.filter((p) => !q || fz(q, p.t + " " + p.en + " " + (p.tags || ""))).map((p, i) => ({ p, i, e:edPickPrayer(p) ? 1 : 0 })).sort((a, b) => (b.e - a.e) || (a.i - b.i)).map((o) => o.p);
@@ -390,7 +390,7 @@ function drawPrayers(){
   root.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { PR.src = b.dataset.s; PR.open = null; drawPrayers(); });
   if($("prQ")) $("prQ").oninput = () => { PR.q = $("prQ").value; PR.open = null; const pos = $("prQ").selectionStart; if(PR.src === "built") drawPrayers(); else if(PR.src === "pl") drawPL(); else drawFE(); const e = $("prQ"); if(e){ e.focus(); e.setSelectionRange(pos, pos); } };
   root.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { PR.lang = b.dataset.l; drawPrayers(); });
-  root.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { PR.kind = b.dataset.kind || "of"; PR.g.add("mass"); drawPrayers(); });
+  root.querySelectorAll("[data-kind]").forEach((b) => b.onclick = () => { PR.kind = b.dataset.kind || "of"; PR.g.add("mass"); setForm(PR.kind); drawPrayers(); });
   root.querySelectorAll("details[data-g]").forEach((d) => d.addEventListener("toggle", () => { if(d.open) PR.g.add(d.dataset.g); else PR.g.delete(d.dataset.g); }));
   root.querySelectorAll("[data-sh]").forEach((b) => b.onclick = () => { const p = PRAYERS.find((x) => x.id === b.dataset.sh); share(p.t, p.t + "\n\n" + (PR.lang === "la" && p.la ? p.la : p.en), "prayer:" + p.id); });
   root.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { const p = PRAYERS.find((x) => x.id === b.dataset.cp); try{ await navigator.clipboard.writeText(p.t + "\n\n" + (PR.lang === "la" && p.la ? p.la : p.en)); toast("Copied"); }catch(e){} });

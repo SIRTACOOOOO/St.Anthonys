@@ -27,16 +27,52 @@ function parseMiracles(html, base){
   const dec = (s) => s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;/g, "’").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
   let h = String(html).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, "");
   h = h.replace(/<\s*(br|hr|\/p|\/div|\/tr|\/li|\/h[1-6]|\/td|\/th|\/table|p|div|tr|li|h[1-6]|td|th)\b[^>]*>/gi, "\n");
-  const items = [], panels = []; let section = "Miracles"; const seen = new Set(); const A = /<a\s[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
-  for(const raw of h.split("\n")){
-    if(!raw.trim()) continue; const links = []; let m; A.lastIndex = 0; while((m = A.exec(raw))) links.push({ href:m[1], text:dec(m[2].replace(/<[^>]+>/g, " ")) });
-    const rest = dec(raw.replace(A, " ").replace(/<[^>]+>/g, " "));
-    const sch = links.filter((l) => /scheda[a-z_]*\.html/i.test(l.href));
-    if(sch.length){ sch.forEach((l) => { let u; try{ u = new URL(l.href.replace(/&amp;/g, "&"), base).href; }catch(e){ return; } if(seen.has(u) || !l.text) return; seen.add(u); items.push({ t:l.text, u, s:section }); }); continue; }
-    links.forEach((l) => { if(/panel|pannell/i.test(l.text) || /panel/i.test(l.href)){ try{ panels.push({ t:l.text, u:new URL(l.href, base).href }); }catch(e){} } });
-    if(!links.length && rest.length >= 3 && rest.length <= 70 && /[A-Za-z]/.test(rest) && !/[.!?:]$/.test(rest)) section = rest;
+  const A = /<a\s[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  const yearOf = (s) => { const m = String(s).match(/\b(1[0-9]{3}|20[0-2][0-9]|[7-9][0-9]{2})\b(?!\s*(?:km|m\b))/) || String(s).match(/\b(\d{1,2})(?:st|nd|rd|th)\s+century\b/i); if(!m) return ""; return /century/i.test(m[0]) ? m[0].replace(/\s+/g, " ") : m[1]; };
+  const catOf = (sec) => /communion/i.test(sec) ? "Prodigious Communions" : /saint/i.test(sec) ? "Saints" : /madonna|mary|marian/i.test(sec) ? "Marian" : "Miracles by country";
+  const pass = (strict) => {
+    const items = [], panels = [], seen = new Set(); let section = "Miracles";
+    for(const raw of h.split("\n")){
+      if(!raw.trim()) continue; const links = []; let m; A.lastIndex = 0; while((m = A.exec(raw))) links.push({ href:m[1], text:dec(m[2].replace(/<[^>]+>/g, " ")) });
+      const rest = dec(raw.replace(A, " ").replace(/<[^>]+>/g, " "));
+      const sch = links.filter((l) => strict ? /scheda[a-z0-9_]*\.html/i.test(l.href) : (() => { let a; try{ a = new URL(l.href.replace(/&amp;/g, "&"), base).href; }catch(e){ return false; } return /\.html?(\?|#|$)/i.test(a) && a.indexOf("miracolieucaristici.org") > -1 && !/\/(list|galleria|index|home|contatti|contact|credits|privacy|mostra|exhibition|login)[a-z_]*\.html?/i.test(a) && /\/en\//i.test(a); })() && l.text.length >= 3 && l.text.length <= 90 && !/^(home|menu|english|italiano|next|back|top|click|more|read|contact|credits)\b/i.test(l.text));
+      if(sch.length){ sch.forEach((l) => { let u; try{ u = new URL(l.href.replace(/&amp;/g, "&"), base).href; }catch(e){ return; } if(seen.has(u) || !l.text) return; seen.add(u); const y = yearOf(l.text + " " + rest); const it = { t:l.text, u, s:section, c:catOf(section) }; if(y) it.y = y; items.push(it); }); continue; }
+      links.forEach((l) => { if(/panel|pannell/i.test(l.text) || /panel/i.test(l.href)){ try{ panels.push({ t:l.text, u:new URL(l.href, base).href }); }catch(e){} } });
+      if(!links.length && rest.length >= 3 && rest.length <= 70 && /[A-Za-z]/.test(rest) && !/[.!?:]$/.test(rest)) section = rest;
+    }
+    return { items, panels };
+  };
+  let r = pass(true); r.mode = "scheda";
+  if(r.items.length < 20){ const f = pass(false); if(f.items.length > r.items.length){ f.mode = "fallback"; r = f; } }
+  return r;
+}
+// Poster gallery (pages like galleria.html?wh=italia): category links and picture links, as ORIGINAL urls (pictures themselves are never copied)
+function parseGallery(html, base){
+  const dec = (s) => String(s || "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&rsquo;/g, "’").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
+  const abs = (u) => { try{ return new URL(String(u).trim().replace(/&amp;/g, "&"), base).href; }catch(e){ return ""; } };
+  const isImg = (u) => /\.(jpe?g|png|webp)(\?|$)/i.test(u) && !/\/css\/|icon|logo|sprite|arrow|bullet|button|earth\.gif/i.test(u);
+  const cats = [], seenC = new Set(), imgs = [], seen = new Set();
+  let m; const ra = /<a\s[^>]*href\s*=\s*["']([^"']*wh=([^"'&#]+)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  while((m = ra.exec(html))){ const t = dec(m[3].replace(/<[^>]+>/g, " ")); const slug = decodeURIComponent(m[2]); if(t && !seenC.has(slug)){ seenC.add(slug); cats.push({ slug, label:t }); } }
+  const add = (th, full, cap) => { th = abs(th); full = abs(full || th); if(!th || !isImg(th) || seen.has(full)) return; seen.add(full); imgs.push({ th, full:isImg(full) ? full : th, cap:dec(cap) }); };
+  const ri = /<img\s[^>]*>/gi; while((m = ri.exec(html))){ const tag = m[0]; const g = (n) => { const x = tag.match(new RegExp("\\b" + n + "\\s*=\\s*[\"']([^\"']*)[\"']", "i")); return x ? x[1] : ""; }; const src = g("data-src") || g("data-original") || g("src"); const before = html.slice(Math.max(0, m.index - 300), m.index); const hr = (before.match(/<a\s[^>]*href\s*=\s*["']([^"']+)["'][^>]*>(?![\s\S]*<\/a>)/i) || [])[1] || ""; add(src, g("data-full") || g("data-large") || (isImg(abs(hr)) ? hr : src), g("alt") || g("title")); }
+  const rl = /<a\s[^>]*href\s*=\s*["']([^"']+\.(?:jpe?g|png|webp)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi; while((m = rl.exec(html))) add(m[1], m[1], m[2].replace(/<[^>]+>/g, " "));
+  return { cats, imgs };
+}
+// mycatholic.life/saints/ : the A-Z directory. Bold entries have a full reflection (and usually audio); regular entries a short biography.
+function parseMlSaints(html, base){
+  base = base || "https://mycatholic.life/saints/";
+  const dec = (s) => String(s).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#8217;|&#39;|&rsquo;/g, "’").replace(/&#8211;|&ndash;/g, "–").replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ").trim();
+  const out = [], seen = new Set(); const re = /<a\s[^>]*href\s*=\s*["']([^"'#]+(?:#[^"']*)?)["'][^>]*>([\s\S]*?)<\/a>/gi; let m;
+  while((m = re.exec(html))){
+    let u; try{ u = new URL(m[1].replace(/&amp;/g, "&"), base).href; }catch(e){ continue; }
+    if(!/^https:\/\/mycatholic\.life\/saints\//i.test(u)) continue; const path = u.replace(/^https:\/\/mycatholic\.life/i, "");
+    if(/^\/saints\/?(#.*)?$/i.test(path) || /\/saints\/(chronological|national|calendar|through)/i.test(path)) continue;
+    const name = dec(m[2]); if(name.length < 3 || name.length > 90 || /^(saints? a.z|liturgical calendar|through the centuries|national calendars|return|back|top|read more|share)/i.test(name)) continue;
+    const before = html.slice(Math.max(0, m.index - 40), m.index + 5), full = /\/saints\/saints-of-the-liturgical-year\//i.test(u) || /<(strong|b)\b[^>]*>\s*$/i.test(before);
+    const k = name.toLowerCase() + "|" + u; if(seen.has(k)) continue; seen.add(k); out.push({ name, u, full });
   }
-  return { items, panels };
+  return out;
 }
 function parseSanctoral(html){
   const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"], M3 = MON.map((m) => m.slice(0, 3).toLowerCase());
@@ -77,4 +113,4 @@ function parseCustoms(html, base){
   return out;
 }
 const customsIndexLinks = (html, base) => { const s = new Set(); (String(html).match(/href=["']([^"'#?]*customs[a-z]*\.html)["']/gi) || []).forEach((h) => { try{ s.add(new URL(h.slice(6, -1), base).href); }catch(e){} }); return [...s]; };
-if(typeof module !== "undefined" && module.exports) module.exports = { customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseCustoms };
+if(typeof module !== "undefined" && module.exports) module.exports = { customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseGallery, parseMlSaints, parseCustoms };

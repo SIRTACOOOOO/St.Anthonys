@@ -94,6 +94,16 @@ async function playKtf(e, show){
   toast("Opening on Keep the Faith…"); window.open(e.u, "_blank", "noopener");
 }
 
+/* ---------- Sharing one episode: a short link that opens a play card ---------- */
+const EPK = ["t","u","s","i","k"], EPU = ["u","i"];
+function shareEp(o){ share(o.t, o.t + (o.s ? " — " + o.s : "") + " (podcast episode)", "podcasts:e=" + pkd(o, EPK, EPU)); }
+function drawSharedEp(arg){
+  const root = $("p-podcasts"); delete root.dataset.show; const o = upk(arg.slice(2), EPK, EPU);
+  if(!o || !edHttp(o.u)){ drawPodcasts(); return; }
+  const pd = PODCASTS.find((x) => x[0].toLowerCase() === String(o.s || "").toLowerCase()); const play = () => { if(o.k){ playKtf({ t:o.t, u:o.u }, o.s); return; } playEp({ t:o.t, u:o.u.replace(/^http:/i, "https:"), show:o.s, img:o.i || "" }); };
+  root.innerHTML = '<p><button class="ghost" id="seBack">' + ic("prev") + ' All podcasts</button></p><div class="card pod"><h2 style="margin-top:0">' + esc(o.t) + '</h2><p class="meta">' + esc(o.s || "Podcast episode") + '</p><p class="row"><button class="primary" id="sePlay">▶ Play this episode</button><button class="ghost" id="seShare">' + ic("share") + ' Share</button>' + (pd ? '<a class="ghost" href="#podcasts:' + esc(podSlug(pd)) + '">More from this show</a>' : "") + '</p><p class="meta">If it doesn’t start, <a href="' + esc(o.u) + '" target="_blank" rel="noopener">open the episode on its own page ↗</a>.</p></div>';
+  $("seBack").onclick = () => go("podcasts"); $("sePlay").onclick = play; $("seShare").onclick = () => shareEp(o);
+}
 /* ---------- Podcast page: every episode of one show ---------- */
 async function drawPodShow(i){
   const p = PODCASTS[i], root = $("p-podcasts"); root.dataset.show = i; const slug = podSlug(p);
@@ -109,9 +119,10 @@ async function drawPodShow(i){
   const draw = () => {
     const q = $("psQ").value.trim().toLowerCase(); const l = list.filter((e) => !q || fz(q, e.t + " " + e.s)); const grp = l.some((e) => e.g); let last = null;
     $("psList").innerHTML = '<p class="meta">' + l.length + " episode" + (l.length === 1 ? "" : "s") + "</p>" + l.slice(0, n).map((e) => { const h = grp && e.g !== last ? (last = e.g, '<h3 class="epgrp">' + esc(e.g) + "</h3>") : "";
-      return h + '<div class="eprow" data-ep="' + esc(e.u) + '"><button class="epplay" data-epp="' + esc(e.u) + '" aria-label="Play">▶</button><div class="epinfo"><b>' + esc(e.t) + '</b><small>' + [e.d ? fmtDate(e.d) : "", e.n ? Math.round(e.n / 60) + " min" : ""].filter(Boolean).join(" · ") + "</small>" + (e.s ? "<span>" + esc(e.s.slice(0, 160)) + (e.s.length > 160 ? "…" : "") + "</span>" : "") + "</div></div>"; }).join("") +
+      return h + '<div class="eprow" data-ep="' + esc(e.u) + '"><button class="epplay" data-epp="' + esc(e.u) + '" aria-label="Play">▶</button><div class="epinfo"><b>' + esc(e.t) + '</b><small>' + [e.d ? fmtDate(e.d) : "", e.n ? Math.round(e.n / 60) + " min" : ""].filter(Boolean).join(" · ") + "</small>" + (e.s ? "<span>" + esc(e.s.slice(0, 160)) + (e.s.length > 160 ? "…" : "") + "</span>" : "") + '</div><button class="epshare" data-eps="' + esc(e.u) + '" aria-label="Share this episode" title="Share this episode">' + ic("share") + "</button></div>"; }).join("") +
       (l.length > n ? '<p><button class="ghost" id="psMore">Show more (' + (l.length - n) + ")</button></p>" : "");
     $("psList").querySelectorAll("[data-epp]").forEach((b) => b.onclick = async () => { const e = l.find((x) => x.u === b.dataset.epp); if(e.kf){ await playKtf(e, p[0]); return; } playEp({ t:e.t, u:e.u, show:p[0], img:podImg(p, a) }, l.map((x) => ({ t:x.t, u:x.u, show:p[0], img:podImg(p, a) }))); });
+    $("psList").querySelectorAll("[data-eps]").forEach((b) => b.onclick = () => { const e = l.find((x) => x.u === b.dataset.eps); if(e) shareEp({ t:e.t, u:e.u, s:p[0], i:podImg(p, a), k:e.kf ? "1" : "" }); });
     const m = $("psMore"); if(m) m.onclick = () => { n += 60; draw(); };
     document.querySelectorAll("[data-ep]").forEach((r) => r.classList.toggle("on", !!PLY.cur && r.dataset.ep === PLY.cur.u));
     document.querySelectorAll("[data-epp]").forEach((b) => { const on = !!PLY.cur && b.dataset.epp === PLY.cur.u && PLY.au && !PLY.au.paused; b.textContent = on ? "⏸" : "▶"; });
@@ -166,12 +177,30 @@ function loadPdfJs(){
   return PDFJS;
 }
 const RD = { pdf:null, tok:0 };
+/* Turns one PDF page into readable paragraphs (lines joined, hyphenated words repaired, headings spotted). */
+async function pdfPageText(pg){
+  const tc = await pg.getTextContent(); const its = tc.items.filter((i) => typeof i.str === "string" && i.transform);
+  const lines = []; let cur = null;
+  its.forEach((i) => { const y = i.transform[5], x = i.transform[4], h = Math.abs(i.height) || Math.abs(i.transform[3]) || 10; if(!i.str.trim() && !cur) return;
+    if(cur && Math.abs(y - cur.y) <= h * .5){ const gap = x - cur.endX; cur.s += (gap > h * .2 && !/\s$/.test(cur.s) && !/^\s/.test(i.str) ? " " : "") + i.str; cur.endX = x + (i.width || 0); cur.h = Math.max(cur.h, h); }
+    else { if(cur) lines.push(cur); cur = { s:i.str, y, x0:x, endX:x + (i.width || 0), h }; } });
+  if(cur) lines.push(cur); lines.forEach((l) => { l.s = l.s.replace(/\s+/g, " ").trim(); }); const L = lines.filter((l) => l.s);
+  if(!L.length) return { blocks:[], chars:0 };
+  const med = (a) => { const b = a.slice().sort((p, q) => p - q); return b[Math.floor(b.length / 2)] || 0; };
+  const bodyH = med(L.map((l) => l.h)), gaps = []; for(let k = 1; k < L.length; k++){ const g = L[k - 1].y - L[k].y; if(g > 0) gaps.push(g); } const mg = gaps.slice().sort((a, b) => a - b)[Math.floor(gaps.length * .3)] || bodyH * 1.3;
+  const minX = Math.min.apply(null, L.map((l) => l.x0)), maxEnd = med(L.map((l) => l.endX).sort((a, b) => b - a).slice(0, Math.max(3, Math.ceil(L.length / 3))));
+  const blocks = []; let para = null;
+  L.forEach((ln, k) => { const prev = L[k - 1], gap = prev ? prev.y - ln.y : 0, head = ln.h > bodyH * 1.18 && ln.s.length < 100;
+    const np = !para || head || para.h || gap > mg * 1.5 || gap < 0 || (prev && prev.endX < maxEnd * .72 && /[.!?:”"’)]$/.test(prev.s)) || (prev && ln.x0 > minX + bodyH * 1.2 && /[.!?”"]$/.test(prev.s));
+    if(np){ para = { h:head, s:ln.s }; blocks.push(para); } else if(/[a-z]-$/.test(para.s) && /^[a-z]/.test(ln.s)) para.s = para.s.slice(0, -1) + ln.s; else para.s += " " + ln.s; });
+  const out = blocks.filter((b) => !(/^\d{1,4}$/.test(b.s.trim()))); return { blocks:out, chars:out.reduce((n, b) => n + b.s.length, 0) };
+}
 async function drawReader(bk){
   const root = $("p-books"); root.dataset.rd = "1"; const tok = ++RD.tok; const url = edHttp(bk.u); const sk = "sa_rd_" + url.slice(-60);
   let st = {}; try{ st = JSON.parse(localStorage.getItem(sk) || "{}"); }catch(e){} const pref = (() => { try{ return JSON.parse(localStorage.getItem("sa_rdpref") || "{}"); }catch(e){ return {}; } })();
-  let zoom = pref.zoom || 1, mode = pref.mode || "paper", page = st.page || 1, N = 0;
+  let zoom = pref.zoom || 1, mode = pref.mode || "paper", view = pref.view || "text", page = st.page || 1, N = 0;
   root.innerHTML = '<div class="rdbar"><button class="ghost" id="rdBack">' + ic("prev") + ' Books</button><b class="rdtitle">' + esc(bk.t) + '</b><span class="rdtools"><button class="ghost" id="rdPrev" aria-label="Previous page">‹</button><input id="rdPg" class="f" inputmode="numeric" aria-label="Page number" value="' + page + '"><span id="rdOf" class="meta"></span><button class="ghost" id="rdNext" aria-label="Next page">›</button>' +
-    '<button class="ghost" id="rdZm" aria-label="Zoom out">−</button><span id="rdZ" class="meta"></span><button class="ghost" id="rdZp" aria-label="Zoom in">+</button><button class="ghost" id="rdMode">Paper</button><a class="ghost" target="_blank" rel="noopener" href="' + esc(url) + '" aria-label="Open the original file">↗</a><button class="ghost" id="rdShare" aria-label="Share">' + ic("share") + '</button></span></div><div id="rdBox" class="rdbox rd-' + mode + '"><div id="rdStatus" class="empty">Opening the book…</div><div id="rdPages"></div></div>';
+    '<button class="ghost" id="rdZm" aria-label="Zoom out">−</button><span id="rdZ" class="meta"></span><button class="ghost" id="rdZp" aria-label="Zoom in">+</button><button class="ghost" id="rdView" title="Switch between readable text and the original page images">Text</button><button class="ghost" id="rdMode">Paper</button><a class="ghost" target="_blank" rel="noopener" href="' + esc(url) + '" aria-label="Open the original file">↗</a><button class="ghost" id="rdShare" aria-label="Share">' + ic("share") + '</button></span></div><div id="rdBox" class="rdbox rd-' + mode + '"><div id="rdStatus" class="empty">Opening the book…</div><div id="rdPages"></div></div>';
   $("rdBack").onclick = () => { delete root.dataset.rd; history.back && location.hash.indexOf("books:r=") >= 0 ? go("books") : go("books"); };
   $("rdShare").onclick = () => share(bk.t, bk.t + " — Catholic Library", bkLink(bk));
   const failed = () => { if($("rdStatus")) $("rdStatus").innerHTML = '<div class="err">This book couldn’t be opened here (it may be very large, or the site blocked the download). <a href="' + esc(url) + '" target="_blank" rel="noopener">Open the original ↗</a></div>'; };
@@ -183,9 +212,16 @@ async function drawReader(bk){
   const box = $("rdBox"), pages = $("rdPages"); let base = null; const vis = new Set(); const rendered = new Map();
   const first = await pdf.getPage(1); base = first.getViewport({ scale:1 }); if(tok !== RD.tok) return;
   const scaleFor = () => Math.max(.3, (Math.min(box.clientWidth, 1100) - 8) / base.width * zoom);
-  const io = new IntersectionObserver((es) => { es.forEach((en) => { const n = +en.target.dataset.n; if(en.isIntersecting){ vis.add(n); renderPg(n); } else { vis.delete(n); const c = en.target.firstChild; if(c && Math.abs(n - page) > 6){ en.target.innerHTML = ""; rendered.delete(n); } } }); }, { rootMargin:"900px 0px" });
+  const io = new IntersectionObserver((es) => { es.forEach((en) => { const n = +en.target.dataset.n; if(en.isIntersecting){ vis.add(n); renderPg(n); } else { vis.delete(n); const c = en.target.firstChild; if(c && view !== "text" && Math.abs(n - page) > 6){ en.target.innerHTML = ""; rendered.delete(n); } } }); }, { rootMargin:"900px 0px" });
   async function renderPg(n){
-    const el = pages.children[n - 1]; if(!el || rendered.get(n) === scaleFor()) return; rendered.set(n, scaleFor());
+    const el = pages.children[n - 1]; if(!el) return;
+    if(view === "text"){ if(rendered.get(n) === "t") return; rendered.set(n, "t");
+      try{ const pg = n === 1 ? first : await pdf.getPage(n); if(tok !== RD.tok) return; const tx = await pdfPageText(pg); if(tok !== RD.tok) return;
+        if(tx.chars < 25){ const vp0 = pg.getViewport({ scale:1 }), sc = Math.max(.3, Math.min(el.clientWidth || 700, 900) / vp0.width), vp = pg.getViewport({ scale:sc }), cv = document.createElement("canvas"); cv.width = vp.width; cv.height = vp.height; cv.style.maxWidth = "100%"; await pg.render({ canvasContext:cv.getContext("2d"), viewport:vp }).promise; el.innerHTML = '<div class="pgno">Page ' + n + ' — a picture page (no text in the file)</div>'; el.appendChild(cv); el.style.minHeight = "0"; return; }
+        el.innerHTML = '<div class="pgno">Page ' + n + "</div>" + tx.blocks.map((b) => b.h ? "<h3>" + esc(b.s) + "</h3>" : "<p>" + esc(b.s) + "</p>").join(""); el.style.minHeight = "0";
+      }catch(e){ rendered.delete(n); console.warn("[books] text of page " + n + " failed: " + e.message); }
+      return; }
+    if(rendered.get(n) === scaleFor()) return; rendered.set(n, scaleFor());
     try{ const pg = n === 1 ? first : await pdf.getPage(n); if(tok !== RD.tok) return; const sc = scaleFor(), vp = pg.getViewport({ scale:sc }), dpr = Math.min(2, window.devicePixelRatio || 1);
       const cv = document.createElement("canvas"); cv.width = Math.floor(vp.width * dpr); cv.height = Math.floor(vp.height * dpr); cv.style.width = Math.floor(vp.width) + "px"; cv.style.height = Math.floor(vp.height) + "px";
       await pg.render({ canvasContext:cv.getContext("2d"), viewport:vp, transform:dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise; if(tok !== RD.tok) return;
@@ -193,9 +229,11 @@ async function drawReader(bk){
     }catch(e){ rendered.delete(n); }
   }
   const build = () => { io.disconnect(); pages.innerHTML = ""; rendered.clear(); vis.clear(); const sc = scaleFor(), w = Math.floor(base.width * sc), h = Math.floor(base.height * sc);
+    pages.className = view === "text" ? "rdtext" : ""; pages.style.fontSize = view === "text" ? Math.round(18 * zoom) + "px" : "";
+    if(view === "text"){ for(let n = 1; n <= N; n++){ const d = document.createElement("div"); d.className = "rdpg tx"; d.dataset.n = n; d.innerHTML = '<div class="pgno">Page ' + n + "</div>"; pages.appendChild(d); io.observe(d); } $("rdZ").textContent = Math.round(zoom * 100) + "%"; return; }
     for(let n = 1; n <= N; n++){ const d = document.createElement("div"); d.className = "rdpg"; d.dataset.n = n; d.style.width = w + "px"; d.style.height = h + "px"; d.innerHTML = '<span class="meta">' + n + "</span>"; pages.appendChild(d); io.observe(d); }
     $("rdZ").textContent = Math.round(zoom * 100) + "%"; };
-  const savePref = () => { try{ localStorage.setItem("sa_rdpref", JSON.stringify({ zoom, mode })); }catch(e){} };
+  const savePref = () => { try{ localStorage.setItem("sa_rdpref", JSON.stringify({ zoom, mode, view })); }catch(e){} };
   const jump = (n, smooth) => { n = Math.max(1, Math.min(N, n | 0 || 1)); page = n; $("rdPg").value = n; const el = pages.children[n - 1]; if(el) window.scrollTo({ top:el.getBoundingClientRect().top + window.scrollY - 70, behavior:smooth ? "smooth" : "auto" }); };
   build(); jump(Math.min(page, N));
   let tm = 0; const onScroll = () => { clearTimeout(tm); tm = setTimeout(() => { if(tok !== RD.tok || !$("rdPages")) { window.removeEventListener("scroll", onScroll); return; } let best = null; vis.forEach((n) => { const r = pages.children[n - 1].getBoundingClientRect(); if(r.bottom > 140 && (best === null || n < best)) best = n; }); if(best){ page = best; $("rdPg").value = best; try{ localStorage.setItem(sk, JSON.stringify({ page:best, t:Date.now() })); }catch(e){} } }, 150); };
@@ -203,6 +241,8 @@ async function drawReader(bk){
   $("rdPg").onchange = () => jump(+$("rdPg").value, false); $("rdPrev").onclick = () => jump(page - 1, true); $("rdNext").onclick = () => jump(page + 1, true);
   const relayout = () => { const cur = page; build(); jump(cur); savePref(); };
   $("rdZp").onclick = () => { zoom = Math.min(3, +(zoom + .15).toFixed(2)); relayout(); }; $("rdZm").onclick = () => { zoom = Math.max(.5, +(zoom - .15).toFixed(2)); relayout(); };
+  const viewLbl = () => { $("rdView").textContent = view === "text" ? "Page images" : "Read as text"; }; viewLbl();
+  $("rdView").onclick = () => { view = view === "text" ? "pages" : "text"; viewLbl(); relayout(); };
   const MODES = ["paper", "sepia", "night"], cap2 = { paper:"Paper", sepia:"Sepia", night:"Night" }; $("rdMode").textContent = cap2[mode];
   $("rdMode").onclick = () => { mode = MODES[(MODES.indexOf(mode) + 1) % 3]; box.className = "rdbox rd-" + mode; $("rdMode").textContent = cap2[mode]; savePref(); };
   let rt = 0; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if(tok === RD.tok && $("rdPages")) relayout(); }, 300); });
@@ -289,11 +329,40 @@ async function openCanonPage(url, title, can){
 }
 
 /* ---------- Eucharistic Miracles of the World (miracolieucaristici.org) ---------- */
-const MIR = { q:"", data:null, tab:"list" };
+const MIR = { q:"", data:null, tab:"list", errors:[], source:"", updated:"" };
 const MIR_URL = "https://www.miracolieucaristici.org/en/Liste/list.html";
-function loadMiracles(){
-  return memo("miracles", async () => {
-    const html = await getText(MIR_URL, { ms:25000 }); const d = parseMiracles(html, MIR_URL); if(d.items.length < 20) throw new Error("no items"); return d; });
+const mErr = (stage, kind, msg) => { console.warn("[miracles] " + stage + " · " + kind + " · " + msg); if(!MIR.errors.some((e) => e.stage === stage && e.msg === msg)) MIR.errors.push({ stage, kind, msg }); };
+const dateLabel = (iso) => { try{ return new Date(iso).toLocaleDateString(undefined, { year:"numeric", month:"long", day:"numeric" }); }catch(e){ return ""; } };
+/* Reads a file the GitHub Action saved in data/. Every way it can fail is told apart and logged. */
+async function mirLocal(file, stage, ok){
+  let r; try{ r = await fetch("data/" + file, { cache:"no-cache" }); }catch(e){ mErr(stage, "network", "could not request data/" + file + " (" + e.message + ")"); return null; }
+  if(!r.ok){ mErr(stage, "http", "data/" + file + " answered HTTP " + r.status + (r.status === 404 ? " — the GitHub Action has not published it yet (Actions → Refresh data → Run workflow)" : "")); return null; }
+  let j; try{ j = await r.json(); }catch(e){ mErr(stage, "invalid-json", "data/" + file + " is not valid JSON"); return null; }
+  if(!ok(j)){ mErr(stage, "invalid-data", "data/" + file + " has too little in it to use"); return null; }
+  return j;
+}
+async function liveMiracles(){
+  let html; try{ html = await getText(MIR_URL, { ms:25000 }); }catch(e){ const m = String((e && e.message) || e); mErr("live list", /time/i.test(m) ? "timeout" : "network/CORS/proxy", m + " (miracolieucaristici.org can’t always be reached from a browser)"); throw e; }
+  let d; try{ d = parseMiracles(html, MIR_URL); }catch(e){ mErr("live list", "parser", e.message); throw e; }
+  if(d.items.length < 20){ mErr("live list", "parser", "page read, but only " + d.items.length + " miracles found — the site’s layout may have changed"); throw new Error("parser"); }
+  return d;
+}
+/* Order: the saved list from the site's own data/ folder → the copy this browser kept → the live website (only as a fallback). */
+async function loadMiracles(refresh){
+  if(MIR.data && !refresh) return MIR.data;
+  if(refresh){ const d = await liveMiracles(); d.updated = new Date().toISOString(); MIR.data = d; MIR.source = "live"; MIR.updated = d.updated; try{ localStorage.setItem("sa_mir2", JSON.stringify({ t:Date.now(), d })); }catch(_){} return d; }
+  MIR.errors = [];
+  const snap = await mirLocal("miracles.json", "snapshot", (j) => j && Array.isArray(j.items) && j.items.length >= 20);
+  if(snap){ MIR.data = { items:snap.items, panels:snap.panels || [] }; MIR.source = "snapshot"; MIR.updated = snap.updated || ""; return MIR.data; }
+  try{ const c = JSON.parse(localStorage.getItem("sa_mir2") || "null"); if(c && c.d && c.d.items && c.d.items.length >= 20){ MIR.data = c.d; MIR.source = "cache"; MIR.updated = new Date(c.t).toISOString(); return MIR.data; } }catch(_){}
+  const d = await liveMiracles(); MIR.data = d; MIR.source = "live"; MIR.updated = new Date().toISOString(); try{ localStorage.setItem("sa_mir2", JSON.stringify({ t:Date.now(), d })); }catch(_){} return d;
+}
+const mirTech = () => MIR.errors.length ? '<details class="meta"><summary>Technical details</summary><ul>' + MIR.errors.map((e) => "<li><b>" + esc(e.stage) + " · " + esc(e.kind) + ":</b> " + esc(e.msg) + "</li>").join("") + "</ul></details>" : "";
+function mirStatus(){
+  const el = $("miStat"); if(!el) return; const when = MIR.updated ? dateLabel(MIR.updated) : "";
+  const txt = MIR.source === "snapshot" ? "Saved list" + (when ? ", last updated " + esc(when) : "") : MIR.source === "cache" ? "Copy kept in this browser" + (when ? " (" + esc(when) + ")" : "") + " — the saved list couldn’t be read" : MIR.source === "live" ? "Read live from miracolieucaristici.org just now" : "";
+  el.innerHTML = '<p class="meta">' + txt + ' · <button class="linkbtn" id="miRef">Refresh from the website</button> <span id="miRefMsg"></span></p>' + mirTech();
+  const b = $("miRef"); if(b) b.onclick = async () => { b.disabled = true; $("miRefMsg").textContent = "Checking…"; try{ await loadMiracles(true); fillMiracles(); mirStatus(); toast("List refreshed"); }catch(e){ b.disabled = false; $("miRefMsg").textContent = "The website couldn’t be read from here; the saved list is still shown."; const t = $("miStat") && $("miStat").querySelector("details"); if(t) t.remove(); $("miStat").insertAdjacentHTML("beforeend", mirTech()); } };
 }
 function drawMiracles(arg){
   const root = $("p-miracles"); delete root.dataset.rd;
@@ -304,24 +373,34 @@ function drawMiracles(arg){
   if(MIR.tab === "museum"){
     box.innerHTML = '<div class="card"><h3>The virtual museum</h3><p>Walk through the exhibition online: the panels and the stories of the Eucharistic miracles, one place at a time.</p><div class="row"><a class="primary" target="_blank" rel="noopener" href="' + MIR_URL + '">' + ic("external") + ' Visit the museum</a><button class="ghost" id="miShow">Show it here</button></div><div id="miFrame"></div></div><div id="miPanels"></div>';
     $("miShow").onclick = () => { const f = $("miFrame"); if(f.innerHTML){ f.innerHTML = ""; $("miShow").textContent = "Show it here"; return; } $("miShow").textContent = "Hide it"; f.innerHTML = '<div class="mifit"><iframe src="' + MIR_URL + '" title="Eucharistic Miracles virtual museum" referrerpolicy="no-referrer"></iframe></div><p class="meta">If this stays blank, the museum doesn’t allow being shown inside other sites. Use “Visit the museum”.</p>'; setTimeout(() => f.scrollIntoView({ behavior:"smooth", block:"start" }), 50); };
-    loadMiracles().then((d) => { if(d.panels.length && $("miPanels")) $("miPanels").innerHTML = '<h2>Exhibition panels</h2><div class="list">' + d.panels.map((p, i) => '<a class="item" target="_blank" rel="noopener" href="' + esc(edHttp(p.u)) + '"><span><b>' + esc(p.t) + '</b></span><span class="go">Open ' + ic("external") + "</span></a>").join("") + "</div>"; }).catch(() => {});
+    loadMiracles().then((d) => { if(d.panels && d.panels.length && $("miPanels")) $("miPanels").innerHTML = '<h2>Exhibition panels</h2><div class="list">' + d.panels.map((p) => '<a class="item" target="_blank" rel="noopener" href="' + esc(edHttp(p.u)) + '"><span><b>' + esc(p.t) + '</b></span><span class="go">Open ' + ic("external") + "</span></a>").join("") + "</div>"; }).catch(() => {});
     return;
   }
   if(arg && arg.indexOf("r=") === 0){ const o = upk(arg.slice(2), ["t","u","s"], ["u"]); if(o && edHttp(o.u)){ openMiracle(o); return; } }
-  box.innerHTML = '<div class="field"><input class="f" id="miQ" type="search" placeholder="Search by place, country or year" aria-label="Search miracles" value="' + esc(MIR.q) + '"></div><div id="miList"><div class="empty">Loading the miracles…</div></div>';
+  box.innerHTML = '<div class="field"><input class="f" id="miQ" type="search" placeholder="Search by place, country or year" aria-label="Search miracles" value="' + esc(MIR.q) + '"></div><div id="miStat"></div><div id="miList"><div class="empty">Loading the miracles…</div></div>';
   $("miQ").oninput = () => { MIR.q = $("miQ").value; fillMiracles(); };
-  loadMiracles().then((d) => { MIR.data = d; fillMiracles(); }).catch(() => { $("miList").innerHTML = '<div class="err">Couldn’t load the list right now. <a href="' + MIR_URL + '" target="_blank" rel="noopener">Open it on miracolieucaristici.org ↗</a></div>'; });
+  loadMiracles().then(() => { mirStatus(); fillMiracles(); }).catch(() => { $("miList").innerHTML = '<div class="err">Couldn’t load the list right now: the saved list isn’t published yet and the website can’t be read from here. <a href="' + MIR_URL + '" target="_blank" rel="noopener">Open it on miracolieucaristici.org ↗</a></div>' + mirTech() + '<p class="meta"><button class="linkbtn" id="miRetry">Try again</button></p>'; const r = $("miRetry"); if(r) r.onclick = () => drawMiracles(); });
 }
 function fillMiracles(){
-  const box = $("miList"); if(!box || !MIR.data) return; const q = MIR.q.trim(); const list = MIR.data.items.filter((m) => !q || fz(q, m.t + " " + m.s)); const groups = new Map(); list.forEach((m) => { if(!groups.has(m.s)) groups.set(m.s, []); groups.get(m.s).push(m); });
-  box.innerHTML = '<p class="meta">' + list.length + " miracle" + (list.length === 1 ? "" : "s") + ".</p>" + ([...groups].map(([s, arr]) => "<details" + (q || groups.size === 1 ? " open" : "") + ' class="card bkgrp"><summary><b>' + esc(s) + '</b> <span class="meta">(' + arr.length + ')</span></summary><div class="list">' + arr.map((m) => '<a class="item" href="#miracles:r=' + b64e({ u:m.u, t:m.t + " (" + s + ")" }) + '"><span><b>' + esc(m.t) + '</b></span><span class="go">Read ' + ic("next") + "</span></a>").join("") + "</div></details>").join("") || '<div class="empty">Nothing matches “' + esc(q) + "”.</div>");
+  const box = $("miList"); if(!box || !MIR.data) return; const q = MIR.q.trim(); const list = MIR.data.items.filter((m) => !q || fz(q, m.t + " " + m.s + " " + (m.y || "") + " " + (m.c || ""))); const groups = new Map(); list.forEach((m) => { if(!groups.has(m.s)) groups.set(m.s, []); groups.get(m.s).push(m); });
+  box.innerHTML = '<p class="meta">' + list.length + " miracle" + (list.length === 1 ? "" : "s") + ".</p>" + ([...groups].map(([s, arr]) => "<details" + (q || groups.size === 1 ? " open" : "") + ' class="card bkgrp"><summary><b>' + esc(s) + '</b> <span class="meta">(' + arr.length + ')</span></summary><div class="list">' + arr.map((m) => '<a class="item" href="#miracles:r=' + b64e({ u:m.u, t:m.t + " (" + s + ")" }) + '"><span><b>' + esc(m.t) + "</b>" + (m.y ? ' <span class="meta">' + esc(m.y) + "</span>" : "") + '</span><span class="go">Read ' + ic("next") + "</span></a>").join("") + "</div></details>").join("") || '<div class="empty">Nothing matches “' + esc(q) + "”.</div>");
 }
+/* Individual articles are never needed for the list. The card below always works from the saved details; the article text is read live (and kept in this browser) only when the site allows it. */
+const MIRART = () => { try{ return JSON.parse(localStorage.getItem("sa_mirart") || "{}"); }catch(_){ return {}; } };
 async function openMiracle(o){
-  const box = $("miBox"); box.innerHTML = '<p><button class="ghost" id="miBack">' + ic("prev") + ' All miracles</button></p><div class="reader"><h2>' + esc(o.t) + '</h2><div id="miBody"><div class="empty">Loading…</div></div></div>'; $("miBack").onclick = () => go("miracles");
-  try{ const html = await getText(o.u, { ms:25000 }); const body = clean(mainOf(html, ["body"]), o.u); if(body.replace(/<[^>]+>/g, "").trim().length < 120) throw new Error("short");
-    $("miBody").innerHTML = body + '<p class="meta">From the international exhibition of Eucharistic miracles; all rights remain with its authors. <a href="' + esc(o.u) + '" target="_blank" rel="noopener">Open the original ↗</a></p><p class="row"><button class="ghost" id="miShare">' + ic("share") + " Share</button></p>";
-    $("miShare").onclick = () => share(o.t, o.t + " — Eucharistic miracle", "miracles:r=" + pkd(o, ["t","u","s"], ["u"]));
-  }catch(e){ $("miBody").innerHTML = '<div class="err">Couldn’t read this page here. <a href="' + esc(o.u) + '" target="_blank" rel="noopener">Open it on miracolieucaristici.org ↗</a></div>'; }
+  const box = $("miBox"); const meta = MIR.data ? MIR.data.items.find((x) => x.u === o.u) : null;
+  box.innerHTML = '<p><button class="ghost" id="miBack">' + ic("prev") + ' All miracles</button></p><div class="reader"><h2>' + esc(o.t) + '</h2>' + (meta ? '<p class="meta">' + [meta.s, meta.y, meta.c].filter(Boolean).map(esc).join(" · ") + "</p>" : "") + '<p class="row"><a class="primary" target="_blank" rel="noopener" href="' + esc(o.u) + '">' + ic("external") + ' Read the full account on miracolieucaristici.org</a><button class="ghost" id="miShare">' + ic("share") + ' Share</button></p><div id="miBody"><div class="empty">Loading the article…</div></div></div>'; $("miBack").onclick = () => go("miracles");
+  $("miShare").onclick = () => share(o.t, o.t + " — Eucharistic miracle", "miracles:r=" + pkd(o, ["t","u","s"], ["u"]));
+  const credit = '<p class="meta">From the international exhibition of Eucharistic miracles; all rights remain with its authors. <a href="' + esc(o.u) + '" target="_blank" rel="noopener">Open the original ↗</a></p>';
+  try{
+    const html = await getText(o.u, { ms:20000 }); const body = clean(mainOf(html, ["body"]), o.u); if(body.replace(/<[^>]+>/g, "").trim().length < 120) throw Object.assign(new Error("the page was read but no article text was found"), { kind:"parser" });
+    if($("miBody")) $("miBody").innerHTML = body + credit;
+    try{ const c = MIRART(); c[o.u] = { t:Date.now(), h:body }; const ks = Object.keys(c).sort((a, b) => c[b].t - c[a].t).slice(0, 15); const n = {}; ks.forEach((k) => n[k] = c[k]); localStorage.setItem("sa_mirart", JSON.stringify(n)); }catch(_){}
+  }catch(e){
+    const kind = e.kind || (/time/i.test(e.message) ? "timeout" : "network/CORS or proxy"); mErr("article", kind, o.u + " — " + e.message);
+    const c = MIRART()[o.u]; const el = $("miBody"); if(!el) return;
+    el.innerHTML = c ? '<p class="meta">The website can’t be reached right now, so this is the copy this browser kept on ' + esc(dateLabel(c.t)) + ".</p>" + c.h + credit : '<div class="note">The full text can’t be shown here right now (' + esc(kind) + "). Use the button above to read it on the exhibition’s own site; the rest of this section still works.</div>";
+  }
 }
 inits.miracles = (force, id, arg) => { if(!$("p-miracles").innerHTML || force !== true || arg) drawMiracles(arg); };
 
@@ -384,29 +463,6 @@ function edToggleBtn(){
   b.onclick = () => { S.editors = !S.editors; S.edTouched = true; saveS(); edBtnSync(); homeDirty(); edRender(); const pg = location.hash.slice(1).split(":")[0]; try{ ({ podcasts:drawPodList, hub:drawHub, prayers:drawPrayers, articles:() => inits.articles(true) }[pg] || (() => {}))(); }catch(e){} const st = $("stEd"); if(st) st.checked = S.editors; toast(S.editors ? "Editor’s choice on" : "Editor’s choice off"); };
 }
 
-/* ---- patron lines for saints we have no list entry for: looked up once from Wikipedia, then remembered ---- */
-const PATC = (() => { try{ return JSON.parse(localStorage.getItem("sa_pat") || "{}"); }catch(e){ return {}; } })();
-const patKey = (n) => fzNorm(String(n).replace(/\(.*?\)/g, " ").split(/[,/]/)[0].replace(/\b(st|ss|saint|saints|feast|solemnity|commemoration|octave|vigil|of|the|our|lord|lady)\b/gi, " ")).trim();
-async function patronLookup(name){
-  const k = patKey(name); if(!k) return ""; if(k in PATC) return PATC[k];
-  let out = "";
-  try{
-    const r = await fetch("https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent("Saint " + k + " patron saint") + "&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exchars=2500&format=json&origin=*");
-    const j = await r.json(); const pg = j && j.query && Object.values(j.query.pages)[0]; const t = pg ? (pg.extract || "") : "";
-    const hit = pg && k.split(" ").filter((w) => w.length > 3).some((w) => fzNorm(pg.title).includes(w));
-    const m = hit && t.match(/patron(?:\s+saint)?\s+of\s+([^.;()]{3,110})/i);
-    if(m) out = m[1].replace(/\s+(and\s+)?(is|was|who|which|whose)\b.*$/i, "").replace(/[,\s]+$/, "").trim();
-  }catch(e){ return ""; }
-  PATC[k] = out; try{ localStorage.setItem("sa_pat", JSON.stringify(PATC)); }catch(e){} return out;
-}
-function lazyPatrons(box){
-  const els = [...box.querySelectorAll(".patl")]; if(!els.length) return;
-  let busy = 0; const q = [];
-  const pump = () => { while(busy < 3 && q.length){ const el = q.shift(); busy++; patronLookup(el.dataset.pn).then((p) => { if(p && el.isConnected) el.textContent = "Patron of " + p; }).finally(() => { busy--; pump(); }); } };
-  const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => { if(e.isIntersecting){ io.unobserve(e.target); q.push(e.target); pump(); } }), { rootMargin:"300px" }) : null;
-  els.forEach((el) => { const k = patKey(el.dataset.pn); if(k in PATC){ if(PATC[k]) el.textContent = "Patron of " + PATC[k]; } else if(io) io.observe(el); else q.push(el); }); pump();
-}
-
 /* ---- Eucharistic miracle posters (the gallery pages of miracolieucaristici.org, read when you open this tab) ---- */
 const GAL = "https://www.miracolieucaristici.org/galleria/en/galleria.html";
 const POS = { cat:"", cats:null, cache:{} };
@@ -422,20 +478,32 @@ function galParse(html, base){
   return { cats, imgs };
 }
 const POSTER_CATS = [["", "All"], ["argentina", "Argentina"], ["austria", "Austria"], ["belgio", "Belgium"], ["colombia", "Colombia"], ["croazia", "Croatia"], ["egitto", "Egypt"], ["francia", "France"], ["germania", "Germany"], ["india", "India"], ["isole_della_martinica", "Martinique"], ["isole_della_reunion", "Réunion"], ["italia", "Italy"], ["messico", "Mexico"], ["olanda", "Netherlands"], ["peru", "Peru"], ["polonia", "Poland"], ["portogallo", "Portugal"], ["spagna", "Spain"], ["svizzera", "Switzerland"], ["venezuela", "Venezuela"], ["comunioni_prodigiose", "Prodigious Communions"], ["santi", "Saints"], ["madonna", "Madonna"], ["mappa_dei_miracoli", "Map of the miracles"], ["presentazione_della_mostra", "About the exhibition"]];
+let POSIDX;
+async function loadPosterIndex(){
+  if(POSIDX !== undefined) return POSIDX;
+  const j = await mirLocal("miracle-posters.json", "poster index", (x) => x && Array.isArray(x.categories) && x.categories.length >= 5);
+  return POSIDX = j;
+}
 async function drawPosters(box){
-  box.innerHTML = '<p class="meta">The exhibition’s posters, from <a href="' + GAL + '" target="_blank" rel="noopener">the gallery on miracolieucaristici.org</a>. Choose a country or theme.</p><div id="poCats" class="chips"></div><div id="poBox"><div class="empty">Loading the posters…</div></div>';
+  box.innerHTML = '<p class="meta">The exhibition’s posters, from <a href="' + GAL + '" target="_blank" rel="noopener">the gallery on miracolieucaristici.org</a>. Choose a country or theme.</p><div id="poCats" class="chips"></div><div id="poBox"><div class="empty">Loading the posters…</div></div><div id="poTech"></div>';
+  const tech = () => { const t = $("poTech"); if(t) t.innerHTML = mirTech(); };
   try{
-    if(!POS.cats){ try{ const h = await getText(GAL, { ms:25000 }); POS.cats = galParse(h, GAL).cats; }catch(er){ POS.cats = []; } }
-    const cats = POS.cats.length ? POS.cats : POSTER_CATS.map((x) => ({ slug:x[0], label:x[1] })); if(!POS.cat) POS.cat = cats[0].slug;
+    const idx = await loadPosterIndex();
+    let cats;
+    if(idx) cats = [{ slug:"", label:"All" }].concat(idx.categories.map((c) => ({ slug:c.slug, label:c.label })));
+    else { if(!POS.cats){ try{ const h = await getText(GAL, { ms:25000 }); POS.cats = galParse(h, GAL).cats; }catch(er){ mErr("gallery", /time/i.test(er.message) ? "timeout" : "network/CORS", er.message); POS.cats = []; } } cats = POS.cats.length ? POS.cats : POSTER_CATS.map((x) => ({ slug:x[0], label:x[1] })); }
+    if(POS.cat === undefined || !cats.some((c) => c.slug === POS.cat)) POS.cat = cats[0].slug;
     $("poCats").innerHTML = cats.map((c) => '<button class="chip" data-c="' + esc(c.slug) + '" aria-pressed="' + (POS.cat === c.slug) + '">' + esc(c.label) + "</button>").join("");
     $("poCats").querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { POS.cat = b.dataset.c; drawPosters(box); });
     const slug = POS.cat; let d = POS.cache[slug];
-    if(!d){ try{ const h = await getText(slug ? GAL + "?wh=" + encodeURIComponent(slug) : GAL, { ms:25000 }); d = POS.cache[slug] = galParse(h, GAL); }catch(er){ d = { imgs:[], cats:[] }; } }
+    if(!d && idx){ const list = slug ? ((idx.categories.find((c) => c.slug === slug) || {}).items || []) : idx.categories.reduce((a, c) => a.concat(c.items || []), []); if(list.length) d = POS.cache[slug] = { imgs:list.map((x) => ({ th:x.th, full:x.full, cap:x.cap })), cats:[] }; }
+    if(!d){ try{ const h = await getText(slug ? GAL + "?wh=" + encodeURIComponent(slug) : GAL, { ms:25000 }); d = POS.cache[slug] = galParse(h, GAL); }catch(er){ mErr("gallery page", /time/i.test(er.message) ? "timeout" : "network/CORS", (slug || "all") + " — " + er.message); d = { imgs:[], cats:[] }; } }
     const out = $("poBox"); if(!out) return;
-    if(!d.imgs.length){ const pu = GAL + (slug ? "?wh=" + encodeURIComponent(slug) : ""); out.innerHTML = '<div class="note">The poster pictures can’t be copied out of the exhibition’s page, so here is the page itself. <a href="' + pu + '" target="_blank" rel="noopener">Open it on miracolieucaristici.org ↗</a></div>' + '<div class="mifit"><iframe title="Eucharistic miracle posters" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pu) + '"></iframe></div>'; return; }
-    out.innerHTML = '<div class="postgrid">' + d.imgs.map((x, i) => '<button class="poster" data-i="' + i + '"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(x.th) + '" alt="' + esc(x.cap || "Eucharistic miracle poster") + '">' + (x.cap ? "<small>" + esc(x.cap) + "</small>" : "") + "</button>").join("") + "</div>";
+    if(!d.imgs.length){ const pu = GAL + (slug ? "?wh=" + encodeURIComponent(slug) : ""); out.innerHTML = '<div class="note">The poster pictures can’t be listed here right now, so here is the exhibition’s own page. <a href="' + pu + '" target="_blank" rel="noopener">Open it on miracolieucaristici.org ↗</a></div>' + '<div class="mifit"><iframe title="Eucharistic miracle posters" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pu) + '"></iframe></div>'; tech(); return; }
+    out.innerHTML = '<div class="postgrid">' + d.imgs.map((x, i) => '<button class="poster" data-i="' + i + '"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(x.th) + '" alt="' + esc(x.cap || "Eucharistic miracle poster") + '">' + (x.cap ? "<small>" + esc(x.cap) + "</small>" : "") + "</button>").join("") + "</div>" + (idx && idx.updated ? '<p class="meta">Poster list updated ' + esc(dateLabel(idx.updated)) + ". The pictures load from miracolieucaristici.org.</p>" : "");
     out.querySelectorAll(".poster").forEach((b) => b.onclick = () => { const x = d.imgs[+b.dataset.i]; const lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = '<button class="ghost" aria-label="Close">✕ Close</button><img referrerpolicy="no-referrer" src="' + esc(x.full) + '" alt="' + esc(x.cap) + '"><a class="ghost" target="_blank" rel="noopener" href="' + esc(x.full) + '">Open the full size ↗</a>'; lb.onclick = (e) => { if(e.target.tagName !== "A" && e.target.tagName !== "IMG") lb.remove(); }; document.addEventListener("keydown", function k(e){ if(e.key === "Escape"){ lb.remove(); document.removeEventListener("keydown", k); } }); document.body.appendChild(lb); });
-  }catch(e){ const out = $("poBox"); if(out) out.innerHTML = '<div class="err">The posters couldn’t be loaded here right now. <a href="' + GAL + '" target="_blank" rel="noopener">Open the gallery ↗</a></div>'; }
+    tech();
+  }catch(e){ mErr("posters", "script", e.message); const out = $("poBox"); if(out) out.innerHTML = '<div class="err">The posters couldn’t be loaded here right now. <a href="' + GAL + '" target="_blank" rel="noopener">Open the gallery ↗</a></div>'; tech(); }
 }
 
 /* ---- Settings: reorderable page list, collapsible sections ---- */

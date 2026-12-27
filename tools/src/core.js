@@ -19,7 +19,10 @@ function cleanText(html){ return (new DOMParser().parseFromString(String(html ||
 
 /* ---- liturgical form (new / traditional) ---- */
 let curForm = load("sa_form") || S.defForm;
-function form(){ return S.show === "ef" ? "ef" : S.show === "of" ? "of" : (curForm === "ef" ? "ef" : "of"); }
+const applyWide = () => document.documentElement.classList.toggle("wide", !!S.wide); applyWide();
+const KINDS_ON = () => ["of", "ef", "ec"].filter((k) => k === "ec" ? S.east !== false : (S.show === "both" || S.show === k));
+function kind(){ const l = KINDS_ON(); return l.indexOf(curForm) >= 0 ? curForm : l[0]; }
+function form(){ return kind() === "ef" ? "ef" : "of"; }
 function setForm(f){ curForm = f; store("sa_form", f); applyLit(); renderChrome(); route(true); }
 const formName = (f) => f === "ef" ? "Traditional (1962)" : "Ordinary Form";
 const todayUTC = () => { const n = new Date(); return Liturgy.U(n.getFullYear(), n.getMonth() + 1, n.getDate()); };
@@ -247,10 +250,10 @@ function route(force){
 }
 function edBtnSync(){ const b = $("edBtn"); if(!b) return; if(!b.innerHTML) b.innerHTML = ic("star"); b.hidden = !S.edBtn; b.setAttribute("aria-pressed", S.editors ? "true" : "false"); b.title = S.editors ? "Editor’s choice is on. Tap to turn it off." : "Editor’s choice is off. Tap to turn it on."; }
 function renderChrome(){ edBtnSync();
-  const f = form(), both = S.show === "both";
-  $("formBtn").hidden = !both; $("formBtn").innerHTML = ic("church") + "<span>" + (f === "ef" ? "Traditional" : "New") + "</span>";
-  $("formBtn").setAttribute("aria-pressed", f === "ef" ? "true" : "false");
-  $("formBtn").title = "Switching between the Ordinary Form (new) and the Traditional 1962 calendar and readings";
+  const k = kind(), kl = KINDS_ON();
+  $("formBtn").hidden = kl.length < 2; $("formBtn").innerHTML = ic("church") + "<span>" + (k === "ef" ? "Traditional" : k === "ec" ? "Byzantine" : "New") + "</span>";
+  $("formBtn").setAttribute("aria-pressed", k === "of" ? "false" : "true");
+  $("formBtn").title = "Tap to change: " + kl.map((x) => x === "ef" ? "Traditional (1962)" : x === "ec" ? "Eastern Catholic (Byzantine)" : "New (Ordinary Form)").join(" → ") + " → …";
   const t = dayInfo(todayUTC());
   $("litBtn").innerHTML = dotc(t.color) + "<span>" + cap(t.color) + "</span>"; $("litBtn").title = t.name;
 }

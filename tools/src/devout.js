@@ -328,7 +328,7 @@
 
   /* ---------------- Settings: offline and reminders ---------------- */
   const RM = () => Object.assign({ angelus:false, saint:false, rosary:false, saintAt:"07:30", rosaryAt:"20:00" }, dvGet().remind || {});
-  const NAMES = ["feeds", "shops", "readings", "books", "fe-saints", "manifest"];
+  const NAMES = ["feeds", "shops", "readings", "books", "fe-saints", "miracles", "miracle-posters", "manifest"];
   async function saveOffline(btn, out){
     btn.disabled = true; let ok = 0; const jobs = NAMES.map((n) => fetch("data/" + n + ".json").then((r) => { if(r.ok) ok++; }).catch(() => {}));
     jobs.push(fetch("parishes.json").catch(() => {})); const d0 = todayUTC();
@@ -365,13 +365,19 @@
   async function diagRun(kind, out){
     const log = []; const P = (s) => { log.push(s); out.textContent = log.join("\n"); };
     P("Site helper (config.json): " + (SITE.helper || "NOT SET") + "\nTime: " + new Date().toString() + "\nBrowser: " + navigator.userAgent.slice(0, 90) + "\n");
-    const targets = kind === "saints"
+    const targets = kind === "miracles"
+      ? [["Saved miracles list (this site)", "data/miracles.json", (t) => { try{ const j = JSON.parse(t); return j.items.length + " miracles, updated " + j.updated + ", parser mode " + j.parserMode; }catch(e){ return "not valid JSON"; } }], ["Saved poster index (this site)", "data/miracle-posters.json", (t) => { try{ const j = JSON.parse(t); return j.categories.length + " categories, " + j.categories.filter((c) => c.items.length).length + " with pictures listed"; }catch(e){ return "not valid JSON"; } }], ["miracolieucaristici.org list", MIR_URL, (t) => { try{ const d = parseMiracles(t, MIR_URL); return d.items.length + " miracles parsed (" + d.mode + ")"; }catch(e){ return "parse error: " + e.message; } }], ["miracolieucaristici.org gallery", GAL, (t) => (t.match(/wh=/g) || []).length + " category links found"]]
+      : kind === "saints"
       ? [["FishEaters sanctoral", FE + "sanctoral.html", (t) => { try{ const it = parseSanctoral(t); return it.length + " entries parsed" + (it.length ? "; first: " + it.slice(0, 4).map((x) => x.name + (x.href ? " [link]" : "")).join(" | ") : ""); }catch(e){ return "parse error: " + e.message; } }], ["FishEaters customs", FE + "customs.html", (t) => (t.match(/<a [^>]*href="[^"]+\.html"/g) || []).length + " .html links found"], ["New Advent letter C", "https://www.newadvent.org/cathen/c.htm", (t) => (t.match(/href="\d+\.htm"/g) || []).length + " article links found"]]
       : [["MassTimes data", "https://apiv4.updateparishdata.org/Churchs/?lat=42.73&long=-84.55", (t) => { try{ const arr = pickArr(JSON.parse(t)); return arr ? arr.length + " churches; fields: " + Object.keys(arr[0] || {}).slice(0, 14).join(", ") : "JSON but no list found"; }catch(e){ return "not JSON"; } }], ["Fr. Z podcast feed", "https://podcast.wdtprs.com/@wdtprs/feed.xml", (t) => (t.match(/<item>/g) || []).length + " episodes"], ["Nominatim (place search)", "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=Lansing+Michigan", (t) => t.slice(0, 60)], ["Worker alone (should say bad url)", "", () => ""]];
     for(const [name, url, chk] of targets){
       if(!url){ const r = await probe("site helper root", () => SITE.helper.replace(/\?.*$/, ""), "", 12000); P("\n== " + name + " ==\n" + r.status + " (" + r.ms + " ms): " + r.head); continue; }
       P("\n== " + name + " ==\n" + url);
-      for(const rt of routes()){ const r = await probe(rt.id, rt.f, url, 25000); let extra = ""; if(r.ok && chk) extra = " → " + chk(r.text); P("  " + rt.id.padEnd(12) + " " + String(r.status).padEnd(20) + " " + r.ms + " ms, " + r.len + " bytes" + extra + (r.ok ? "" : (r.head ? "  « " + r.head + " »" : ""))); }
+      for(const rt of (/^https?:/.test(url) ? routes() : routes().slice(0, 1))){ const r = await probe(rt.id, rt.f, url, 25000); let extra = ""; if(r.ok && chk) extra = " → " + chk(r.text); P("  " + rt.id.padEnd(12) + " " + String(r.status).padEnd(20) + " " + r.ms + " ms, " + r.len + " bytes" + extra + (r.ok ? "" : (r.head ? "  « " + r.head + " »" : ""))); }
+    }
+    if(kind === "miracles"){
+      P("\n== The site's own miracles loader =="); MIR.data = null; try{ const d = await loadMiracles(); P("loadMiracles → source: " + MIR.source + ", " + d.items.length + " miracles" + (MIR.updated ? ", updated " + MIR.updated : "")); }catch(e){ P("loadMiracles FAILED: " + e.message); }
+      MIR.errors.forEach((e) => P("  problem: " + e.stage + " · " + e.kind + " · " + e.msg));
     }
     if(kind === "saints"){
       P("\n== The site's own saints loader ==");
@@ -382,9 +388,9 @@
     P("\nDone. Press Copy report and paste it to me."); return log.join("\n");
   }
   function diagUI(box){
-    box.insertAdjacentHTML("beforeend", '<h2 style="margin-top:24px">Diagnostics</h2><div class="card"><p class="meta" style="margin-top:0">If something won’t load, run a test. It tries every route (direct, your Cloudflare helper, the public proxies) and shows exactly what each one answered. Then press Copy report and send it to the developer.</p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="dgSaints">Test the Saints page</button><button class="ghost" id="dgOther">Test Mass times and podcasts</button><button class="ghost" id="dgCopy">Copy report</button></div><pre id="dgOut" style="white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:420px;overflow:auto;margin-top:10px"></pre></div>');
-    const run = (k) => async () => { ["dgSaints", "dgOther"].forEach((i) => $(i).disabled = true); try{ await diagRun(k, $("dgOut")); }finally{ ["dgSaints", "dgOther"].forEach((i) => $(i).disabled = false); } };
-    $("dgSaints").onclick = run("saints"); $("dgOther").onclick = run("other");
+    box.insertAdjacentHTML("beforeend", '<h2 style="margin-top:24px">Diagnostics</h2><div class="card"><p class="meta" style="margin-top:0">If something won’t load, run a test. It tries every route (direct, your Cloudflare helper, the public proxies) and shows exactly what each one answered. Then press Copy report and send it to the developer.</p><div class="row" style="flex-wrap:wrap"><button class="ghost" id="dgSaints">Test the Saints page</button><button class="ghost" id="dgMir">Test Eucharistic Miracles</button><button class="ghost" id="dgOther">Test Mass times and podcasts</button><button class="ghost" id="dgCopy">Copy report</button></div><pre id="dgOut" style="white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:420px;overflow:auto;margin-top:10px"></pre></div>');
+    const run = (k) => async () => { ["dgSaints", "dgMir", "dgOther"].forEach((i) => $(i).disabled = true); try{ await diagRun(k, $("dgOut")); }finally{ ["dgSaints", "dgMir", "dgOther"].forEach((i) => $(i).disabled = false); } };
+    $("dgSaints").onclick = run("saints"); $("dgMir").onclick = run("miracles"); $("dgOther").onclick = run("other");
     $("dgCopy").onclick = () => { const t = $("dgOut").textContent; if(!t) return toast("Run a test first"); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copied"), () => prompt("Copy this:", t)); };
   }
   async function askNotif(){ const m = $("rmMsg"); if(!("Notification" in window)){ if(m) m.textContent = "This browser doesn’t support notifications. Use the calendar alarms instead."; return; } const p = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission; if(m) m.textContent = p === "granted" ? "Notifications are allowed." : "Notifications are blocked. Allow them in your browser settings, or use the calendar alarms."; }

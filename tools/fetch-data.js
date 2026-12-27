@@ -9,12 +9,15 @@
 //   tlm/<date>.json  Traditional Mass propers (Missale Meum API, MIT; texts from open-source Divinum Officium)
 //   bible/drb/*.json  Douay-Rheims (Challoner, 1899) — public domain
 //   books.json        title + link list of FishEaters' Catholic Library (links only; files stay on FishEaters)
+//   ml-saints.json    name + link list of mycatholic.life's saints directory (links only)
+//   miracles.json     Eucharistic miracles directory: name, country/section, year, category and the ORIGINAL url (metadata only; article text stays on miracolieucaristici.org)
+//   miracle-posters.json  poster categories, captions and ORIGINAL image urls (no pictures are copied)
 //   catechism/bal*.txt Baltimore Catechisms 1-3 from Project Gutenberg — public domain
 // NOT stored: the Catechism of the Catholic Church (copyright USCCB/LEV), FishEaters, New Advent articles,
 // full text of any blog post. Those are only ever read live, one page at a time, with a link to the original.
 // A failure never wipes data: whatever was fetched earlier is kept for any source that fails this run.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism,books,fesaints').split(',');
+const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism,books,fesaints,mlsaints,miracles,posters').split(',');
 const root = path.join(__dirname, '..'), out = process.env.DATA_DIR || path.join(root, 'data'); fs.mkdirSync(out, { recursive: true });
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'src/data.js'), 'utf8') + '\n;this.FEEDS=FEEDS;this.STORES=STORES;', ctx);
@@ -193,6 +196,47 @@ async function doFeSaints() {
   const seen = new Set(), seenHref = new Set(); items = items.filter((x) => { const k = x.name.toLowerCase(); if (seen.has(k) || (x.href && seenHref.has(x.href))) return false; seen.add(k); if (x.href) seenHref.add(x.href); return true; });
   write('fe-saints.json', { updated: now, sources: ['https://www.fisheaters.com/sanctoral.html', 'https://www.fisheaters.com/customs.html'], items }); manifest.feSaints.items = items.length; console.log('fe-saints written:', items.length, 'entries', JSON.stringify(status));
 }
+// Eucharistic miracles (miracolieucaristici.org): metadata + original links only, never the article text or the photos.
+const MIR_LIST = 'https://www.miracolieucaristici.org/en/Liste/list.html', MIR_GAL = 'https://www.miracolieucaristici.org/galleria/en/galleria.html';
+const POSTER_SLUGS = ['argentina','austria','belgio','colombia','croazia','egitto','francia','germania','india','isole_della_martinica','isole_della_reunion','italia','messico','olanda','peru','polonia','portogallo','spagna','svizzera','venezuela','comunioni_prodigiose','santi','madonna','mappa_dei_miracoli','presentazione_della_mostra'];
+async function doMiracles() {
+  const { parseMiracles } = require('./src/books.js'); const old = readOld('miracles.json', null); const status = {};
+  const r = await getDiag(MIR_LIST);
+  if (!r.ok) { status.error = r.kind; status.detail = r.message; status.sample = r.sample; manifest.miracles = Object.assign({}, manifest.miracles, { lastAttempt: now, lastError: status, kept: old ? old.items.length : 0 }); console.log('miracles FAILED (' + r.kind + '):', r.message, '— previous snapshot kept'); throw new Error('miracles list not fetched: ' + r.kind + ' ' + r.message); }
+  let d; try { d = parseMiracles(r.text, MIR_LIST); } catch (e) { d = { items: [], panels: [], mode: 'crashed' }; status.parserError = e.message; }
+  const items = d.items.filter((x) => /^https:\/\/www\.miracolieucaristici\.org\//.test(x.u)); status.parsed = items.length; status.mode = d.mode; status.bytes = r.text.length;
+  const sections = new Set(items.map((x) => x.s)); status.sections = sections.size;
+  let why = ''; if (items.length < 20) why = 'parser found only ' + items.length + ' miracles'; else if (old && old.items && items.length < old.items.length * 0.6) why = 'only ' + items.length + ' miracles against ' + old.items.length + ' in the saved snapshot (the page layout probably changed)';
+  if (why) { status.error = 'parser'; status.detail = why; status.sample = r.text.replace(/\s+/g, ' ').slice(0, 300); manifest.miracles = Object.assign({}, manifest.miracles, { lastAttempt: now, lastError: status, kept: old ? old.items.length : 0 }); console.log('miracles PARSER problem:', why, '— previous snapshot kept'); throw new Error('miracles snapshot not written: ' + why); }
+  write('miracles.json', { updated: now, source: MIR_LIST, parserMode: d.mode, items, panels: d.panels });
+  manifest.miracles = { updated: now, items: items.length, sections: sections.size, panels: d.panels.length, parserMode: d.mode }; console.log('miracles written:', items.length, 'items,', sections.size, 'sections, mode', d.mode);
+}
+async function doPosters() {
+  const { parseGallery } = require('./src/books.js'); const old = readOld('miracle-posters.json', null); const status = {};
+  const root = await getDiag(MIR_GAL);
+  if (!root.ok) { manifest.posters = Object.assign({}, manifest.posters, { lastAttempt: now, lastError: { error: root.kind, detail: root.message } }); throw new Error('poster gallery not fetched: ' + root.kind + ' ' + root.message); }
+  const g = parseGallery(root.text, MIR_GAL); const labels = {}; g.cats.forEach((c) => { labels[c.slug] = c.label; });
+  const slugs = [...new Set(g.cats.map((c) => c.slug).concat(POSTER_SLUGS))];
+  const cats = []; let withImgs = 0, failed = 0;
+  for (const slug of slugs) {
+    const u = MIR_GAL + '?wh=' + encodeURIComponent(slug); const p = await getDiag(u); await sleep(process.env.FAST ? 1 : 500);
+    if (!p.ok) { failed++; status[slug] = p.kind; cats.push({ slug, label: labels[slug] || slug, url: u, items: [] }); continue; }
+    const pg2 = parseGallery(p.text, MIR_GAL); if (pg2.imgs.length) withImgs++;
+    cats.push({ slug, label: labels[slug] || (pg2.cats.find((c) => c.slug === slug) || {}).label || slug, url: u, items: pg2.imgs.map((x) => ({ cap: x.cap, th: x.th, full: x.full })) });
+  }
+  if (failed > slugs.length / 2) { manifest.posters = Object.assign({}, manifest.posters, { lastAttempt: now, lastError: { error: 'many-pages-failed', failed, of: slugs.length, status } }); throw new Error('poster index not written: ' + failed + ' of ' + slugs.length + ' category pages failed'); }
+  if (g.cats.length < 5 && !withImgs) { manifest.posters = Object.assign({}, manifest.posters, { lastAttempt: now, lastError: { error: 'parser', detail: 'no categories or pictures found', sample: root.text.replace(/\s+/g, ' ').slice(0, 300) } }); throw new Error('poster index not written: gallery page structure not recognised'); }
+  write('miracle-posters.json', { updated: now, gallery: MIR_GAL, note: 'Original image addresses only; pictures stay on miracolieucaristici.org', categories: cats });
+  manifest.posters = { updated: now, categories: cats.length, categories_with_pictures: withImgs, failed_pages: failed }; console.log('posters written:', cats.length, 'categories,', withImgs, 'with pictures listed');
+}
+async function doMlSaints() {
+  const { parseMlSaints } = require('./src/books.js'); const old = readOld('ml-saints.json', null); const U = 'https://mycatholic.life/saints/';
+  const r = await getDiag(U);
+  if (!r.ok) { manifest.mlSaints = Object.assign({}, manifest.mlSaints, { lastAttempt: now, lastError: { error: r.kind, detail: r.message, sample: r.sample } }); throw new Error('mycatholic.life saints not fetched: ' + r.kind + ' ' + r.message); }
+  const items = parseMlSaints(r.text, U);
+  if (items.length < 60 || (old && old.items && items.length < old.items.length * 0.6)) { manifest.mlSaints = Object.assign({}, manifest.mlSaints, { lastAttempt: now, lastError: { error: 'parser', found: items.length, sample: r.text.replace(/\s+/g, ' ').slice(0, 300) } }); throw new Error('mycatholic.life snapshot not written: only ' + items.length + ' entries'); }
+  write('ml-saints.json', { updated: now, source: U, items }); manifest.mlSaints = { updated: now, items: items.length, full: items.filter((x) => x.full).length }; console.log('ml-saints written:', items.length, 'entries');
+}
 async function doBooks() {
   const { parseLibrary } = require('./src/books.js');
   const html = await get('https://www.fisheaters.com/catholiclibrary.html');
@@ -202,7 +246,7 @@ async function doBooks() {
 }
 
 (async () => {
-  const jobs = { books: doBooks, fesaints: doFeSaints, feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
+  const jobs = { books: doBooks, fesaints: doFeSaints, mlsaints: doMlSaints, miracles: doMiracles, posters: doPosters, feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
   for (const k of only) if (jobs[k]) { try { await jobs[k](); } catch (e) { console.log(k, 'crashed:', e.message); manifest[k] = Object.assign(manifest[k] || {}, { error: e.message }); } }
   write('manifest.json', Object.assign(manifest, { updated: now }));
 })();

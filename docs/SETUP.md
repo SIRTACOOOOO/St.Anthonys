@@ -119,10 +119,28 @@ Edit `parishes.json` in the main folder. The Find a Church page shows these abov
 
 Rosary progress, novenas, examination ticks, notes and bookmarks are stored only in the visitor's browser (nothing is sent anywhere). Reminders work only while the site is open; the Settings page also offers calendar alarms (.ics) for the Angelus and the Rosary that always ring.
 
-## Saints list (FishEaters) — how it loads
+## Saints list — how it loads
 
-1. `data/fe-saints.json` (made by the GitHub Action from FishEaters' sanctoral and customs pages) is read first. No third-party site is needed.
-2. If it is missing, the last live copy saved in the browser is used, then the built-in calendar of saints; the page also tries FishEaters in the background.
-3. "Refresh from FishEaters" on the page forces a live load and shows the exact failure (network, HTTP, invalid page, parser) if it fails.
+The list is built into the site from the two General Calendars (names and feast dates), so it always appears, in calendar order (or starting from today; the choice is remembered). It never depends on another website to show.
 
-If the page says the snapshot answered HTTP 404, open **Actions → Refresh data → Run workflow**. The log line `fe-saints …` and `data/manifest.json` (`feSaints.status`) say precisely what FishEaters returned.
+1. `data/fe-saints.json` (made by the GitHub Action from FishEaters' sanctoral and customs pages) adds the saved FishEaters page links. They are matched to the built-in list by name and date ("St. Stephen, the First Martyr" finds "St. Stephen, Protomartyr").
+2. If it is missing, the last live copy kept in the browser is used. Saints with no saved page open through New Advent.
+3. "Refresh FishEaters links" forces a live load and shows the exact failure (network, HTTP, invalid page, parser) if it fails.
+4. "Patron of …" lines come only from the site's own built-in list; Wikipedia is not used.
+
+If "Technical details" shows the snapshot answered HTTP 404, open **Actions → Refresh data → Run workflow**. The log line `fe-saints …` and `data/manifest.json` (`feSaints.status`) say what FishEaters returned.
+
+## Eucharistic Miracles — how it loads
+
+1. `data/miracles.json` (made by the GitHub Action from miracolieucaristici.org's list page) holds, for each miracle: name, country/section, year when the list shows one, category and the **original link**. It is read first, so the list, search and country grouping work even when that website is down.
+2. If it is missing, the copy last read live and kept in the browser is used, then the live website. "Refresh from the website" on the page forces a live read and shows the exact failure (network/CORS, timeout, parser).
+3. Article text is **not** stored in the repository (it belongs to the exhibition's authors). Opening a miracle shows the saved details and a button to the original page; the article is read live when possible and kept only in the visitor's own browser. If it can't be read, the rest of the section is unaffected.
+4. The museum tab always shows the "Visit the museum" link; the embedded view is optional. `data/miracle-posters.json` lists poster categories, captions and the **original picture addresses** (pictures are never copied); if it has no pictures the tab shows the gallery link and the exhibition's own page.
+5. A failed update never replaces a working snapshot: the old files stay and `data/manifest.json` gets `miracles.lastError` / `posters.lastError` (HTTP error, timeout, network, invalid response or parser problem). A new list with fewer than 20 miracles, or fewer than 60% of the saved one, is rejected.
+
+If the page says the snapshot answered HTTP 404, open **Actions → Refresh data → Run workflow** and read the `miracles` / `posters` lines in the log. Settings → Diagnostics → "Test Eucharistic Miracles" shows what every route returns.
+
+## My Catholic Life saints and Books as text
+
+- Saints → **My Catholic Life** lists the A–Z directory of mycatholic.life/saints. `data/ml-saints.json` (links only, made by the Action's `mlsaints` job) loads first; the live page is the fallback. Saints marked "Full reflection + audio" show the site's audio player (a Spreaker embed) above the reflection. "Read here" on any saint also falls back to this source when FishEaters has no page. **Redeploy `tools/cors-worker.js`** (it now allows mycatholic.life).
+- Books open as **readable text** by default (paragraphs rebuilt from the PDF's text, resizable, Paper/Sepia/Night). Pages with no text (scans) show as pictures automatically. "Page images" switches to the original look.

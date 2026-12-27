@@ -28,6 +28,15 @@ jobs:
           else
             echo "::warning title=Saints snapshot missing::data/fe-saints.json was not written. See the 'fe-saints' lines above and data/manifest.json (feSaints.status) for the exact reason."
           fi
+      - name: Check the Eucharistic miracles snapshot
+        run: |
+          for f in miracles miracle-posters; do
+            if [ -s data/$f.json ]; then
+              echo "data/$f.json OK, updated: $(node -e "console.log(JSON.parse(require('fs').readFileSync('data/$f.json','utf8')).updated)")"
+            else
+              echo "::warning title=$f snapshot missing::data/$f.json was not written. See the 'miracles' / 'posters' lines above and data/manifest.json (miracles.lastError, posters.lastError) for the exact reason."
+            fi
+          done
       - run: node tools/build-calendar.js
       - run: |
           git config user.name "github-actions"

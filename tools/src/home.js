@@ -14,8 +14,9 @@ function saintOfDay(d, f){
 
 /* ---------- Home ---------- */
 function formToggleChips(fn){
-  if(S.show !== "both") return "";
-  return '<div class="chips" role="group" aria-label="Form"><button class="chip" data-f="of" aria-pressed="' + (form() === "of") + '">Ordinary Form</button><button class="chip" data-f="ef" aria-pressed="' + (form() === "ef") + '">Traditional 1962</button></div>';
+  const l = KINDS_ON(); if(l.length < 2) return "";
+  const LB = { of:"Ordinary Form", ef:"Traditional 1962", ec:"Byzantine (Eastern Catholic)" };
+  return '<div class="chips" role="group" aria-label="Form">' + l.map((k) => '<button class="chip" data-f="' + k + '" aria-pressed="' + (kind() === k) + '">' + LB[k] + "</button>").join("") + "</div>" + (kind() === "ec" ? '<div class="note">Byzantine view. The dates and feasts below follow the Revised Julian calendar, which keeps the fixed feasts on the same days as the New calendar; Pascha and the movable feasts follow the Julian reckoning (see the Eastern Catholic card on the Calendar page). Daily Byzantine Scripture readings aren’t built in — <a href="https://www.oca.org/readings" target="_blank" rel="noopener">see them here ↗</a>. The Roman readings shown are for reference.</div>' : "");
 }
 function bindFormChips(root){ root.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => setForm(b.dataset.f)); }
 
