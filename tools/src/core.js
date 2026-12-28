@@ -27,6 +27,14 @@ function setForm(f){ curForm = f; store("sa_form", f); applyLit(); renderChrome(
 const formName = (f) => f === "ef" ? "Traditional (1962)" : "Ordinary Form";
 const todayUTC = () => { const n = new Date(); return Liturgy.U(n.getFullYear(), n.getMonth() + 1, n.getDate()); };
 const dayInfo = (d, f) => Liturgy.compute(d, f || form());
+/* Marian feast days (Roman, or Theotokos feasts in the Byzantine view) get a blue theme */
+const MARIAN_RE = /(Blessed Virgin|Our Lady|Immaculate|Assumption|Annunciation|Visitation|Mary, (the )?(Holy )?Mother|Mother of God|Queenship|Sorrows|Rosary|Presentation of (the )?(Blessed )?Virgin|Dedication of (St\. )?Mary|Theotokos|Dormition|Guadalupe|Lourdes|Fatima|Mount Carmel|Help of Christians|Nativity of (the )?(Blessed Virgin )?Mary)/i;
+function isMarianDay(d){
+  try{
+    const names = [dayInfo(d, "of").name, dayInfo(d, "ef").name]; if(typeof kind === "function" && kind() === "ec" && window.melDay) window.melDay(d, window.melHow ? window.melHow() : "latin").forEach((x) => names.push(x.name));
+    return names.some((n) => n && MARIAN_RE.test(n) && !/Holy Family|Magdalene/i.test(n));
+  }catch(e){ return false; }
+}
 const dotc = (c) => '<span class="dot c-' + c + '" title="' + c + '"></span>';
 
 /* ---- theme ---- */
@@ -34,7 +42,7 @@ function applyLit(){
   const h = document.documentElement;
   const dark = S.theme === "dark" || (S.theme === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
   h.dataset.theme = dark ? "dark" : "light";
-  if(S.seasonal === false || S.litColor === "plain") delete h.dataset.lit; else h.dataset.lit = (S.litColor && S.litColor !== "today") ? S.litColor : dayInfo(todayUTC()).color;
+  if(S.seasonal === false || S.litColor === "plain") delete h.dataset.lit; else h.dataset.lit = (S.litColor && S.litColor !== "today") ? S.litColor : (S.marianBlue !== false && isMarianDay(todayUTC()) ? "blue" : dayInfo(todayUTC()).color);
   const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = getComputedStyle(h).getPropertyValue("--brand").trim() || "#183b36";
   if(typeof applyIcon === "function") applyIcon();
 }

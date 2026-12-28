@@ -219,3 +219,12 @@ html.wide .shell{max-width:none}html.wide .layout{padding-left:clamp(10px,2vw,28
 .plplay svg.adw,[data-epp] svg.adw{display:block;margin:auto}.plplay{display:grid;place-items:center}[data-epp]{display:inline-grid;place-items:center}
 
 .rdg>summary{cursor:pointer;padding:6px 0}.rdg{border-bottom:1px solid var(--line);padding:4px 0}.rdg .para{padding:6px 0 10px}
+
+[data-lit="blue"]{--brand:#1f3f7a;--brand2:#33589f;--onbrand:#f4f7ff;--lit:#4a78c2}
+[data-theme="dark"][data-lit="blue"]{--bg:#0f1520;--surface:#172033;--surface2:#1f2b45;--line:#31415f;--brand:#1c3560;--brand2:#2d4f8a;--onbrand:#f4f7ff}
+.c-blue{background:#3b6cc0}
+#p-saints.reading>:not(#saintView){display:none}
+#formBtn[aria-pressed=true]{background:#ffffff14;color:inherit;border-color:var(--gold)}
+#formBtn[aria-pressed=true]:hover{background:#ffffff26}
+.cal button .cls{display:block;font-size:10.5px;color:var(--goldtxt,var(--muted));letter-spacing:.02em;margin-top:2px}
+.posterfit{width:100%;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fff}

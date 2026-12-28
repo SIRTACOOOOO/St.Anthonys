@@ -4,7 +4,7 @@
   const dvGet = () => jparse(load(DV_KEY), {}); const dvSet = (o) => store(DV_KEY, JSON.stringify(o));
   const pad2 = (n) => String(n).padStart(2, "0");
   const addPage = (id, label, icon, group, after) => { if(PAGES.some((p) => p[0] === id)) return; const i = PAGES.findIndex((p) => p[0] === after); PAGES.splice(i < 0 ? PAGES.length : i + 1, 0, [id, label, icon, group]);
-    if(!$("p-" + id)){ const s = document.createElement("section"); s.className = "page"; s.id = "p-" + id; (document.querySelector(".page") || document.body).parentNode.appendChild(s); } };
+    if(!$("p-" + id)){ const s = document.createElement("section"); s.className = "page"; s.id = "p-" + id; const ft = document.querySelector("main > footer"), pg0 = document.querySelector(".page"); if(ft) ft.parentNode.insertBefore(s, ft); else (pg0 || document.body).parentNode.appendChild(s); } };
   addPage("devotions", "Devotions", "heart", "Pray & Read", "prayers");
   addPage("notes", "My Notes", "bookmark", "Pray & Read", "devotions");
 
@@ -20,10 +20,12 @@
     { id:"ec-heavenly-king", t:"O Heavenly King", en:"O Heavenly King, the Comforter, the Spirit of truth, who art everywhere present and fillest all things, Treasury of blessings and Giver of life: come and abide in us, and cleanse us from every stain, and save our souls, O Good One." },
     { id:"ec-ephrem", t:"Prayer of St. Ephrem (Great Lent)", en:"O Lord and Master of my life, take from me the spirit of sloth, despair, lust of power and idle talk.\nBut give rather the spirit of chastity, humility, patience and love to Thy servant.\nYea, O Lord and King, grant me to see my own transgressions and not to judge my brother, for blessed art Thou, unto ages of ages. Amen." },
     { id:"ec-paschal-troparion", t:"Paschal Troparion", en:"Christ is risen from the dead, trampling down death by death, and upon those in the tombs bestowing life." },
+    { id:"ec-meal-before", t:"Prayer before Meals (Eastern)", en:"The eyes of all look to Thee, O Lord, and Thou givest them their food in due season. Thou openest Thy hand and fillest every living thing with Thy favor.\n\nGlory to the Father, and to the Son, and to the Holy Spirit, now and ever, and unto ages of ages. Amen.\n\nO Christ our God, bless the food and drink of Thy servants, for Thou art holy, always, now and ever and unto ages of ages. Amen." },
+    { id:"ec-meal-after", t:"Thanksgiving after Meals (Eastern)", en:"We thank Thee, O Christ our God, for Thou hast satisfied us with Thine earthly gifts. Deprive us not of Thy heavenly kingdom; but as Thou camest among Thy disciples, O Savior, and gavest them peace, come among us and save us." },
     { id:"ec-theotokos", t:"It Is Truly Meet", en:"It is truly meet to bless thee, O Theotokos, ever blessed and most pure and the Mother of our God. More honorable than the Cherubim and beyond compare more glorious than the Seraphim, without corruption thou gavest birth to God the Word. True Theotokos, we magnify thee." },
     { id:"ec-before-communion", t:"Prayer before Holy Communion (Eastern)", en:"I believe, O Lord, and I confess that Thou art truly the Christ, the Son of the living God, who camest into the world to save sinners, of whom I am first. Moreover I believe that this is truly Thine own most pure Body, and that this is truly Thine own precious Blood. Therefore I pray Thee: have mercy upon me and forgive my transgressions, voluntary and involuntary, of word and of deed, of knowledge and of ignorance. And make me worthy to partake without condemnation of Thy most pure Mysteries, unto the remission of my sins and unto life everlasting. Amen." }
   );
-  if(window.PRAYER_CAT){ ["ec-jesus-prayer", "ec-trisagion", "ec-heavenly-king", "ec-ephrem", "ec-paschal-troparion", "ec-theotokos", "ec-before-communion"].forEach((k) => PRAYER_CAT[k] = "eastern"); if(!PRAYER_GROUPS.some((g) => g[0] === "eastern")) PRAYER_GROUPS.push(["eastern", "Eastern Catholic (Byzantine) prayers"]); }
+  if(window.PRAYER_CAT){ ["ec-jesus-prayer", "ec-trisagion", "ec-heavenly-king", "ec-ephrem", "ec-paschal-troparion", "ec-theotokos", "ec-before-communion", "ec-meal-before", "ec-meal-after"].forEach((k) => PRAYER_CAT[k] = "eastern"); if(!PRAYER_GROUPS.some((g) => g[0] === "eastern")) PRAYER_GROUPS.push(["eastern", "Byzantine Catholic prayers"]); }
   if(window.PRAYER_CAT){ ["before-confession", "after-confession", "how-to-confess", "contrition"].forEach((k) => PRAYER_CAT[k] = "confession"); if(!PRAYER_GROUPS.some((g) => g[0] === "confession")) PRAYER_GROUPS.push(["confession", "Confession and contrition"]); }
 
   /* ---------------- Rosary ---------------- */
@@ -354,6 +356,7 @@
     }
     LIVE.cache[key] = { arr:[], raw:last }; return LIVE.cache[key];
   }
+  window.liveChurches = async (lat, lon) => { const r = await liveFetch(lat, lon); return (r.arr || []).map((c) => ({ name:gk(c, ["churchname", "name", "title"]), la:+gk(c, ["latitude", "lat"]), lo:+gk(c, ["longitude", "long", "lng", "lon"]), addr:[gk(c, ["address", "street", "address1"]), gk(c, ["city"]), gk(c, ["state", "stateprovince"])].filter(Boolean).join(", "), url:gk(c, ["website", "url", "web"]), sv:svcOf(c).map((s) => Object.assign(fmtSvc(s), { kind:classify(s) })) })).filter((x) => x.name); };
   async function drawLive(){
     const box = $("myPar"); if(!box || MFK.lat == null) return; let live = $("liveBox"); if(!live){ box.insertAdjacentHTML("beforeend", '<div id="liveBox"></div>'); live = $("liveBox"); }
     const k = MFK.v, label = { mass:"Mass", confession:"Confession", adoration:"Adoration" }[k];

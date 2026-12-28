@@ -173,3 +173,13 @@ The Byzantine calendar card now lists the fasts with dates for the year and the 
 ## v42: Byzantine day-by-day feed
 
 In the Byzantine Catholic view, the Calendar and Readings pages show the day's feast, readings and fasting from the church-year calendar of Byzantine Catholic Louisiana (`church-year.ics`). The "Update data" action saves it as `data/byz-calendar.json` (job `byzcal`); if that file is missing the site reads the feed directly. Links to the Cantor Institute (mci.archpitt.org) lectionary and calendar and to the SSJC calendar are shown with it. No Worker change is needed.
+
+## v45
+
+- **Subscribe** in the Byzantine Catholic view lists the Byzantine Catholic Louisiana church-year feed (Subscribe, Google, copy link).
+- **Roman readings** now show their full text from the Bible on this site, even when the feed gives only the reference.
+- **Blue theme** on feasts of Our Lady (and the Theotokos in the Byzantine view). Settings → Theme color: "Blue on Marian feast days", or pick "Blue (Marian)" to keep it.
+
+## v49: Find a Church map
+
+The USCCB page refuses to be shown inside other sites, so Find a Church draws its own map (Leaflet + OpenStreetMap). Gold pins are parishes with Mass times from MassTimes.org (the data behind the USCCB map); green pins are Catholic churches from OpenStreetMap. The "USCCB Mass times map" button still opens the real USCCB page in a new tab.

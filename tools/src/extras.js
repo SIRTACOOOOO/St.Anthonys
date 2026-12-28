@@ -399,7 +399,19 @@ async function openMiracle(o){
   box.innerHTML = '<p><button class="ghost" id="miBack">' + ic("prev") + ' All miracles</button></p><div class="reader"><h2>' + esc(o.t) + '</h2>' + (meta ? '<p class="meta">' + [meta.s, meta.y, meta.c].filter(Boolean).map(esc).join(" · ") + "</p>" : "") + '<p class="row"><a class="primary" target="_blank" rel="noopener" href="' + esc(o.u) + '">' + ic("external") + ' Read the full account on miracolieucaristici.org</a><button class="ghost" id="miShare">' + ic("share") + ' Share</button></p><div id="miBody"><div class="empty">Loading the posters…</div></div></div>'; $("miBack").onclick = () => go("miracles");
   $("miShare").onclick = () => share(o.t, o.t + " — Eucharistic miracle", "miracles:r=" + pkd(o, ["t","u","s"], ["u"]));
   const credit = '<p class="meta">From the international exhibition of Eucharistic miracles; all rights remain with its authors. <a href="' + esc(o.u) + '" target="_blank" rel="noopener">Open the original ↗</a></p>';
-  /* show the miracle's posters: pictures on its own page first, then the posters of its country */
+  /* the miracle's own poster: the exhibition keeps it as en/<country>/<place>.html (and a PDF at en/download/<place>.pdf) */
+  const el0 = $("miBody"); if(!el0) return;
+  const um = String(o.u || "").match(/[?&]nat=([a-z0-9_]+)[^#]*?[?&]?wh=([a-z0-9_]+)/i) || (String(o.u || "").match(/[?&]wh=([a-z0-9_]+)/i) ? [null, (String(o.u).match(/[?&]nat=([a-z0-9_]+)/i) || [])[1], String(o.u).match(/[?&]wh=([a-z0-9_]+)/i)[1]] : null);
+  const BASE = "https://www.miracolieucaristici.org/en/";
+  if(um && um[1] && um[2]){
+    const page = BASE + um[1] + "/" + um[2] + ".html", pdf = BASE + "download/" + um[2] + ".pdf";
+    el0.innerHTML = '<div class="row" style="margin-bottom:8px"><a class="ghost" target="_blank" rel="noopener" href="' + esc(pdf) + '">' + ic("docs") + ' Poster as PDF ↗</a><a class="ghost" target="_blank" rel="noopener" href="' + esc(page) + '">' + ic("external") + " Open the poster ↗</a></div>" +
+      '<div class="posterfit" id="miPf"><iframe title="Poster: ' + esc(o.t) + '" loading="lazy" referrerpolicy="no-referrer" src="' + esc(page) + '" style="width:1024px;height:1380px;border:0;background:#fff;transform-origin:0 0"></iframe></div>' + credit +
+      '<p class="meta">If the poster stays blank, the exhibition may be blocking display inside other sites. Use “Open the poster” or the PDF above.</p>';
+    const pf = $("miPf"), fr = pf.firstChild, fit = () => { const k = Math.min(1, pf.clientWidth / 1024); fr.style.transform = "scale(" + k + ")"; pf.style.height = Math.round(1380 * k) + "px"; }; fit(); window.addEventListener("resize", fit); setTimeout(fit, 300);
+    return;
+  }
+  /* no poster address in the list entry: fall back to the pictures on the miracle's page, then the country's gallery */
   try{
     const html = await getText(o.u, { ms:20000 }); let imgs = galParse(html, o.u).imgs.filter((x) => !/thumb|banner|header|menu|flag|social|\bfb\b/i.test(x.th)); const el = $("miBody"); if(!el) return;
     if(imgs.length){ el.innerHTML = '<h3>Posters</h3><div id="miPos"></div>' + credit; posterGrid($("miPos"), imgs); return; }
@@ -407,13 +419,7 @@ async function openMiracle(o){
   }catch(e){
     const kind = e.kind || (/time/i.test(e.message) ? "timeout" : "network/CORS or proxy"); mErr("miracle posters", kind, o.u + " — " + e.message);
     const el = $("miBody"); if(!el) return;
-    try{
-      const idx = await loadPosterIndex(); const norm = (x) => String(x || "").toLowerCase(); const sl = (POSTER_CATS.find((c) => c[0] && norm(c[1]) === norm(o.s)) || [])[0] || ((idx && idx.categories.find((c) => norm(c.label) === norm(o.s))) || {}).slug;
-      const list = idx && sl ? ((idx.categories.find((c) => c.slug === sl) || {}).items || []) : [];
-      if(list.length){ el.innerHTML = '<h3>Posters from ' + esc(o.s) + '</h3><div id="miPos"></div>' + credit; posterGrid($("miPos"), list.map((x) => ({ th:x.th, full:x.full, cap:x.cap }))); return; }
-      const pu = GAL + (sl ? "?wh=" + encodeURIComponent(sl) : "");
-      el.innerHTML = '<h3>Posters' + (sl ? " from " + esc(o.s) : "") + '</h3><div class="mifit"><iframe title="Eucharistic miracle posters" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pu) + '"></iframe></div><p class="meta">If the posters stay blank, <a href="' + esc(pu) + '" target="_blank" rel="noopener">open them on miracolieucaristici.org ↗</a>.</p>' + credit;
-    }catch(e2){ el.innerHTML = '<div class="note">The posters can’t be shown here right now. Use the button above to see them on the exhibition’s own site.</div>'; }
+    el.innerHTML = '<div class="note">The poster can’t be shown here right now. <a href="' + esc(o.u) + '" target="_blank" rel="noopener">Open it on miracolieucaristici.org ↗</a></div>' + credit;
   }
 }
 inits.miracles = (force, id, arg) => { if(!$("p-miracles").innerHTML || force !== true || arg) drawMiracles(arg); };

@@ -16,7 +16,7 @@ function saintOfDay(d, f){
 function formToggleChips(fn){
   const l = KINDS_ON(); if(l.length < 2) return "";
   const LB = { of:"Ordinary Form", ef:"Traditional 1962", ec:"Byzantine Catholic" };
-  return '<div class="chips" role="group" aria-label="Form">' + l.map((k) => '<button class="chip" data-f="' + k + '" aria-pressed="' + (kind() === k) + '">' + LB[k] + "</button>").join("") + "</div>" + (kind() === "ec" ? '<div class="note">Byzantine Catholic view. The day’s feasts, readings and fasting come from the church-year calendar of Byzantine Catholic Louisiana (shown below), with the Cantor Institute lectionary linked. Fixed feasts fall on the same dates as the Roman calendar.</div>' : "");
+  return '<div class="chips" role="group" aria-label="Form">' + l.map((k) => '<button class="chip" data-f="' + k + '" aria-pressed="' + (kind() === k) + '">' + LB[k] + "</button>").join("") + "</div>" ;
 }
 function bindFormChips(root){ root.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => setForm(b.dataset.f)); }
 
@@ -53,9 +53,19 @@ async function homeInit(){
   $("cSaint").querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go("saints"));
   if($("rdSaint")) $("rdSaint").onclick = () => go("saint", sd.name.replace(/\s*\(.*$/, ""));
   // Readings card
-  homeReadings(d, f, r);
+  if(kind() === "ec" && window.byzTitle) homeEc(d); else { $("cSaint").style.display = ""; homeReadings(d, f, r); }
   // Articles
   if(homeOn("articles")) loadAllArticles().then((items) => { $("homeArts").innerHTML = items.length ? '<div class="list">' + items.slice(0, 5).map(articleRow).join("") + "</div>" : '<div class="empty">No articles could be loaded right now. Open the Articles page to retry.</div>'; bindArticleRows($("homeArts"), items.slice(0, 5)); });
+}
+/* Front page in the Byzantine Catholic view: the day, readings and fasting come from the Byzantine feed */
+async function homeEc(d){
+  const ct = $("cToday"), cs = $("cSaint"), cr = $("cRead"); cs.style.display = "none";
+  ct.querySelector("h3").textContent = "Byzantine Catholic day"; const mt = ct.querySelector(".meta"); mt.textContent = "Loading…"; ct.querySelectorAll("p.meta").forEach((x) => x.remove());
+  cr.innerHTML = '<div class="kicker">' + ic("book") + 'Today’s readings (Byzantine)</div><div id="hByz"></div><div class="row" style="margin-top:10px"><button class="primary" id="rdAllEc">' + ic("book") + " Full readings page</button></div>"; $("rdAllEc").onclick = () => go("readings");
+  const L = await window.byzTitle(d);
+  if(L){ ct.querySelector("h3").textContent = L[0].t; mt.textContent = L.slice(1).map((x) => x.t).join(" · ") || "Byzantine Catholic"; }
+  else { const m = window.melDay ? window.melDay(d, window.melHow()).filter((x) => !x.fast) : []; ct.querySelector("h3").textContent = m.length ? m[0].name : "Byzantine Catholic"; mt.textContent = "Computed in this app; the day-by-day calendar couldn’t be loaded"; }
+  window.byzDayCard(d, $("hByz"), true);
 }
 async function homeReadings(d, f, r){
   const c = $("cRead"); c.innerHTML = '<div class="kicker">' + ic("book") + "Today’s Mass readings</div>";
@@ -139,7 +149,7 @@ function drawCal(root){
   const f = form(); const y = calMon.getUTCFullYear(), m = calMon.getUTCMonth(); const first = Liturgy.U(y, m + 1, 1); const start = Liturgy.add(first, -first.getUTCDay());
   let cells = "";
   for(let i = 0; i < 42; i++){ const d = Liturgy.add(start, i); const r = dayInfo(d, f); const isT = +d === +todayUTC();
-    cells += '<button data-d="' + Liturgy.ymd(d) + '" class="' + (d.getUTCMonth() !== m ? "o " : "") + (+d === +calSel ? "sel" : "") + '"' + (isT ? ' aria-current="date"' : "") + '><b>' + d.getUTCDate() + dotc(r.color) + '</b><span class="n">' + esc(r.name.replace(/^The /, "")) + "</span></button>"; }
+    cells += '<button data-d="' + Liturgy.ymd(d) + '" class="' + (d.getUTCMonth() !== m ? "o " : "") + (+d === +calSel ? "sel" : "") + '"' + (isT ? ' aria-current="date"' : "") + '><b>' + d.getUTCDate() + dotc(r.color) + '</b><span class="n">' + esc(r.name.replace(/^The /, "")) + "</span>" + (r.label && !/^Sunday$/.test(r.label) ? '<small class="cls">' + esc(r.label) + "</small>" : "") + "</button>"; }
   const sel = dayInfo(calSel, f);
   root.innerHTML = '<h1>Calendar</h1><p class="lead">The feast of the day and its liturgical color, for the Ordinary Form (US) and the Traditional 1962 calendar.</p>' + formToggleChips() +
     '<div class="row" style="justify-content:space-between;margin:10px 0"><div class="row"><button class="ghost" id="cPrev" aria-label="Previous month">' + ic("prev") + '</button><h2 style="margin:0;min-width:11ch;text-align:center">' + Liturgy.MON[m] + " " + y + '</h2><button class="ghost" id="cNext" aria-label="Next month">' + ic("next") + '</button></div><button class="ghost" id="cToday">Today</button></div>' +
@@ -157,7 +167,7 @@ function drawCal(root){
 /* Byzantine Catholic view of the calendar page: grid and day card come from the Byzantine feed, not the Roman calendar */
 async function ecCal(root, start){
   const lead = root.querySelector(".lead"); if(lead) lead.textContent = "The Byzantine Catholic day by day: feasts, tone and fasting from the church-year calendar of Byzantine Catholic Louisiana (Pascha by the Latin date). Days it doesn’t list use the dates computed in this app.";
-  root.querySelectorAll(".cal .dot").forEach((x) => x.remove());
+  root.querySelectorAll(".cal .dot, .cal .cls").forEach((x) => x.remove());
   const how = window.melHow ? window.melHow() : "latin";
   const nameOf = (d, L) => L && L.length ? L[0].t : (window.melDay ? (window.melDay(d, how).filter((x) => !x.fast)[0] || {}).name : "") || "";
   root.querySelectorAll(".cal [data-d]").forEach((b) => { const [yy, mm, dd] = b.dataset.d.split("-").map(Number); const n = b.querySelector(".n"); n.textContent = nameOf(Liturgy.U(yy, mm, dd), null); });
@@ -176,6 +186,10 @@ function dayLinksHTML(r, f, d){
 }
 function calUrl(fm, col){ return new URL("calendar/" + fm + "-" + col + ".ics", location.href).href; }
 function subscribeHTML(){
+  if(kind() === "ec"){
+    const u = "https://byzantineoutreachofacadiana-art.github.io/liturgy-music/calendar/church-year.ics", w = u.replace(/^https:/, "webcal:");
+    return '<h2 style="margin-top:26px">' + ic("calsub") + ' Subscribe</h2><p class="lead">Add the Byzantine Catholic church year (feasts, tone, readings and fasting) to Google Calendar, Apple Calendar or Outlook. It stays up to date by itself.</p><div class="card" style="margin-top:12px"><h3>Byzantine Catholic church year</h3><div class="list"><div class="item" style="cursor:default">' + ic("calendar") + '<span><b>Every day</b><small>From Byzantine Catholic Louisiana (Ruthenian usage, Pascha by the Latin date). Updated by them; calendar apps refresh about once a day.</small></span><span class="go row"><a class="ghost" href="' + esc(w) + '">Subscribe</a><a class="ghost" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(w) + '">Google</a><button class="ghost" data-copy="' + esc(u) + '" aria-label="Copy link">' + ic("copy") + '</button></span></div></div><p class="meta">The two other calendars they publish (Byzantine Outreach of Acadiana and St. Nicholas of Myra) are parish schedules, so they aren’t included here. <a href="https://www.byzantinecatholiclouisiana.com/calendar.html" target="_blank" rel="noopener">See all ↗</a></p></div>' + (setTimeout(() => document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = async () => { try{ await navigator.clipboard.writeText(b.dataset.copy); toast("Link copied"); }catch(e){ prompt("Copy this link:", b.dataset.copy); } }), 0), "");
+  }
   const forms = S.show === "both" ? ["of", "ef"] : [S.show]; const local = /^(file:|http:\/\/(localhost|127\.))/.test(location.href);
   let h = '<h2 style="margin-top:26px">' + ic("calsub") + ' Subscribe</h2><p class="lead">Add the calendar to Google Calendar, Apple Calendar or Outlook — it stays up to date by itself. Color-specific feeds only contain the days of that liturgical color.</p>' +
     (local ? '<div class="note">These links only work once the site is online.</div>' : "");
@@ -197,8 +211,8 @@ function loadDayOF(d){ const y = d.getUTCFullYear(), md = pad(d.getUTCMonth() + 
 function rankText(r, f){
   const l = r.label || "", M = { "I Class":"Class: 1st class", "II Class":"Class: 2nd class", "III Class":"Class: 3rd class", "IV Class":"Class: 4th class" };
   if(M[l]) return M[l]; if(l === "Commemoration") return "Class: Commemoration (simple)";
-  if(l) return "Rank: " + l;
-  return f === "ef" ? "Class: 4th class (ferial day)" : "Rank: Weekday";
+  if(l) return "Class: " + l;
+  return f === "ef" ? "Class: 4th class (ferial day)" : "Class: Weekday";
 }
 const RLAB = [["firstReading","First Reading"],["psalm","Responsorial Psalm"],["secondReading","Second Reading"],["gospelAcclamation","Gospel Acclamation"],["gospel","Gospel"]];
 const tlmStrip = (x) => String(x == null ? "" : x).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
@@ -213,7 +227,10 @@ const tlmText = (sec) => (sec.body || []).map((row) => tlmStrip(Array.isArray(ro
 function snippet(t, n){ t = t.trim(); if(t.length <= n) return esc(t).replace(/\n/g, "<br>"); const cut = t.slice(0, n).replace(/\s+\S*$/, ""); return esc(cut).replace(/\n/g, "<br>") + " …"; }
 function readingRefs(res){ return RLAB.map(([k, l]) => { const v = res[k] || (res.readings && res.readings[k]); if(!v) return null; const ref = typeof v === "string" ? v : (v.reference || v.citation || v.ref || ""); return ref && /\d/.test(ref) ? [l, ref] : null; }).filter(Boolean); }
 function readingBlock(label, v){
-  if(!v) return ""; const ref = typeof v === "string" ? "" : (v.reference || v.citation || v.ref || v.title || ""); const text = typeof v === "string" ? v : (v.text || v.content || v.body || "");
+  if(!v) return ""; let ref = typeof v === "string" ? "" : (v.reference || v.citation || v.ref || v.title || ""); let text = typeof v === "string" ? v : (v.text || v.content || v.body || "");
+  /* some feeds give only the citation as a plain string: treat it as the reference so the text is loaded from the Bible on this site */
+  if(!ref && /^\s*[1-3]?\s?[A-Za-z][A-Za-z .]*\s\d+[:.,]\d[\d\s,:;\-–.a-c]*$/.test(text) && text.length < 90){ ref = text; text = ""; }
+  ref = String(ref).replace(/[–—]/g, "-").replace(/\.\s*$/, "").trim();
   const hasRef = ref && /\d/.test(ref);
   return '<details class="reader rdg" open style="margin-bottom:14px"><summary style="cursor:pointer"><span class="kicker" style="display:inline">' + esc(label) + "</span>" + (ref ? ' <b>' + esc(ref) + "</b>" : "") + "</summary>" + (text ? '<div class="para">' + esc(text) + "</div>" : (hasRef ? '<div class="para rtext" data-pref="' + esc(ref) + '" data-k="' + esc(label) + '"><span class="meta">Loading the text…</span></div>' : "")) + (hasRef ? '<p><button class="ghost" data-ref="' + esc(ref) + '">' + ic("book") + " Read in the Bible</button></p>" : "") + "</details>";
 }
