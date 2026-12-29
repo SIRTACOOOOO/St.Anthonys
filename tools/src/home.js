@@ -61,11 +61,11 @@ async function homeInit(){
 async function homeEc(d){
   const ct = $("cToday"), cs = $("cSaint"), cr = $("cRead"); cs.style.display = "none";
   ct.querySelector("h3").textContent = "Byzantine Catholic day"; const mt = ct.querySelector(".meta"); mt.textContent = "Loading…"; ct.querySelectorAll("p.meta").forEach((x) => x.remove());
-  cr.innerHTML = '<div class="kicker">' + ic("book") + 'Today’s readings (Byzantine)</div><div id="hByz"></div><div class="row" style="margin-top:10px"><button class="primary" id="rdAllEc">' + ic("book") + " Full readings page</button></div>"; $("rdAllEc").onclick = () => go("readings");
+  cr.innerHTML = '<div class="kicker">' + ic("book") + 'Today’s readings (Byzantine)</div><div id="hByz"></div><div class="row" style="margin-top:10px"><button class="primary" id="rdAllEc">' + ic("book") + " All readings</button></div>"; $("rdAllEc").onclick = () => go("readings");
   const L = await window.byzTitle(d);
   if(L){ ct.querySelector("h3").textContent = L[0].t; mt.textContent = L.slice(1).map((x) => x.t).join(" · ") || "Byzantine Catholic"; }
   else { const m = window.melDay ? window.melDay(d, window.melHow()).filter((x) => !x.fast) : []; ct.querySelector("h3").textContent = m.length ? m[0].name : "Byzantine Catholic"; mt.textContent = "Computed in this app; the day-by-day calendar couldn’t be loaded"; }
-  window.byzDayCard(d, $("hByz"), true);
+  window.byzDayCard(d, $("hByz"), "short");
 }
 async function homeReadings(d, f, r){
   const c = $("cRead"); c.innerHTML = '<div class="kicker">' + ic("book") + "Today’s Mass readings</div>";
@@ -211,8 +211,21 @@ function loadDayOF(d){ const y = d.getUTCFullYear(), md = pad(d.getUTCMonth() + 
 function rankText(r, f){
   const l = r.label || "", M = { "I Class":"Class: 1st class", "II Class":"Class: 2nd class", "III Class":"Class: 3rd class", "IV Class":"Class: 4th class" };
   if(M[l]) return M[l]; if(l === "Commemoration") return "Class: Commemoration (simple)";
-  if(l) return "Class: " + l;
-  return f === "ef" ? "Class: 4th class (ferial day)" : "Class: Weekday";
+  if(l){ const n = f === "ef" ? 0 : precNo(r, l); return "Class: " + l + (n ? " · precedence no. " + n + " of 13" : ""); }
+  if(f === "ef") return "Class: 4th class (ferial day)";
+  const n = precNo(r, ""); return "Class: Weekday" + (n ? " · precedence no. " + n + " of 13" : "");
+}
+/* The 13 numbers of the Table of Liturgical Days (Universal Norms on the Liturgical Year and the General Calendar, no. 59), for the General Roman Calendar */
+function precNo(r, l){
+  const nm = r.name || "", se = r.season || "";
+  if(/Holy Thursday|Good Friday|Holy Saturday|Easter Sunday|Resurrection|Paschal Triduum|Triduum/i.test(nm)) return 1;
+  if(/Nativity of the Lord|Christmas|Epiphany|Ascension|Pentecost|Ash Wednesday/i.test(nm) && (l === "Solemnity" || /Ash Wednesday/.test(nm))) return 2;
+  if(/Holy Week|Octave of Easter|within the Octave of Easter/i.test(nm + " " + se) && l !== "Memorial") return 2;
+  if(l === "Sunday") return /Advent|Lent|Easter/i.test(se + " " + nm) ? 2 : 6;
+  if(l === "Solemnity") return 3; if(l === "Feast of the Lord") return 5; if(l === "Feast") return 7;
+  if(l === "Memorial") return 10; if(l === "Optional Memorial") return 12;
+  if(!l){ if(/Lent/i.test(se)) return 9; if(/Octave of Christmas/i.test(nm)) return 9; if(/Advent/i.test(se) && r.date && /-12-(1[7-9]|2[0-4])$/.test(r.date)) return 9; return 13; }
+  return 0;
 }
 const RLAB = [["firstReading","First Reading"],["psalm","Responsorial Psalm"],["secondReading","Second Reading"],["gospelAcclamation","Gospel Acclamation"],["gospel","Gospel"]];
 const tlmStrip = (x) => String(x == null ? "" : x).replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").trim();
@@ -232,7 +245,7 @@ function readingBlock(label, v){
   if(!ref && /^\s*[1-3]?\s?[A-Za-z][A-Za-z .]*\s\d+[:.,]\d[\d\s,:;\-–.a-c]*$/.test(text) && text.length < 90){ ref = text; text = ""; }
   ref = String(ref).replace(/[–—]/g, "-").replace(/\.\s*$/, "").trim();
   const hasRef = ref && /\d/.test(ref);
-  return '<details class="reader rdg" open style="margin-bottom:14px"><summary style="cursor:pointer"><span class="kicker" style="display:inline">' + esc(label) + "</span>" + (ref ? ' <b>' + esc(ref) + "</b>" : "") + "</summary>" + (text ? '<div class="para">' + esc(text) + "</div>" : (hasRef ? '<div class="para rtext" data-pref="' + esc(ref) + '" data-k="' + esc(label) + '"><span class="meta">Loading the text…</span></div>' : "")) + (hasRef ? '<p><button class="ghost" data-ref="' + esc(ref) + '">' + ic("book") + " Read in the Bible</button></p>" : "") + "</details>";
+  return '<details class="reader rdg" style="margin-bottom:14px"><summary style="cursor:pointer"><span class="kicker" style="display:inline">' + esc(label) + "</span>" + (ref ? ' <b>' + esc(ref) + "</b>" : "") + "</summary>" + (text ? '<div class="para">' + esc(text) + "</div>" : (hasRef ? '<div class="para rtext" data-pref="' + esc(ref) + '" data-k="' + esc(label) + '"><span class="meta">Loading the text…</span></div>' : "")) + (hasRef ? '<p><button class="ghost" data-ref="' + esc(ref) + '">' + ic("book") + " Read in the Bible</button></p>" : "") + "</details>";
 }
 /* full text of a reading, from the Douay-Rheims (the Mass lectionary's own translation is not freely licensed) */
 async function passageText(ref, isPsalm){

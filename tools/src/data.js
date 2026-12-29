@@ -18,7 +18,7 @@ const STORES = [
   { id:"rcm", name:"Reverent Catholic Mass", site:"https://reverentcatholicmass.com/supportshop", kind:"link", cat:"Books & sacramentals", blurb:"Shop of the Reverent Catholic Mass apostolate." },
   { id:"sockreligious", name:"Sock Religious", site:"https://sockreligious.com", kind:"shopify", cat:"Apparel & socks", blurb:"Catholic socks and gifts." },
   { id:"justloveprints", name:"Just Love Prints", site:"https://justloveprints.com", kind:"shopify", cat:"Art & prints", blurb:"Catholic art prints." },
-  { id:"littlerose", name:"Little Rose Shop", site:"https://littleroseshop.com", kind:"shopify", cat:"Gifts & family", blurb:"Catholic gifts and sacramentals for families." },
+  { id:"littlerose", name:"Little Rose Shop", site:"https://thelittleroseshop.com", kind:"shopify", cat:"Gifts & family", blurb:"Catholic gifts and sacramentals for families." },
   { id:"catholiccompany", name:"The Catholic Company", site:"https://www.catholiccompany.com", kind:"link", cat:"Books & sacramentals", blurb:"Books, rosaries, gifts, devotion — and coffee." },
   { id:"familycrate", name:"Catholic Family Crate", site:"https://catholicfamilycrate.com", kind:"shopify", cat:"Family & kids", blurb:"Liturgical-year subscription crates." },
   { id:"icing", name:"Catholic Icing", site:"https://catholicicing.com", kind:"shopify", cat:"Family & kids", blurb:"Crafts, printables and books for Catholic kids." },

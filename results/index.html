@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff" id="themeColor">
+<title>Saint Anthony's Search</title>
+<link rel="icon" href="../favicon-64.png">
+<script async src="https://cse.google.com/cse.js?cx=b7f35f5535c8d4291"></script>
+<style>
+:root{
+ --blue:#4285f4;--red:#ea4335;--yellow:#fbbc05;--green:#34a853;
+ --bg:#fff;--fg:#202124;--muted:#5f6368;--line:#dadce0;--surface:#fff;
+ --link:#1a0dab;--snippet:#4d5156;--chip:#f8f9fa;--shadow:0 1px 6px rgba(32,33,36,.18)
+}
+[data-theme="dark"]{
+ color-scheme:dark;--bg:#202124;--fg:#e8eaed;--muted:#bdc1c6;
+ --line:#5f6368;--surface:#202124;--link:#8ab4f8;--snippet:#bdc1c6;
+ --chip:#303134;--shadow:0 1px 6px rgba(0,0,0,.45)
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:14px Arial,Helvetica,sans-serif}
+.topbar{display:flex;align-items:center;gap:34px;padding:20px 28px 16px;border-bottom:1px solid var(--line)}
+.brand{width:142px;flex:0 0 142px;display:flex;flex-direction:column;align-items:flex-end;text-decoration:none;user-select:none}
+.saint{font:600 19px/1.05 "Product Sans","Google Sans",Arial,sans-serif;letter-spacing:-.7px;margin-right:2%}
+.anthony{font:600 35px/.98 "Product Sans","Google Sans",Arial,sans-serif;letter-spacing:-1.3px;white-space:nowrap;margin:0}
+.blue{color:var(--blue)}.red{color:var(--red)}.yellow{color:var(--yellow)}.green{color:var(--green)}
+.search-form{width:min(690px,calc(100% - 220px));display:flex;align-items:center;gap:10px}
+.searchbox{height:46px;display:flex;align-items:center;gap:12px;flex:1;min-width:0;border:1px solid var(--line);border-radius:24px;padding:0 16px;background:var(--surface);box-shadow:var(--shadow)}
+.searchbox:focus-within{box-shadow:0 1px 8px rgba(32,33,36,.28)}
+.searchbox svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.searchbox input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--fg);font:16px Arial,sans-serif}
+.clear{border:0;background:transparent;color:var(--muted);font-size:21px;cursor:pointer;padding:3px 5px}
+.search-submit{height:42px;width:44px;flex:none;border:0;border-radius:50%;background:transparent;color:var(--blue);cursor:pointer;display:grid;place-items:center}
+.search-submit:hover{background:var(--chip)}
+.search-submit svg{width:21px;height:21px}
+.theme{margin-left:auto;flex:none;border:1px solid var(--line);border-radius:22px;background:var(--chip);color:var(--fg);padding:8px 13px;cursor:pointer;white-space:nowrap}
+.content{width:100%;max-width:none;padding:0 28px 60px 28px}
+.result-meta{min-height:48px;display:flex;align-items:center;color:var(--muted);font-size:12px}
+.results-area{width:100%;max-width:none}
+.gcse-searchresults-only{width:100%}
+/* Keep Google's result content, but give it the familiar clean Google Search spacing. */
+.gsc-control-cse{padding:0!important;border:0!important;background:transparent!important;font-family:Arial,Helvetica,sans-serif!important}
+.gsc-control-wrapper-cse{width:100%!important}
+.gsc-results-wrapper-overlay{display:none!important}
+.gsc-results{width:100%!important}
+.gsc-result{border:0!important;border-bottom:1px solid var(--line)!important;background:transparent!important;padding:17px 0!important}
+.gs-title,.gs-title *{color:var(--link)!important;font:20px/1.3 Arial,sans-serif!important;text-decoration:none!important}
+.gs-title:hover,.gs-title:hover *{text-decoration:underline!important}
+.gs-snippet{color:var(--snippet)!important;font:14px/1.55 Arial,sans-serif!important}
+.gs-visibleUrl,.gs-visibleUrl *{color:var(--muted)!important;font:12px Arial,sans-serif!important}
+.gsc-above-wrapper-area{border:0!important}
+.gsc-result-info{color:var(--muted)!important;font:12px Arial,sans-serif!important}
+.gsc-tabsArea{border-bottom:1px solid var(--line)!important}
+.gsc-tabHeader{color:var(--muted)!important;border:0!important;background:transparent!important;padding:12px 16px!important}
+.gsc-tabHeader.gsc-tabhActive{color:var(--blue)!important;border-bottom:3px solid var(--blue)!important}
+.gsc-cursor-box{margin:24px 0!important}
+.gsc-cursor-page{color:var(--link)!important;padding:8px!important}
+.gsc-webResult.gsc-result:hover{border:0!important;border-bottom:1px solid var(--line)!important;background:transparent!important}
+.gsc-table-result,.gsc-thumbnail-inside,.gsc-url-top{padding-left:0!important}
+footer{border-top:1px solid var(--line);padding:18px 28px;color:var(--muted);font-size:12px}
+@media(max-width:760px){
+ .topbar{gap:14px;padding:14px 16px;flex-wrap:wrap}
+ .brand{width:118px;flex-basis:118px}.saint{font-size:16px}.anthony{font-size:29px}
+ .search-form{order:3;width:100%}.theme{margin-left:auto}
+ .content{padding:0 18px 50px}
+}
+@media(max-width:430px){.topbar{gap:12px}.brand{width:108px;flex-basis:108px}.saint{font-size:15px}.anthony{font-size:26px}.theme{font-size:12px;padding:7px 10px}}
+.gsc-control-cse,.gsc-control-wrapper-cse,.gsc-results,.gsc-webResult.gsc-result,.gsc-table-result,.gsc-wrapper,.gsc-resultsbox-visible,.gsc-resultsRoot{width:100%!important;max-width:none!important}
+.gsc-table-cell-snippet-close{width:100%!important}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <a class="brand" href="../start/" aria-label="Saint Anthony's Search home">
+  <span class="saint"><span class="blue">S</span><span class="red">a</span><span class="yellow">i</span><span class="blue">n</span><span class="green">t</span></span>
+  <span class="anthony"><span class="blue">A</span><span class="red">n</span><span class="yellow">t</span><span class="blue">h</span><span class="green">o</span><span class="red">n</span><span class="blue">y</span><span class="green">'</span><span class="red">s</span></span>
+ </a>
+ <form class="search-form" id="searchForm" role="search">
+  <div class="searchbox">
+   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+   <input id="query" name="q" type="search" placeholder="Search Saint Anthony's" aria-label="Search">
+   <button class="clear" id="clearBtn" type="button" aria-label="Clear search">×</button>
+  </div>
+  <button class="search-submit" type="submit" aria-label="Submit search">
+   <svg viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="2"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+ </form>
+ <button class="theme" id="themeBtn" type="button">☾ Dark mode</button>
+</header>
+<div class="content">
+ <div class="result-meta">Search results powered by Google</div>
+ <div class="results-area">
+  <div class="gcse-searchresults-only"></div>
+ </div>
+</div>
+<footer>Saint Anthony's Catholic Search · Search powered by Google</footer>
+<script>
+const root=document.documentElement,themeBtn=document.getElementById('themeBtn'),meta=document.getElementById('themeColor'),input=document.getElementById('query');
+function setTheme(t){root.dataset.theme=t;themeBtn.textContent=t==='dark'?'☀ Light mode':'☾ Dark mode';meta.content=t==='dark'?'#202124':'#ffffff';try{localStorage.setItem('sa-launcher-theme',t)}catch(e){}}
+let theme='light';try{theme=localStorage.getItem('sa-launcher-theme')||'light'}catch(e){}setTheme(theme);
+themeBtn.addEventListener('click',()=>setTheme(root.dataset.theme==='dark'?'light':'dark'));
+function readQuery(){
+ let q=new URLSearchParams(location.search).get('q')||'';
+ const hash=location.hash.replace(/^#/,'');
+ const match=hash.match(/(?:^|&)gsc\.q=([^&]*)/);
+ if(match){try{q=decodeURIComponent(match[1].replace(/\+/g,' '))}catch(e){}}
+ return q;
+}
+input.value=readQuery();
+document.getElementById('clearBtn').addEventListener('click',()=>{input.value='';input.focus()});
+document.getElementById('searchForm').addEventListener('submit',e=>{
+ e.preventDefault();const q=input.value.trim();if(!q)return;
+ location.href='./?q='+encodeURIComponent(q)+'#gsc.tab=0&gsc.q='+encodeURIComponent(q);
+});
+</script>
+</body>
+</html>

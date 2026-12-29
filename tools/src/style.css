@@ -228,3 +228,9 @@ html.wide .shell{max-width:none}html.wide .layout{padding-left:clamp(10px,2vw,28
 #formBtn[aria-pressed=true]:hover{background:#ffffff26}
 .cal button .cls{display:block;font-size:10.5px;color:var(--goldtxt,var(--muted));letter-spacing:.02em;margin-top:2px}
 .posterfit{width:100%;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fff}
+
+#liveBox{margin-top:18px}#liveBox h2{margin:0 0 10px}
+#liveBox .card h3{margin:0 0 2px}
+#liveBox .card h4{margin:12px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand2,inherit);opacity:.9}
+#liveBox ul.days li{display:grid;grid-template-columns:5.5em 1fr;gap:8px;font-size:15px}
+#liveBox .card .row{margin-top:12px}

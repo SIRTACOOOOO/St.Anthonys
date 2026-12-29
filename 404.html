@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="robots" content="noindex">
+<title>Page not found · St. Anthony's Catholic Search</title>
+<style>
+:root{--bg:#faf6ec;--card:#fffdf7;--fg:#2b2118;--muted:#6f6454;--gold:#b8913f;--line:#e3d8bd;--red:#7a1f2b}
+@media(prefers-color-scheme:dark){:root{--bg:#171210;--card:#211a16;--fg:#f0e8d8;--muted:#b3a691;--gold:#d3ae5c;--line:#3a2e26;--red:#e29aa5}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:18px/1.6 Georgia,"Times New Roman",serif;padding:24px}
+main{width:min(640px,100%);text-align:center}
+.cross{color:var(--gold);font-size:34px;line-height:1;margin-bottom:6px}
+.code{font-size:clamp(64px,16vw,110px);line-height:1;color:var(--gold);letter-spacing:.04em;margin:0}
+h1{font-size:clamp(24px,5vw,32px);margin:6px 0 4px}
+.lead{color:var(--muted);margin:0 0 22px}
+.lead code{font:14px ui-monospace,Menlo,Consolas,monospace;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 6px;word-break:break-all}
+.prayer{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:14px;padding:22px 24px;text-align:left;box-shadow:0 2px 12px #0001}
+.prayer h2{margin:0 0 8px;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);text-align:center}
+.prayer p{margin:0 0 12px}.prayer p:last-child{margin:0}
+.short{text-align:center;font-style:italic;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+a.btn{display:inline-block;padding:10px 18px;border-radius:999px;border:1px solid var(--gold);color:var(--fg);text-decoration:none;font-size:16px}
+a.btn.primary{background:var(--gold);color:#fff;color:#1a140c}
+a.btn:hover{filter:brightness(1.08);text-decoration:underline}
+footer{margin-top:26px;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+  <div class="cross" aria-hidden="true">✠</div>
+  <p class="code">404</p>
+  <h1>This page is lost</h1>
+  <p class="lead">We couldn’t find <code id="where">that page</code>. Perhaps St. Anthony can help.</p>
+  <section class="prayer" aria-label="Prayer to St. Anthony for finding lost things">
+    <h2>Prayer to St. Anthony</h2>
+    <p>Saint Anthony, perfect imitator of Jesus, who received from God the special power of restoring lost things, grant that I may find what I seek. At least restore to me peace and tranquility of mind, the loss of which has afflicted me even more than the loss of the thing itself. Amen.</p>
+    <p class="short">“St. Anthony, St. Anthony, please come around; something is lost and must be found.”</p>
+  </section>
+  <div class="row">
+    <a class="btn primary" id="home" href="/">Back to the home page</a>
+    <a class="btn" id="start" href="/start/">Start page</a>
+    <a class="btn" id="mass" href="/#mass">Find a church</a>
+    <a class="btn" id="prayers" href="/#prayers">Prayers</a>
+  </div>
+  <footer>St. Anthony’s Catholic Search</footer>
+</main>
+<script>
+(function(){
+  var seg=location.pathname.split('/').filter(Boolean),base='/';
+  if(/\.github\.io$/i.test(location.hostname)&&seg.length)base='/'+seg[0]+'/';
+  document.getElementById('home').href=base;
+  document.getElementById('start').href=base+'start/';
+  document.getElementById('mass').href=base+'#mass';
+  document.getElementById('prayers').href=base+'#prayers';
+  document.getElementById('where').textContent=location.pathname+location.search;
+})();
+</script>
+</body></html>

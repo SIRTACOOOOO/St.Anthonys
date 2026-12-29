@@ -77,13 +77,17 @@ async function doFeeds() {
 
 async function doShops() {
   const old = readOld('shops.json', { items: [], status: {} }); const status = {}, fresh = [];
-  await pool(STORES.filter((s) => s.kind === 'shopify'), 4, async (s) => {
-    try {
-      const d = await jget(s.site + '/products.json?limit=100'); const ps = (d.products || []).filter((p) => p.variants && p.variants.length);
-      if (!ps.length) throw new Error('empty catalog');
-      ps.forEach((p) => { const v = p.variants[0] || {}; fresh.push({ title: p.title, price: v.price, img: (p.images && p.images[0] && p.images[0].src) || '', url: s.site + '/products/' + p.handle, store: s.id, type: p.product_type || '' }); });
-      status[s.id] = 'ok';
-    } catch (e) { status[s.id] = 'fail: ' + e.message; console.log('shop FAIL', s.name, e.message); }
+  await pool(STORES.filter((s) => s.site), 4, async (s) => {
+    const origin = new URL(s.site).origin; let got = null, why = '';
+    try { /* Shopify catalog */
+      const d = await jget(origin + '/products.json?limit=100'); const ps = (d.products || []).filter((p) => p.variants && p.variants.length);
+      if (ps.length) got = ps.map((p) => { const v = p.variants[0] || {}; return { title: p.title, price: v.price, img: (p.images && p.images[0] && p.images[0].src) || '', url: origin + '/products/' + p.handle, store: s.id, type: p.product_type || '' }; });
+    } catch (e) { why = e.message; }
+    if (!got) { try { /* WooCommerce public store API */
+      const d = await jget(origin + '/wp-json/wc/store/v1/products?per_page=40'); const ps = Array.isArray(d) ? d : [];
+      if (ps.length) got = ps.map((p) => { const mu = (p.prices && p.prices.currency_minor_unit) != null ? p.prices.currency_minor_unit : 2; const pr = p.prices && p.prices.price ? (+p.prices.price / Math.pow(10, mu)).toFixed(mu) : ''; return { title: String(p.name || '').replace(/&amp;/g, '&').replace(/&#8217;/g, '’').replace(/&#8211;/g, '–'), price: pr, img: (p.images && p.images[0] && p.images[0].src) || '', url: p.permalink, store: s.id, type: (p.categories && p.categories[0] && p.categories[0].name) || '' }; }).filter((x) => x.title && x.url);
+    } catch (e) { why = why || e.message; } }
+    if (got && got.length) { got.forEach((x) => fresh.push(x)); status[s.id] = 'ok'; } else { status[s.id] = 'fail: ' + (why || 'no catalog'); if (s.kind === 'shopify') console.log('shop FAIL', s.name, why); }
   });
   const items = fresh.concat(old.items.filter((p) => status[p.store] !== 'ok' && STORES.some((s) => s.id === p.store)));
   write('shops.json', { updated: now, items, status }); manifest.shops = { updated: now, products: items.length, stores_ok: Object.values(status).filter((v) => v === 'ok').length };

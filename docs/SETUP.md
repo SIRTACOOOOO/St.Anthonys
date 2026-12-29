@@ -183,3 +183,53 @@ In the Byzantine Catholic view, the Calendar and Readings pages show the day's f
 ## v49: Find a Church map
 
 The USCCB page refuses to be shown inside other sites, so Find a Church draws its own map (Leaflet + OpenStreetMap). Gold pins are parishes with Mass times from MassTimes.org (the data behind the USCCB map); green pins are Catholic churches from OpenStreetMap. The "USCCB Mass times map" button still opens the real USCCB page in a new tab.
+
+
+## v50 changes
+
+- **Find a Church:** the MassTimes.org map is now the default (it loads inside the page). Pop-ups and redirects from it are blocked (iframe sandbox); a website cannot remove ads inside another site's page, so use a browser ad blocker for that. The map with church pins is a button above the map. Green pins now show any times saved in OpenStreetMap, plus links to look up times.
+- Byzantine front page no longer shows readings; reading dropdowns start closed.
+- Feast class now also shows the precedence number (1 to 13) from the Table of Liturgical Days.
+- Shops: Little Rose Shop link fixed; Catholic Icing, TAN, Proud Catholic Company and Black Monk Rosaries are link-only (their catalogs would not load). Link-only stores are in the store menu and have a "Search products" button (Google search of that store).
+- Traditional Mass: full Prayers at the foot of the altar (Psalm 42, Confiteor, Misereatur, Indulgentiam, versicles, Aufer a nobis, Oramus te).
+
+## v51 changes
+
+- Byzantine front page: readings are back as a short list of Bible references (tap one to read it); the Readings page has the full text.
+- The FishEaters / own-search-engine card, Settings field and Home button were removed. "Search here" on Hub sites still works (Google site search).
+- Shops: the scheduled update (Actions, "shops" job) now tries each store's Shopify catalog and then its WooCommerce store API, so more stores can list products. Run "Update data" once. Stores with no public catalog stay link-only with a "Search products" button.
+- Find a Church: if the MassTimes.org parish data doesn't load for the pins map, the note says why.
+
+## v53 changes
+
+- Find a Church: the list under the search is now a full "Churches and times near you" list in the MassTimes style: name, distance, city, rite and language, phone, address, directions note, then Mass, Adoration, Confession and Devotions by day. It reads more field names, so it should cope with the real MassTimes data. It still depends on the MassTimes data service answering; if not, the note says why.
+
+## v55 changes
+
+- Find a Church: the MassTimes.org map is the only map; the "Churches and Mass times near you" list sits right below it (Mass, Adoration, Confession, Devotions by day). The OpenStreetMap pins map, the USCCB button and the Mass/Confession/Adoration chips were removed. The OpenStreetMap list only appears if the MassTimes list cannot load.
+
+## v56 changes
+
+- Find a Church: the MassTimes.org map is inside a dropdown that starts closed.
+- New pages `start/` and `results/` (the Google-style start page, and the Google Programmable Search results page with its normal Google look, engine b7f35f5535c8d4291). Tiles on the start page open the matching page of the main site.
+
+## v57 changes
+
+- `results/` now looks like a normal search results page (logo, search pill, "All" tab, Google-style results, follows light or dark mode) while still using your Google Programmable Search engine.
+
+## v58 changes
+
+- Find a Church: the map (in the closed dropdown) is an OpenStreetMap map again, but every pin and the times in its popup come from MassTimes.org, the same data as the list below it. The embedded MassTimes.org page is gone.
+- `results/` is your version of the results page, full width, with the search-box text now filled in from the address.
+
+## v59 changes
+
+- Find a Church: the distance is now a number you type (default 25 miles, 1 to 200). The list and the map pins only show churches within that distance.
+
+## v60 changes
+
+- Added `404.html`: a "page not found" page with the prayer to St. Anthony for finding lost things. GitHub Pages shows it automatically for missing pages. (The simple localhost server does not; open /404.html to see it.)
+
+## v61 changes
+
+- Blue icon for Marian feast days: the St. Anthony picture (`icons/anthony-blue.svg`) and the medal icon (tab icon, home-screen icon, header) turn blue on days the site uses the blue Marian theme.

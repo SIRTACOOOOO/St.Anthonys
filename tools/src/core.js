@@ -171,7 +171,8 @@ async function share(title, text, hash, custom){
 const ICON_COL = {
   green:{ tile:"#183b36", ink:"#14302b", disc:"#d9b76c", ring:"#c9a45c", cross:"#f5eedf", dot:"#d6b36e" }, violet:{ tile:"#40285f", ink:"#2e1c47", disc:"#d9b76c", ring:"#c9a45c", cross:"#f5eedf", dot:"#d6b36e" },
   rose:{ tile:"#8a3f63", ink:"#5f2644", disc:"#e2c27a", ring:"#d2ae66", cross:"#f8eee4", dot:"#e2c27a" }, red:{ tile:"#7a1f24", ink:"#52141a", disc:"#d9b76c", ring:"#c9a45c", cross:"#f5eedf", dot:"#d6b36e" },
-  white:{ tile:"#efe6cf", ink:"#5b4417", disc:"#d9b76c", ring:"#b8913f", cross:"#5b4417", dot:"#b8913f" }, black:{ tile:"#1c1c1f", ink:"#18181a", disc:"#cfae66", ring:"#b8913f", cross:"#f0e8d6", dot:"#cfae66" }
+  white:{ tile:"#efe6cf", ink:"#5b4417", disc:"#d9b76c", ring:"#b8913f", cross:"#5b4417", dot:"#b8913f" }, black:{ tile:"#1c1c1f", ink:"#18181a", disc:"#cfae66", ring:"#b8913f", cross:"#f0e8d6", dot:"#cfae66" },
+  blue:{ tile:"#1f3f7a", ink:"#142c58", disc:"#d9b76c", ring:"#c9a45c", cross:"#f5f7ff", dot:"#d6b36e" }
 };
 const MEDAL_MASK = "data:image/png;base64,/*MASK*/";
 let maskImg = null;
