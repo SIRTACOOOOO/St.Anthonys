@@ -214,13 +214,18 @@
       if(same(d, D.asc)) out.holy = "Holy day of obligation: The Ascension (in many US dioceses transferred to the following Sunday — check your diocese)";
       const ic8 = Liturgy.U(y, 12, 8); const icDay = ic8.getUTCDay() === 0 ? Liturgy.add(ic8, 1) : ic8; if(same(d, icDay)) out.holy = "Holy day of obligation: The Immaculate Conception" + (ic8.getUTCDay() === 0 ? " (transferred from Sunday)" : "");
     } else {
-      const ember = emberDays(y).some((e) => same(e, d)); const vig = [1224, 814, 1031].includes(md) || same(d, Liturgy.add(D.pent, -1));
-      if(wd === 0){ out.fast = ""; } else {
-        if(same(d, D.ash)){ out.fast = "Fast and abstinence"; out.abst = " "; }
-        else if(inLent){ out.fast = "Fast day (Lent)"; if(wd === 5) out.abst = "Abstinence from meat"; }
-        if(!out.fast && ember){ out.fast = "Ember day — fast"; }
-        if(!out.fast && vig){ out.fast = "Vigil — fast"; }
-        if(wd === 5 || ember || vig || same(d, D.ash)) out.abst = same(d, D.ash) ? "Abstinence from meat" : "Abstinence from meat";
+      /* Traditional rules (1917 Code, canons 1250-1254, as kept in 1962). Full fish = complete abstinence; half fish = partial abstinence (meat once a day, at the principal meal). */
+      const ember = emberDays(y).some((e) => same(e, d)), pentVig = same(d, Liturgy.add(D.pent, -1)), fullVig = md === 1224 || md === 814;
+      const FULL = "Abstinence from meat (complete)", PART = "Partial abstinence: meat once a day, at the principal meal";
+      if(wd !== 0){
+        if(same(d, D.ash)){ out.fast = "Fast and abstinence"; out.abst = FULL; }
+        else if(same(d, D.gf)){ out.fast = "Fast and abstinence"; out.abst = FULL; }
+        else if(same(d, Liturgy.add(D.E, -1))){ out.fast = "Fast day (Holy Saturday)"; out.abst = PART; out.part = true; }
+        else if(inLent){ out.fast = "Fast day (Lent)"; if(wd === 5) out.abst = FULL; else { out.abst = PART; out.part = true; } }
+        else if(ember){ out.fast = "Ember day — fast"; if(wd === 5) out.abst = FULL; else { out.abst = PART; out.part = true; } }
+        else if(fullVig){ out.fast = "Vigil — fast"; out.abst = FULL; }
+        else if(pentVig){ out.fast = "Vigil of Pentecost — fast"; out.abst = PART; out.part = true; }
+        else if(wd === 5){ out.abst = FULL; }
       }
       const holy = { 1225:"The Nativity", 101:"The Circumcision", 106:"The Epiphany", 319:"St. Joseph", 629:"Sts. Peter and Paul", 815:"The Assumption", 1101:"All Saints", 1208:"The Immaculate Conception" }[md]; if(holy) out.holy = "Holy day of obligation: " + holy; if(same(d, D.asc)) out.holy = "Holy day of obligation: The Ascension"; if(same(d, D.cc)) out.holy = "Holy day of obligation: Corpus Christi";
       if(wd === 0) out.holy = out.holy || "Sunday — Mass obligation";
@@ -233,7 +238,7 @@
   function julianPascha(y){ const a = y % 4, b = y % 7, c = y % 19, dd = (19 * c + 15) % 30, e = (2 * a + 4 * b - dd + 34) % 7, mo = Math.floor((dd + e + 114) / 31), da = ((dd + e + 114) % 31) + 1; return Liturgy.add(Liturgy.U(y, mo, da), 13); }
   const MEL_FEASTS = { "1-1":["Circumcision of the Lord; St. Basil the Great","Major feast"], "1-6":["Theophany of Our Lord (Holy Baptism)","Great Feast (class 1)"], "1-7":["Synaxis of St. John the Baptist",""], "1-17":["St. Anthony the Great",""], "1-18":["Sts. Athanasius and Cyril of Alexandria",""], "1-25":["St. Gregory the Theologian",""], "1-30":["Three Great Hierarchs: Basil, Gregory, John Chrysostom",""], "2-2":["Encounter (Presentation) of Our Lord in the Temple","Great Feast (class 1)"], "3-25":["Annunciation to the Theotokos","Great Feast (class 1)"], "4-23":["Great Martyr George",""], "4-25":["St. Mark the Evangelist",""], "4-30":["St. James, brother of St. John",""], "5-21":["Sts. Constantine and Helen",""], "6-24":["Nativity of St. John the Baptist","Major feast"], "6-29":["Holy Apostles Peter and Paul","Major feast"], "8-6":["Transfiguration of Our Lord","Great Feast (class 1)"], "8-15":["Dormition (Falling Asleep) of the Theotokos","Great Feast (class 1)"], "8-29":["Beheading of St. John the Baptist",""], "9-1":["Beginning of the Church Year (Indiction)",""], "9-8":["Nativity of the Theotokos","Great Feast (class 1)"], "9-14":["Universal Exaltation of the Precious and Life-giving Cross","Great Feast (class 1)"], "9-26":["St. John the Theologian",""], "10-1":["Protection of the Theotokos",""], "10-18":["St. Luke the Evangelist",""], "10-23":["St. James, brother of the Lord",""], "10-26":["Great Martyr Demetrius",""], "11-8":["Synaxis of the Archangel Michael and the Angelic Powers",""], "11-13":["St. John Chrysostom",""], "11-14":["St. Philip the Apostle",""], "11-21":["Entrance of the Theotokos into the Temple","Great Feast (class 1)"], "11-25":["Great Martyr Catherine",""], "11-30":["St. Andrew the First-Called",""], "12-4":["Great Martyr Barbara",""], "12-6":["St. Nicholas of Myra",""], "12-12":["St. Spyridon",""], "12-25":["Nativity of Our Lord Jesus Christ","Great Feast (class 1)"], "12-26":["Synaxis of the Theotokos",""], "12-27":["Protomartyr and Archdeacon Stephen",""] };
   function melPascha(y, how){ return how === "julian" ? julianPascha(y) : Liturgy.easter(y); }
-  function melHow(){ try { return localStorage.getItem("sa_pasch") === "julian" ? "julian" : "latin"; } catch(e){ return "latin"; } }
+  function melHow(){ if(S.byz !== "mel") return "latin"; try { return localStorage.getItem("sa_pasch") === "julian" ? "julian" : "latin"; } catch(e){ return "latin"; } }
   const MEL_MOV = { "-70":["Sunday of the Publican and the Pharisee",""], "-63":["Sunday of the Prodigal Son",""], "-57":["Saturday of Souls (Meatfare)",""], "-56":["Meatfare Sunday — the Last Judgment",""], "-49":["Cheesefare Sunday — Forgiveness Sunday",""], "-48":["Clean Monday — the Great Fast begins",""], "-42":["First Sunday of the Great Fast — Triumph of Orthodoxy",""], "-35":["Second Sunday of the Great Fast — St. Gregory Palamas",""], "-28":["Third Sunday of the Great Fast — Veneration of the Cross",""], "-21":["Fourth Sunday of the Great Fast — St. John Climacus",""], "-14":["Fifth Sunday of the Great Fast — St. Mary of Egypt",""], "-8":["Lazarus Saturday",""], "-7":["Palm Sunday — Entrance of the Lord into Jerusalem","Great Feast"], "-3":["Great and Holy Thursday",""], "-2":["Great and Holy Friday",""], "-1":["Great and Holy Saturday",""], "0":["HOLY PASCHA — the Resurrection of Our Lord","Feast of Feasts"], "7":["Thomas Sunday (Antipascha)",""], "14":["Sunday of the Myrrh-bearing Women",""], "21":["Sunday of the Paralytic",""], "24":["Mid-Pentecost",""], "28":["Sunday of the Samaritan Woman",""], "35":["Sunday of the Man Born Blind",""], "39":["Ascension of Our Lord","Great Feast"], "42":["Sunday of the Holy Fathers of the First Council of Nicaea",""], "48":["Saturday of Souls (Pentecost eve)",""], "49":["Pentecost — Descent of the Holy Spirit","Great Feast"], "50":["Monday of the Holy Spirit",""], "56":["Sunday of All Saints",""] };
   const MEL_FIX = { "1-5":["Vigil of Theophany (fast day)",""], "12-24":["Vigil of the Nativity (fast day)",""], "8-1":["Dormition Fast begins; Procession of the Cross",""], "8-14":["Dormition Fast ends (Forefeast of the Dormition)",""], "11-15":["Nativity Fast (St. Philip’s Fast) begins",""], "6-28":["Apostles’ Fast ends",""] };
   function melFast(y, how){ const P = melPascha(y, how); return [["Great Fast (Holy Forty Days)", Liturgy.add(P, -48), Liturgy.add(P, -1)], ["Apostles’ Fast", Liturgy.add(P, 57), Liturgy.U(y, 6, 28)], ["Dormition Fast", Liturgy.U(y, 8, 1), Liturgy.U(y, 8, 14)], ["Nativity Fast (St. Philip’s Fast)", Liturgy.U(y, 11, 15), Liturgy.U(y, 12, 24)]].filter((r) => r[2] >= r[1]); }
@@ -262,18 +267,33 @@
   }
   const byzNotes = (desc) => String(desc || "").split("\n").map((x) => x.trim()).filter((x) => x && !/^readings:$/i.test(x) && !/:$/.test(x) && !/^(Matins )?(Epistle|Gospel|Old Testament|Reading)/i.test(x) && !/^Readings, saints, feasts/i.test(x)).join("\n");
   window.byzFeed = () => loadByz();
-  window.byzTitle = async function(d){ const j = await loadByz(); const L = j && j.days[byzKeyOf(d)]; return L && L.length ? L : null; };
+  const byzMel = () => S.byz === "mel";
+  window.byzChurch = () => byzMel() ? "mel" : "ru";
+  window.byzLabel = () => "Byzantine Catholic (" + (byzMel() ? "Melkite" : "Ruthenian") + ")";
+  window.byzTitle = async function(d){
+    const j = await loadByz(); const L = j && j.days[byzKeyOf(d)], feed = L && L.length ? L : null;
+    if(!byzMel()) return feed;
+    const m = melDay(d, melHow()).filter((x) => !x.fast).map((x) => ({ t:x.name, d:"" }));
+    if(m.length) return m;
+    return melHow() === "julian" ? null : feed;
+  };
   window.byzDayCard = async function(d, el, full){
     if(!el) return; el.innerHTML = '<div class="meta">Loading the Byzantine calendar…</div>';
-    const j = await loadByz(); const L = j && j.days[byzKeyOf(d)];
+    const j = await loadByz(); let L = j && j.days[byzKeyOf(d)];
+    const julianMel = byzMel() && melHow() === "julian";
+    if(julianMel) L = null;
     const links = '<p class="meta">More: <a href="https://www.byzantinecatholiclouisiana.com/pray.html" target="_blank" rel="noopener">Byzantine Catholic Louisiana: Pray ↗</a> · <a href="https://mci.archpitt.org/Lectionary.html" target="_blank" rel="noopener">Cantor Institute lectionary ↗</a> · <a href="https://mci.archpitt.org/LiturgicalCalendar.html" target="_blank" rel="noopener">Cantor Institute calendar ↗</a> · <a href="https://ssjc.uk/liturgical-calendar/" target="_blank" rel="noopener">SSJC calendar ↗</a></p>';
-    const src = '<p class="meta">From the church-year calendar of Byzantine Catholic Louisiana (Ruthenian usage, Pascha by the Latin date)' + (j && j.updated ? ", saved " + esc(String(j.updated).slice(0, 10)) : "") + ".</p>";
+    const src = '<p class="meta">' + (byzMel() ? "Readings follow the Byzantine lectionary the Melkite and Ruthenian churches share (from the Byzantine Catholic Louisiana calendar, Pascha by the Latin date). Feast names and fasts are the Melkite calendar computed in this app." : "From the church-year calendar of Byzantine Catholic Louisiana (Ruthenian usage, Pascha by the Latin date)") + (j && j.updated ? ", saved " + esc(String(j.updated).slice(0, 10)) : "") + ".</p>";
+    if(julianMel){
+      const q = encodeURIComponent("Melkite daily readings " + longDate(d)), jl = '<a class="ghost" target="_blank" rel="noopener" href="https://www.google.com/search?q=' + q + '">Search Melkite readings ↗</a> <a class="ghost" target="_blank" rel="noopener" href="https://www.mliles.com/melkite/readingsyear.shtml">Gospel order for the year ↗</a>';
+      el.innerHTML = full === "short" ? '<div class="meta">Pascha is set to the Julian date, so readings aren’t filled in here. ' + jl + "</div>" : '<div class="card" style="margin-bottom:16px"><div class="kicker">' + esc(window.byzLabel()) + '</div><div class="meta">Pascha is set to the Julian date (Settings → Byzantine church). The readings in this app follow the Latin-date calendar, so they would be wrong for this day. Switch Pascha to the Latin date in Settings, or look them up here.</div><div class="row" style="margin-top:8px">' + jl + "</div></div>"; return;
+    }
     if(!(L && L.length)){ el.innerHTML = '<div class="card" style="margin-bottom:16px"><div class="kicker">Byzantine Catholic</div><div class="meta">The day-by-day Byzantine calendar has no entry for this date' + (j ? "" : " (it couldn’t be loaded right now)") + ". The feasts and fasts in the Byzantine card on the Calendar page are computed in this app.</div>" + links + "</div>"; return; }
     if(full === "short"){
       let h = ""; L.forEach((e) => { let g = null; byzReadings(e.d).forEach((r) => { if(r.g !== g){ g = r.g; if(g) h += '<div class="meta" style="margin-top:8px">' + esc(g) + "</div>"; } h += "<div><b>" + esc(r.label) + ':</b> <button class="ghost" data-ref="' + esc(r.ref) + '">' + esc(r.ref) + "</button></div>"; }); });
       el.innerHTML = h || '<span class="meta">No readings are listed for today. Open “All readings”.</span>'; el.querySelectorAll("[data-ref]").forEach((b) => b.onclick = () => go("bible", b.dataset.ref)); return;
     }
-    if(!full){ el.innerHTML = '<div class="card" style="margin-bottom:16px"><div class="kicker">Byzantine Catholic · day by day</div>' + byzHTML(L) + src + links + "</div>"; return; }
+    if(!full){ el.innerHTML = '<div class="card" style="margin-bottom:16px"><div class="kicker">' + esc(window.byzLabel()) + ' · day by day</div>' + byzHTML(L) + src + links + "</div>"; return; }
     let h = "";
     L.forEach((e) => { const rd = byzReadings(e.d), note = byzNotes(e.d); if(note) h += '<div class="card" style="margin-bottom:16px"><div class="kicker">' + esc(e.t) + '</div><p style="margin:0">' + esc(note).replace(/\n/g, "<br>") + "</p></div>";
       let g = null; rd.forEach((r) => { if(r.g !== g){ g = r.g; if(g) h += '<h3 style="margin:14px 0 4px">' + esc(g) + "</h3>"; } h += readingBlock(r.label, { reference:r.ref }); }); });
@@ -299,8 +319,8 @@
         rows += '<div class="item" style="cursor:default"><span><b>' + L.map((x) => (x.cls === "Great Feast" || x.cls === "Feast of Feasts" ? "<strong>" + esc(x.name) + "</strong> (" + esc(x.cls) + ")" : esc(x.name) + (x.cls ? " (" + esc(x.cls) + ")" : ""))).join("; ") + "</b><small>" + f(d) + "</small></span></div>"; }
       months += '<details' + (m === new Date().getMonth() && y === new Date().getFullYear() ? " open" : "") + '><summary><b>' + Liturgy.MON[m] + "</b></summary><div class=\"list\">" + (rows || '<div class="meta">No major observances listed.</div>') + "</div></details>";
     }
-    return '<details class="card" style="margin-top:16px"><summary><b>Byzantine Catholic (Melkite) liturgical calendar — ' + y + '</b></summary>' +
-      '<p class="meta" style="margin-top:8px">Pascha counted by: <button class="chip" id="melLat" aria-pressed="' + (how === "latin") + '">Latin (Gregorian) date — ' + f(PL) + '</button> <button class="chip" id="melJul" aria-pressed="' + (how === "julian") + '">Julian date — ' + f(PJ) + '</button></p>' +
+    return '<details class="card" style="margin-top:16px"><summary><b>' + esc(window.byzLabel()) + ' liturgical calendar — ' + y + '</b></summary>' +
+      (S.byz !== "mel" ? '<p class="meta" style="margin-top:8px">Ruthenian usage counts Pascha by the Latin date (' + f(PL) + '). To use the Melkite calendar, or to count Pascha by the Julian date, change Settings → Byzantine church.</p>' : '<p class="meta" style="margin-top:8px">Pascha counted by: <button class="chip" id="melLat" aria-pressed="' + (how === "latin") + '">Latin (Gregorian) date — ' + f(PL) + '</button> <button class="chip" id="melJul" aria-pressed="' + (how === "julian") + '">Julian date — ' + f(PJ) + '</button></p>') +
       '<h4 style="margin:12px 0 4px">Fasts</h4><div class="list">' + fasts + '</div>' +
       '<h4 style="margin:14px 0 4px">The year, month by month</h4><p class="meta">Pascha and the twelve Great Feasts are in bold. Fixed feasts use the Revised Julian calendar, so they fall on the same dates as the Roman calendar.</p>' + months +
       '<p class="meta" style="margin-top:12px">Compare with the <a href="https://www.byzcath.org/index.php/resources/2025-liturgical-calendar" target="_blank" rel="noopener">byzcath calendar ↗</a> and the <a href="https://ephx.org/byzantine-catholic-liturgical-calendar" target="_blank" rel="noopener">Eparchy of Phoenix calendar ↗</a>. Saints’ days are a short list written from memory; your eparchy’s calendar is the authority.</p>' +
@@ -308,9 +328,9 @@
   }
   function calExtras(root){
     const f = form(); const sel = calSel; const o = obligations(sel, f); const card = root.querySelector(".card .kicker") && root.querySelector("#cRead").closest(".card");
-    if(card){ const lines = [o.fast && "<b>Fast:</b> " + esc(o.fast), o.abst && o.abst.trim() && "<b>Abstinence:</b> " + esc(o.abst), o.holy && "<b>" + esc(o.holy) + "</b>"].filter(Boolean); if(lines.length) card.querySelector("h2").insertAdjacentHTML("afterend", '<div class="note" style="margin:8px 0">' + lines.join("<br>") + "</div>"); }
+    if(card){ const lines = [o.fast && "<b>Fast:</b> " + esc(o.fast), o.abst && o.abst.trim() && "<b>Abstinence:</b> " + esc(o.abst), o.holy && "<b>" + esc(o.holy) + "</b>"].filter(Boolean); if(lines.length) card.querySelector("h2").insertAdjacentHTML("afterend", '<div class="note" style="margin:8px 0">' + (kind() !== "ec" ? '<div style="margin-bottom:4px">' + obligBadge(o, 18) + "</div>" : "") + lines.join("<br>") + "</div>"); }
     const y = calMon.getUTCFullYear();
-    root.insertAdjacentHTML("beforeend", '<details class="card" style="margin-top:16px"><summary><b>Fasting, abstinence and holy days — ' + y + " (" + (f === "ef" ? "Traditional" : "New order, US") + ')</b></summary><div class="list" style="margin-top:8px">' + yearList(y, f).map((x) => '<div class="item" style="cursor:default"><span><b>' + Liturgy.MON[x[0].getUTCMonth()].slice(0, 3) + " " + x[0].getUTCDate() + "</b> <small>" + esc([x[1].holy, x[1].fast, x[1].abst && x[1].abst.trim()].filter(Boolean).join(" · ")) + "</small></span></div>").join("") + '</div><p class="meta">Every Friday outside Lent is also a day of penance (abstain from meat in the Traditional calendar). Sundays are never fast days. Please check your diocese for local rules; these dates were compiled from the general law and may need proofreading.</p></details>' +
+    root.insertAdjacentHTML("beforeend", '<details class="card" style="margin-top:16px"><summary><b>Fasting, abstinence and holy days — ' + y + " (" + (f === "ef" ? "Traditional" : "New order, US") + ')</b></summary><div class="list" style="margin-top:8px">' + yearList(y, f).map((x) => '<div class="item" style="cursor:default"><span><b>' + Liturgy.MON[x[0].getUTCMonth()].slice(0, 3) + " " + x[0].getUTCDate() + "</b> <small>" + obligBadge(x[1], 13) + " " + esc([x[1].holy, x[1].fast, x[1].abst && x[1].abst.trim()].filter(Boolean).join(" · ")) + "</small></span></div>").join("") + '</div><p class="meta">Every Friday outside Lent is also a day of penance (abstain from meat in the Traditional calendar). Sundays are never fast days. Please check your diocese for local rules; these dates were compiled from the general law and may need proofreading.</p></details>' +
       '<div class="card" style="margin-top:16px"><h3>Print this month</h3><p class="meta">A one-page printable list of every day in ' + Liturgy.MON[calMon.getUTCMonth()] + " " + y + ", with both the New order and Traditional calendars.</p><div class=\"row\"><button class=\"ghost\" id=\"cPrint\">" + ic("article") + " Print month (both calendars)</button><button class=\"ghost\" id=\"cPrintY\">Print the whole year</button></div></div>");
     root.insertAdjacentHTML("beforeend", easternCard(y));
     const pc = (v) => { try { localStorage.setItem("sa_pasch", v); } catch(e){} drawCal(root); };

@@ -368,8 +368,8 @@ function prayerCard(p){
 }
 const prText = (id) => { const p = PRAYERS.find((x) => x.id === id); return p ? (PR.lang === "la" && p.la ? p.la : p.en) : ""; };
 function prGroup(id, title, inner, note, force){ const open = force || PR.g.has(id); return '<details class="card bkgrp prgrp" data-g="' + id + '"' + (open ? " open" : "") + "><summary><b>" + title + "</b>" + (note ? ' <span class="meta">' + note + "</span>" : "") + "</summary>" + inner + "</details>"; }
-const KIND_NAME = { of:"New Mass (Ordinary Form)", ef:"Traditional Latin Mass (1962)", ec:"Melkite Divine Liturgy (Byzantine)" };
-const KIND_SHORT = { of:"New Mass", ef:"Traditional Latin Mass", ec:"Melkite Divine Liturgy" };
+const KIND_NAME = { of:"New Mass (Ordinary Form)", ef:"Traditional Latin Mass (1962)", get ec(){ return (S.byz === "mel" ? "Melkite" : "Ruthenian") + " Divine Liturgy (Byzantine)"; } };
+const KIND_SHORT = { of:"New Mass", ef:"Traditional Latin Mass", get ec(){ return (S.byz === "mel" ? "Melkite" : "Ruthenian") + " Divine Liturgy"; } };
 const kindSwitch = (what) => '<div class="row kindrow" style="margin:6px 0 12px;flex-wrap:wrap"><span class="meta">Showing: <b>' + KIND_NAME[PR.kind || "of"] + "</b></span>" + KINDS_ON().filter((k) => k !== (PR.kind || "of")).map((k) => '<button class="ghost" data-kind="' + k + '">Switch to the ' + KIND_SHORT[k] + "</button>").join("") + "</div>";
 const langSwitch = () => '<div class="chips"><button class="chip" data-l="en" aria-pressed="' + (PR.lang !== "la") + '">English</button><button class="chip" data-l="la" aria-pressed="' + (PR.lang === "la") + '">Latin</button></div>';
 function massHTML(){
@@ -380,10 +380,42 @@ function massHTML(){
     m.slice(4).forEach((t) => { if(t === "readings") h += '<p><a class="ghost" href="#readings">Today’s readings</a></p>'; else if(t === "credo" || t === "pater"){ const id = MASS_REF[t]; h += '<div class="para">' + esc(prText(id)) + "</div>"; } else if(/^bible:/.test(t)) h += '<p><a class="ghost" href="#' + esc(t) + '">Read it in the Bible</a></p>'; else if(/℣/.test(t)) h += '<div class="para">' + esc(t) + "</div>"; });
     return h + "</div>"; }).join("") + (PR.kind === "ec" ? '<p class="meta">' + esc(MASS_NOTE_EC) + '</p>' : PR.kind === "of" ? '<p class="meta">' + esc(MASS_NOTE_OF) + ' <a href="https://www.usccb.org/prayer-and-worship/the-mass" target="_blank" rel="noopener">USCCB: The Mass ↗</a></p>' : '<p class="meta">Latin text of the 1962 Missal with a traditional English rendering. The Canon is prayed silently by the priest.</p>');
 }
+
+/* ---- Divine Office (Traditional, 1960 rubrics): the hour is read from Divinum Officium and shown here ---- */
+const OFFICE_CMD = { Matins:"Matutinum", Lauds:"Laudes", Prime:"Prima", Terce:"Tertia", Sext:"Sexta", None:"Nona", Vespers:"Vesperae", Compline:"Completorium" };
+const ofIso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+function doOfficeUrl(iso, hr){ const [y, m, d] = iso.split("-"); return "https://www.divinumofficium.com/cgi-bin/horas/officium.pl?date1=" + m + "-" + d + "-" + y + "&date=" + m + "-" + d + "-" + y + "&command=pray" + OFFICE_CMD[hr] + "&version=" + encodeURIComponent("Rubrics 1960 - 1960") + "&lang1=Latin&lang2=English&votive=Hodie"; }
+function officeReader(){
+  const iso = PR.ofd || ofIso(new Date());
+  return langSwitch() + '<div class="row" style="flex-wrap:wrap;margin:8px 0"><input class="f" type="date" id="ofDate" value="' + iso + '" aria-label="Date" style="width:auto"><span class="meta">Day and rubrics: 1960 (the 1962 Missal’s calendar)</span></div><div class="chips" id="ofHours">' + OFFICE_EF.map((h) => '<button class="chip" data-ofhr="' + h[0] + '" aria-pressed="' + (PR.ofh === h[0]) + '">' + esc(h[0]) + "</button>").join("") + '</div><div id="ofOut" style="margin-top:10px">' + (PR.ofh ? "" : '<p class="meta">Choose an hour to read it here, for the date above.</p>') + "</div>";
+}
+function officeClean(td){
+  const RED = /^(red|#?f00|#?ff0000|#?c00|#?cc0000|#?b22222|#?dc143c|#?800000|#?a00|#?990000|#?8b0000)$/i;
+  const walk = (n) => { let h = ""; n.childNodes.forEach((c) => { if(c.nodeType === 3) h += esc(c.nodeValue.replace(/\s+/g, " ")); else if(c.nodeType === 1){ const t = c.tagName.toLowerCase(); if(t === "br") h += "<br>"; else if(t === "i" || t === "em") h += "<i>" + walk(c) + "</i>"; else if(t === "b" || t === "strong") h += "<b>" + walk(c) + "</b>"; else if(t === "font" && RED.test((c.getAttribute("color") || "").trim())) h += '<span class="rub">' + walk(c) + "</span>"; else if(/^(p|div|h[1-6]|li|center)$/.test(t)) h += "<br>" + walk(c) + "<br>"; else if(t === "a" || t === "img" || t === "input" || t === "select") h += t === "a" ? walk(c) : ""; else h += walk(c); } }); return h; };
+  const html = walk(td).replace(/(<br>\s*){3,}/g, "<br><br>").replace(/^(\s|<br>)+|(\s|<br>)+$/g, ""); return { html, text:html.replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").trim() };
+}
+function parseOffice(html){
+  const doc = new DOMParser().parseFromString(html, "text/html"); doc.querySelectorAll("script,style,form,select,input,button,noscript,link,meta").forEach((e) => e.remove());
+  const rows = [...doc.querySelectorAll("tr")].filter((tr) => !tr.querySelector("tr")), out = [];
+  rows.forEach((tr) => { const cells = [...tr.children].filter((c) => /^t[dh]$/i.test(c.tagName)).map(officeClean).filter((x) => x.text.length > 1); if(cells.length) out.push(cells); });
+  return out;
+}
+async function loadOffice(hr){
+  const out = $("ofOut"); if(!out) return; PR.ofh = hr; const iso = PR.ofd || ofIso(new Date());
+  document.querySelectorAll("#ofHours [data-ofhr]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ofhr === hr));
+  const url = doOfficeUrl(iso, hr), link = '<p class="row" style="flex-wrap:wrap"><a class="ghost" target="_blank" rel="noopener" href="' + url + '">' + ic("external") + " Open this hour on Divinum Officium</a></p>";
+  out.innerHTML = '<div class="empty">Loading ' + esc(hr) + "…</div>";
+  let html = null; try{ html = await memo("office" + iso + hr, () => getText(url, { ms:30000, check:(t) => t.length > 2500 && !/just a moment|cf-browser-verification|challenge-platform/i.test(t.slice(0, 3000)) })); }catch(e){}
+  if(PR.ofh !== hr || !$("ofOut")) return;
+  if(!html){ out.innerHTML = '<div class="err">This hour couldn’t be loaded here. Divinum Officium doesn’t let other websites read it directly, and the backup route didn’t answer. Open it on their site; it always works in your own browser.</div>' + link; return; }
+  const rows = parseOffice(html); const la = PR.lang === "la";
+  if(!rows.length){ out.innerHTML = '<div class="err">The hour loaded, but I couldn’t sort its text out. Open it on Divinum Officium.</div>' + link; return; }
+  out.innerHTML = '<div class="reader">' + rows.map((cells) => { const c = cells.length > 1 ? (la ? cells[0] : cells[1]) : cells[0]; return '<div class="para" style="margin-bottom:10px">' + c.html + "</div>"; }).join("") + "</div>" + '<p class="meta">Text: Divinum Officium (open source). Psalms and prayers are read there for the date and rubrics above.</p>' + link;
+}
 function officeHTML(){
   if(PR.kind === "ec") return kindSwitch() + '<p class="meta">Eastern Catholics pray the daily cycle from the Horologion (Book of Hours): ' + OFFICE_EC.map((x) => "<b>" + esc(x[0]) + "</b> — " + esc(x[1])).join("; ") + '.</p><p class="meta">Free texts: <a href="https://www.oca.org/liturgics" target="_blank" rel="noopener">OCA Liturgics ↗</a></p>';
   const hrs = PR.kind === "ef" ? OFFICE_EF : OFFICE_OF; const lk = OFFICE_LINKS[PR.kind];
-  return kindSwitch() + '<p class="meta">The Divine Office is the Church’s daily prayer, built mainly from the Psalms. ' + (PR.kind === "ef" ? "The traditional Roman Breviary has eight hours." : "The Liturgy of the Hours has five hours.") + '</p><div class="list">' + hrs.map((h) => '<div class="item" style="cursor:default"><span><b>' + esc(h[0]) + "</b><small>" + esc(h[1]) + " · " + esc(h[2]) + "</small></span></div>").join("") + '</div><h4 style="margin:14px 0 6px">Pray it today</h4><div class="list">' + lk.map((l) => '<a class="item" href="' + l[1] + '" target="_blank" rel="noopener"><span><b>' + esc(l[0]) + "</b><small>" + esc(l[2]) + '</small></span><span class="go">Open ' + ic("external") + "</span></a>").join("") + "</div>";
+  return kindSwitch() + '<p class="meta">The Divine Office is the Church’s daily prayer, built mainly from the Psalms. ' + (PR.kind === "ef" ? "The traditional Roman Breviary has eight hours." : "The Liturgy of the Hours has five hours.") + '</p><div class="list">' + hrs.map((h) => '<div class="item" style="cursor:default"><span><b>' + esc(h[0]) + "</b><small>" + esc(h[1]) + " · " + esc(h[2]) + "</small></span></div>").join("") + '</div><h4 style="margin:14px 0 6px">Pray it here</h4>' + (PR.kind === "ef" ? officeReader() : "") + '<h4 style="margin:14px 0 6px">Pray it today</h4><div class="list">' + lk.map((l) => '<a class="item" href="' + l[1] + '" target="_blank" rel="noopener"><span><b>' + esc(l[0]) + "</b><small>" + esc(l[2]) + '</small></span><span class="go">Open ' + ic("external") + "</span></a>").join("") + "</div>";
 }
 function builtGroups(){
   const d = new Date(); const dec = d.getMonth() === 11 ? d.getDate() : 0; let h = "";
@@ -417,6 +449,9 @@ function drawPrayers(){
   root.querySelectorAll("[data-cp]").forEach((b) => b.onclick = async () => { const p = PRAYERS.find((x) => x.id === b.dataset.cp); try{ await navigator.clipboard.writeText(p.t + "\n\n" + (PR.lang === "la" && p.la ? p.la : p.en)); toast("Copied"); }catch(e){} });
   if($("allPr")) $("allPr").onclick = () => { PR.open = null; drawPrayers(); };
   if($("prWebGo")) $("prWebGo").onclick = () => { const v = $("prWeb").value.trim(); if(v) webSearch(v + " Catholic prayer"); };
+  root.querySelectorAll("[data-ofhr]").forEach((b) => b.onclick = () => loadOffice(b.dataset.ofhr));
+  if($("ofDate")) $("ofDate").onchange = () => { PR.ofd = $("ofDate").value || ofIso(new Date()); if(PR.ofh) loadOffice(PR.ofh); };
+  if(PR.kind === "ef" && PR.ofh && $("ofOut")) loadOffice(PR.ofh);
   if(PR.src === "fe") drawFE();
   if(PR.src === "pl") drawPL();
 }

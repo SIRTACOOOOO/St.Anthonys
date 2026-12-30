@@ -45,7 +45,7 @@ async function homeInit(){
   let qi = 0; $("nxQ").onclick = () => { qi++; const x = QUOTES[(dayOfYear(d) + qi * 5) % QUOTES.length]; root.querySelector(".quote").textContent = "“" + x[0] + "”"; root.querySelector(".quote + .meta").textContent = "— " + x[1] + " · " + x[2]; };
   // Today card
   $("cToday").innerHTML = '<div class="kicker">' + ic("calendar") + longDate(d) + '</div><h3>' + dotc(r.color) + " " + esc(r.name) + '</h3><div class="meta">' + esc(cap(r.color)) + " · <b>" + esc(rankText(r, f)) + "</b>" + " · " + esc(r.season) + " · " + formName(f) + "</div>" +
-    (r.also.length ? '<p class="meta">Also: ' + esc(r.also.slice(0, 3).join("; ")) + "</p>" : "") + (r.optional.length ? '<p class="meta">Optional: ' + esc(r.optional.slice(0, 3).join("; ")) + "</p>" : "") + formToggleChips() +
+    (r.also.length ? '<p class="meta">Also: ' + esc(r.also.slice(0, 3).join("; ")) + "</p>" : "") + (r.optional.length ? '<p class="meta">Optional: ' + esc(r.optional.slice(0, 3).join("; ")) + "</p>" : "") + obLine(d, f) + formToggleChips() +
     '<button class="ghost" data-go="calendar">' + ic("calendar") + " Open calendar</button>";
   bindFormChips($("cToday")); $("cToday").querySelector("[data-go]").onclick = () => go("calendar");
   // Saint card
@@ -57,14 +57,16 @@ async function homeInit(){
   // Articles
   if(homeOn("articles")) loadAllArticles().then((items) => { $("homeArts").innerHTML = items.length ? '<div class="list">' + items.slice(0, 5).map(articleRow).join("") + "</div>" : '<div class="empty">No articles could be loaded right now. Open the Articles page to retry.</div>'; bindArticleRows($("homeArts"), items.slice(0, 5)); });
 }
+function obCell(d){ if(kind() === "ec" || !window.obligations) return ""; const b = obligBadge(window.obligations(d, form()), 11); return b ? '<span class="ob">' + b + "</span>" : ""; }
+function obLine(d, f){ if(kind() === "ec" || !window.obligations) return ""; const o = window.obligations(d, f); const b = obligBadge(o, 18); if(!b) return ""; const tx = [o.fast, o.abst && o.abst.trim()].filter(Boolean).join(" · "); return '<div class="note" style="margin:8px 0">' + b + " " + esc(tx) + "</div>"; }
 /* Front page in the Byzantine Catholic view: the day, readings and fasting come from the Byzantine feed */
 async function homeEc(d){
   const ct = $("cToday"), cs = $("cSaint"), cr = $("cRead"); cs.style.display = "none";
   ct.querySelector("h3").textContent = "Byzantine Catholic day"; const mt = ct.querySelector(".meta"); mt.textContent = "Loading…"; ct.querySelectorAll("p.meta").forEach((x) => x.remove());
   cr.innerHTML = '<div class="kicker">' + ic("book") + 'Today’s readings (Byzantine)</div><div id="hByz"></div><div class="row" style="margin-top:10px"><button class="primary" id="rdAllEc">' + ic("book") + " All readings</button></div>"; $("rdAllEc").onclick = () => go("readings");
   const L = await window.byzTitle(d);
-  if(L){ ct.querySelector("h3").textContent = L[0].t; mt.textContent = L.slice(1).map((x) => x.t).join(" · ") || "Byzantine Catholic"; }
-  else { const m = window.melDay ? window.melDay(d, window.melHow()).filter((x) => !x.fast) : []; ct.querySelector("h3").textContent = m.length ? m[0].name : "Byzantine Catholic"; mt.textContent = "Computed in this app; the day-by-day calendar couldn’t be loaded"; }
+  if(L){ ct.querySelector("h3").textContent = L[0].t; mt.textContent = L.slice(1).map((x) => x.t).join(" · ") || window.byzLabel(); }
+  else { const m = window.melDay ? window.melDay(d, window.melHow()).filter((x) => !x.fast) : []; ct.querySelector("h3").textContent = m.length ? m[0].name : "Byzantine Catholic"; mt.textContent = window.byzChurch && window.byzChurch() === "mel" ? "No major feast or fast listed in the Melkite calendar for today" : "Computed in this app; the day-by-day calendar couldn’t be loaded"; }
   window.byzDayCard(d, $("hByz"), "short");
 }
 async function homeReadings(d, f, r){
@@ -149,7 +151,7 @@ function drawCal(root){
   const f = form(); const y = calMon.getUTCFullYear(), m = calMon.getUTCMonth(); const first = Liturgy.U(y, m + 1, 1); const start = Liturgy.add(first, -first.getUTCDay());
   let cells = "";
   for(let i = 0; i < 42; i++){ const d = Liturgy.add(start, i); const r = dayInfo(d, f); const isT = +d === +todayUTC();
-    cells += '<button data-d="' + Liturgy.ymd(d) + '" class="' + (d.getUTCMonth() !== m ? "o " : "") + (+d === +calSel ? "sel" : "") + '"' + (isT ? ' aria-current="date"' : "") + '><b>' + d.getUTCDate() + dotc(r.color) + '</b><span class="n">' + esc(r.name.replace(/^The /, "")) + "</span>" + (r.label && !/^Sunday$/.test(r.label) ? '<small class="cls">' + esc(r.label) + "</small>" : "") + "</button>"; }
+    cells += '<button data-d="' + Liturgy.ymd(d) + '" class="' + (d.getUTCMonth() !== m ? "o " : "") + (+d === +calSel ? "sel" : "") + '"' + (isT ? ' aria-current="date"' : "") + '><b>' + d.getUTCDate() + dotc(r.color) + '</b><span class="n">' + esc(r.name.replace(/^The /, "")) + "</span>" + (r.label && !/^Sunday$/.test(r.label) ? '<small class="cls">' + esc(r.label) + "</small>" : "") + obCell(d) + "</button>"; }
   const sel = dayInfo(calSel, f);
   root.innerHTML = '<h1>Calendar</h1><p class="lead">The feast of the day and its liturgical color, for the Ordinary Form (US) and the Traditional 1962 calendar.</p>' + formToggleChips() +
     '<div class="row" style="justify-content:space-between;margin:10px 0"><div class="row"><button class="ghost" id="cPrev" aria-label="Previous month">' + ic("prev") + '</button><h2 style="margin:0;min-width:11ch;text-align:center">' + Liturgy.MON[m] + " " + y + '</h2><button class="ghost" id="cNext" aria-label="Next month">' + ic("next") + '</button></div><button class="ghost" id="cToday">Today</button></div>' +
@@ -166,18 +168,18 @@ function drawCal(root){
 }
 /* Byzantine Catholic view of the calendar page: grid and day card come from the Byzantine feed, not the Roman calendar */
 async function ecCal(root, start){
-  const lead = root.querySelector(".lead"); if(lead) lead.textContent = "The Byzantine Catholic day by day: feasts, tone and fasting from the church-year calendar of Byzantine Catholic Louisiana (Pascha by the Latin date). Days it doesn’t list use the dates computed in this app.";
+  const how = window.melHow ? window.melHow() : "latin", melM = window.byzChurch && window.byzChurch() === "mel";
+  const lead = root.querySelector(".lead"); if(lead) lead.textContent = melM ? "The Melkite calendar: Great Feasts, the Triodion and fasts computed in this app (Pascha by the " + (how === "julian" ? "Julian" : "Latin") + " date)" + (how === "julian" ? "" : ", with other commemorations from the shared Byzantine calendar") + ". Change this in Settings → Byzantine church." : "The Byzantine Catholic day by day (Ruthenian): feasts, tone and fasting from the church-year calendar of Byzantine Catholic Louisiana (Pascha by the Latin date). Days it doesn’t list use the dates computed in this app. Change this in Settings → Byzantine church.";
   root.querySelectorAll(".cal .dot, .cal .cls").forEach((x) => x.remove());
-  const how = window.melHow ? window.melHow() : "latin";
   const nameOf = (d, L) => L && L.length ? L[0].t : (window.melDay ? (window.melDay(d, how).filter((x) => !x.fast)[0] || {}).name : "") || "";
   root.querySelectorAll(".cal [data-d]").forEach((b) => { const [yy, mm, dd] = b.dataset.d.split("-").map(Number); const n = b.querySelector(".n"); n.textContent = nameOf(Liturgy.U(yy, mm, dd), null); });
   const cr = root.querySelector("#cRead"); const card = cr.closest(".card"); const roman = [...card.children].filter((x) => x !== card.querySelector(".kicker") && !x.contains(cr) && x.tagName !== "H2");
   roman.forEach((x) => { if(x.tagName !== "H2") x.remove(); });
-  card.querySelector("h2").textContent = "…"; const kk = card.querySelector(".kicker"); kk.textContent = longDate(calSel) + " · Byzantine Catholic";
+  card.querySelector("h2").textContent = "…"; const kk = card.querySelector(".kicker"); kk.textContent = longDate(calSel) + " · " + window.byzLabel();
   const j = window.byzTitle ? await Promise.resolve(window.byzTitle(calSel)) : null;
   const L = j || null; card.querySelector("h2").textContent = nameOf(calSel, L) || "Byzantine Catholic";
   if(L && L.length > 1){ card.querySelector("h2").insertAdjacentHTML("afterend", '<p class="meta">' + L.slice(1).map((x) => esc(x.t)).join(" · ") + "</p>"); }
-  if(window.byzFeed) window.byzFeed().then((feed) => { if(!feed) return; root.querySelectorAll(".cal [data-d]").forEach((b) => { const l = feed.days[b.dataset.d]; if(l && l.length) b.querySelector(".n").textContent = l[0].t; }); });
+  if(window.byzFeed) window.byzFeed().then((feed) => { if(!feed) return; root.querySelectorAll(".cal [data-d]").forEach((b) => { const l = feed.days[b.dataset.d], n = b.querySelector(".n"); if(l && l.length && (!melM || (how !== "julian" && !n.textContent))) n.textContent = l[0].t; }); });
 }
 function dayLinksHTML(r, f, d){
   const base = location.href.split("#")[0];
@@ -276,7 +278,7 @@ inits.readings = async () => {
     '<div class="card" style="margin-bottom:16px"><div class="kicker">' + longDate(d) + " · " + formName(f) + "</div><h2>" + dotc(r.color) + " " + esc(r.name) + '</h2><div class="meta">' + esc(cap(r.color)) + " · <b>" + esc(rankText(r, f)) + "</b>" + "</div></div><div id=\"rdOut\"><div class=\"empty\">Loading…</div></div>";
   bindFormChips(root);
   if(kind() === "ec" && window.byzDayCard){
-    const card = root.querySelector(".card"); const kk = card.querySelector(".kicker"); kk.textContent = longDate(d) + " · Byzantine Catholic"; const mt = card.querySelector(".meta"); if(mt) mt.textContent = "";
+    const card = root.querySelector(".card"); const kk = card.querySelector(".kicker"); kk.textContent = longDate(d) + " · " + window.byzLabel(); const mt = card.querySelector(".meta"); if(mt) mt.textContent = "";
     window.byzTitle(d).then((L) => { if(L){ card.querySelector("h2").textContent = L[0].t; if(mt) mt.textContent = L.slice(1).map((x) => x.t).join(" · "); } else card.querySelector("h2").textContent = "Byzantine Catholic"; });
     window.byzDayCard(d, $("rdOut"), true); return;
   }

@@ -233,3 +233,22 @@ The USCCB page refuses to be shown inside other sites, so Find a Church draws it
 ## v61 changes
 
 - Blue icon for Marian feast days: the St. Anthony picture (`icons/anthony-blue.svg`) and the medal icon (tab icon, home-screen icon, header) turn blue on days the site uses the blue Marian theme.
+
+## v62 changes
+
+- Fish icons: full fish = abstinence from meat, half fish = partial abstinence (meat once a day at the main meal), "Fast" on fasting days. They show on the calendar grid, the day card, the Home "today" card and the fasting list. Pick one of four styles in Settings under "Fish icon" (default Solid).
+- Traditional rules (1917 Code as kept in 1962): complete abstinence on all Fridays, Ash Wednesday, Good Friday, Ember Fridays and the vigils of the Assumption and Christmas; fast with partial abstinence on Lenten weekdays and Saturdays, Holy Saturday, Ember Wednesdays and Saturdays and the vigil of Pentecost. The vigil of All Saints is no longer listed (not in the 1962 calendar). Sources differ on Lenten Saturdays.
+- Divine Office (Traditional): under Prayers > The Divine Office, "Pray it here" loads any of the eight hours for a chosen date from Divinum Officium (1960 rubrics) through your Cloudflare Worker, English or Latin. It needs the site running on GitHub Pages (the Worker only answers that address).
+
+## v63
+- Fish icons are now four detailed line-art styles (Scaled, Trout, Woodcut, Carp). Pick one in Settings > Fish icon. A full fish means abstinence; a half fish (head half solid, tail faded) means partial abstinence.
+
+## v64
+- Fish icon is now one icon: your reference fish, mirrored to face left (traced from the image, so it matches exactly). Full fish = abstinence; half fish (head half solid) = partial abstinence. The Fish icon picker in Settings was replaced by a small preview.
+
+## v65
+- Settings > Byzantine church: Ruthenian (default) or Melkite. Ruthenian = the full day-by-day feed. Melkite = the Melkite calendar computed in the app (Great Feasts, Triodion, fasts) with the shared Byzantine commemorations filled in, and a Pascha choice (Latin or Julian date). Readings come from the shared Byzantine lectionary and are only filled in for the Latin Pascha.
+
+## v66: Cloudflare deploy
+- Added `wrangler.jsonc` and `.assetsignore` so Cloudflare publishes the site as plain static files (no Hugo build). In the Cloudflare project, leave the Build command EMPTY; Deploy command stays `npx wrangler deploy`.
+- `cors-worker.js` (v7) now accepts your GitHub Pages address and sancti-antonii.com / saint-anthonys-search.com (and www). Re-paste it into your helper Worker and Deploy, or Divine Office, Mass times and similar will only work on GitHub Pages.

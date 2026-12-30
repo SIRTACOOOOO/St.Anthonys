@@ -1,0 +1,13 @@
+# Files that stay in the repo but are NOT published on the website
+.assetsignore
+wrangler.jsonc
+.github
+.git
+.gitignore
+node_modules
+tools
+docs
+README.md
+cors-worker.js
+*.zip
+*.mhtml

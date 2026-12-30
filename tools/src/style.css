@@ -234,3 +234,16 @@ html.wide .shell{max-width:none}html.wide .layout{padding-left:clamp(10px,2vw,28
 #liveBox .card h4{margin:12px 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand2,inherit);opacity:.9}
 #liveBox ul.days li{display:grid;grid-template-columns:5.5em 1fr;gap:8px;font-size:15px}
 #liveBox .card .row{margin-top:12px}
+
+.fish{vertical-align:-3px;--eye:var(--surface,#fff)}
+.fishb{display:inline-flex;align-items:center;margin-left:4px}
+.fastb{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:4px;line-height:1.5;opacity:.85}
+.cal button .ob,#calGrid button .ob{display:flex;gap:2px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:2px}
+.cal button .ob .fastb,#calGrid button .ob .fastb{font-size:9px;padding:0 3px;margin-left:0}
+.cal button .ob .fishb,#calGrid button .ob .fishb{margin-left:0}
+.fishpick{display:flex;gap:10px;flex-wrap:wrap}
+.fishpick button{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:grid;gap:4px;justify-items:center;cursor:pointer;color:var(--text,inherit);font:inherit}
+.fishpick button[aria-pressed=true]{border-color:var(--lit,var(--brand));box-shadow:0 0 0 2px var(--lit,var(--brand)) inset}
+.fishpick .pair{display:flex;gap:10px;align-items:center}
+
+.rub{color:var(--red,#a1262f)}[data-theme=dark] .rub{color:#e08a92}
