@@ -12,3 +12,4 @@ console.log('index.html', html.length, 'bytes');
 let ed = html.replace('<head>', '<head><meta name="robots" content="noindex"><script>window.EDITOR_MODE=true;</script>').replace(/"sa_/g, '"ed_').replace(/'sa_/g, "'ed_");
 fs.writeFileSync(path.join(root, 'editor.html'), ed);
 console.log('editor.html', ed.length, 'bytes');
+require('./build-pages.js');

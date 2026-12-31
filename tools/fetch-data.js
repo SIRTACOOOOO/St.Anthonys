@@ -18,7 +18,7 @@
 // full text of any blog post. Those are only ever read live, one page at a time, with a link to the original.
 // A failure never wipes data: whatever was fetched earlier is kept for any source that fails this run.
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism,books,fesaints,fedb,mlsaints,miracles,posters,catdocs,byzcal').split(',');
+const only = ((process.argv.find((a) => a.startsWith('--only=')) || '').slice(7) || 'feeds,shops,readings,tlm,bible,catechism,books,fesaints,fedb,mlsaints,miracles,posters,catdocs,byzcal,sitemaps').split(',');
 const root = path.join(__dirname, '..'), out = process.env.DATA_DIR || path.join(root, 'data'); fs.mkdirSync(out, { recursive: true });
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'src/data.js'), 'utf8') + '\n;this.FEEDS=FEEDS;this.STORES=STORES;', ctx);
@@ -299,8 +299,43 @@ async function doBooks() {
   write('books.json', { updated: now, source: 'https://www.fisheaters.com/catholiclibrary.html', items }); manifest.books = { updated: now, items: items.length }; console.log('books', manifest.books);
 }
 
+// Catholic Hub: the page links listed in each site's own sitemap (links only, no page text).
+async function doSitemaps() {
+  const hub = JSON.parse(fs.readFileSync(path.join(__dirname, 'src/hub.json'), 'utf8'));
+  const old = readOld('hub-sitemaps.json', { sites: {} }), sites = Object.assign({}, old.sites), started = Date.now();
+  const locs = (x) => (x.match(/<loc>\s*([\s\S]*?)\s*<\/loc>/gi) || []).map((m) => m.replace(/<\/?loc>/gi, '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').trim()).filter(Boolean);
+  const list = []; const seenHost = new Set();
+  for (const e of hub) { if (!e[1]) continue; let h; try { h = host(e[1]); } catch (x) { continue; } if (seenHost.has(h)) continue; seenHost.add(h); list.push({ h, origin: new URL(e[1]).origin }); }
+  await pool(list, 6, async ({ h, origin }) => {
+    if (Date.now() - started > 12 * 60 * 1000) return;
+    try {
+      const cands = [];
+      try { const rb = await get(origin + '/robots.txt', 1); (rb.match(/^\s*sitemap:\s*(\S+)/gim) || []).forEach((l) => cands.push(l.replace(/^\s*sitemap:\s*/i, '').trim())); } catch (e) {}
+      ['/sitemap.xml', '/sitemap_index.xml', '/wp-sitemap.xml', '/sitemap-index.xml'].forEach((p) => cands.push(origin + p));
+      let used = '', urls = [];
+      for (const c of [...new Set(cands)].slice(0, 6)) {
+        let x; try { x = await get(c, 1); } catch (e) { continue; }
+        if (!/<(urlset|sitemapindex)/i.test(x)) continue;
+        used = c;
+        if (/<sitemapindex/i.test(x)) {
+          const kids = locs(x).filter((k) => !/image|video|news|author|tag|category|taxonomy/i.test(k)).slice(0, 4);
+          for (const k of kids) { try { urls = urls.concat(locs(await get(k, 1))); } catch (e) {} if (urls.length > 3000) break; }
+        } else urls = locs(x);
+        if (urls.length) break;
+      }
+      urls = [...new Set(urls)].filter((u) => { try { return host(u) === h; } catch (e) { return false; } });
+      if (!urls.length) { if (!sites[h]) sites[h] = { none: true }; return; }
+      const rel = urls.map((u) => { const x = new URL(u); return (x.pathname + x.search).replace(/\/$/, '') || '/'; }).filter((p) => p !== '/');
+      rel.sort((a, b) => a.split('/').length - b.split('/').length || a.length - b.length);
+      sites[h] = { sitemap: used, total: urls.length, p: rel.slice(0, 80), updated: now };
+    } catch (e) { console.log('sitemap', h, e.message); }
+  });
+  const n = Object.values(sites).filter((x) => x.p).length;
+  write('hub-sitemaps.json', { updated: now, sites }); manifest.sitemaps = { updated: now, sites: n }; console.log('sitemaps', manifest.sitemaps);
+}
+
 (async () => {
-  const jobs = { byzcal: doByzCal, catdocs: doCatDocs, books: doBooks, fesaints: doFeSaints, fedb: doFeDb, mlsaints: doMlSaints, miracles: doMiracles, posters: doPosters, feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
+  const jobs = { sitemaps: doSitemaps, byzcal: doByzCal, catdocs: doCatDocs, books: doBooks, fesaints: doFeSaints, fedb: doFeDb, mlsaints: doMlSaints, miracles: doMiracles, posters: doPosters, feeds: doFeeds, shops: doShops, readings: doReadings, tlm: doTlm, bible: doBible, catechism: doCatechism };
   for (const k of only) if (jobs[k]) { try { await jobs[k](); } catch (e) { console.log(k, 'crashed:', e.message); manifest[k] = Object.assign(manifest[k] || {}, { error: e.message }); } }
   write('manifest.json', Object.assign(manifest, { updated: now }));
 })();

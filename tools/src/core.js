@@ -1,7 +1,9 @@
 /* ===================== core: helpers, settings, network, router ===================== */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-const ic = (n, c) => '<svg class="i ' + (c || "") + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+const ICREF = location.href.split("#")[0] + "#i-"; /* full address, so icons still work on pages that set a <base> */
+document.querySelectorAll("use[href^='#i-']").forEach((u) => u.setAttribute("href", ICREF + u.getAttribute("href").slice(3)));
+const ic = (n, c) => '<svg class="i ' + (c || "") + '" aria-hidden="true"><use href="' + ICREF + n + '"/></svg>';
 const store = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
 const load = (k) => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const jparse = (s, d) => { try{ const v = JSON.parse(s); return v == null ? d : v; }catch(e){ return d; } };
@@ -247,7 +249,7 @@ function buildNav(){
 }
 function go(id, arg){ location.hash = arg ? id + ":" + arg : id; }
 function route(force){
-  const raw = decodeURIComponent((location.hash || "#home").slice(1)); const i = raw.indexOf(":");
+  const raw = decodeURIComponent((location.hash || "#" + (window.SA_START || "home")).slice(1)); const i = raw.indexOf(":");
   const id = i > 0 ? raw.slice(0, i) : raw, arg = i > 0 ? raw.slice(i + 1) : "";
   let page = id; if(id === "ccc") page = "catechism"; else if(id === "saint") page = "saints"; else if(id === "prayer") page = "prayers"; else if(id === "latinmass") page = "mass";
   if(!PAGES.some((p) => p[0] === page) || !tabOn(page)) page = "home";

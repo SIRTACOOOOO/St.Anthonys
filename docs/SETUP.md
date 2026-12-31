@@ -252,3 +252,20 @@ The USCCB page refuses to be shown inside other sites, so Find a Church draws it
 ## v66: Cloudflare deploy
 - Added `wrangler.jsonc` and `.assetsignore` so Cloudflare publishes the site as plain static files (no Hugo build). In the Cloudflare project, leave the Build command EMPTY; Deploy command stays `npx wrangler deploy`.
 - `cors-worker.js` (v7) now accepts your GitHub Pages address and sancti-antonii.com / saint-anthonys-search.com (and www). Re-paste it into your helper Worker and Deploy, or Divine Office, Mass times and similar will only work on GitHub Pages.
+
+## v67: Google Search Console
+- Added `sitemap.xml` and `robots.txt` (main address sancti-antonii.com) and a canonical link on the home page. In Search Console add the property, then Sitemaps > enter `sitemap.xml`.
+
+## v68: crawlable prayer pages
+- `node tools/build.js` now also writes `/prayers/` and `/prayers/<id>/` (one plain page per prayer, English + Latin, with an "Open in the app" button to `/#prayers`) and rewrites `sitemap.xml`. The app itself still uses `#prayers`. The start page is no longer in the sitemap.
+
+## v69
+- **App copies for search:** /calendar/, /readings/, /bible/, /catechism/, /saints/, /shopping/, /articles/, /find-a-church/, /podcasts/, /hub/ look exactly like the app section (/#bible etc.). Choosing any other section there opens the real app at /#section. They are written by `node tools/build.js` and listed in sitemap.xml.
+- **Contact:** footer link "Contact me" opens /reach-out/ (not in the sitemap, marked noindex). Its text comes from `contact.md` in the repo root; edit that file on GitHub (Markdown) to change the email or text.
+- **Fasting:** solemnities (New order) and first-class feasts (Traditional) lift fast and abstinence, except Ash Wednesday, Holy Week, Good Friday and vigils. The day description says so and cites canons 1244–1253.
+
+## v70
+- **Catholic Hub:** every site is now a dropdown (closed). Inside: Pin, Open, Search here, Hide, and a list of pages from the site's own sitemap. The lists come from `data/hub-sitemaps.json`, written by the "Update data" action (new `sitemaps` job). Run the action once to fill them in; sites with no readable sitemap say so.
+- **Subscribe to calendars:** each calendar is now a dropdown, closed by default.
+- **Our Articles:** a plain date like 2026-12-30 is now read as that local day (it showed a day early).
+- **Articles from other sites:** the preview line is shorter (about 80 characters).

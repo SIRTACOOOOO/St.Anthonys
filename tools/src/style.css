@@ -247,3 +247,9 @@ html.wide .shell{max-width:none}html.wide .layout{padding-left:clamp(10px,2vw,28
 .fishpick .pair{display:flex;gap:10px;align-items:center}
 
 .rub{color:var(--red,#a1262f)}[data-theme=dark] .rub{color:#e08a92}
+summary.hubs{display:flex;gap:12px;align-items:center;cursor:pointer;list-style:none}
+summary.hubs::-webkit-details-marker{display:none}
+summary.hubs::after{content:"▾";margin-left:auto;opacity:.6}
+details[open]>summary.hubs::after{content:"▴"}
+summary.hubs small{display:block}
+.hubmap .list .item{text-decoration:none}
