@@ -4,7 +4,7 @@ author: Anthony George
 date: 2026-12-31
 summary: Thank you and God bless.
 tags: website
-cover: images/logo_name.png
+cover: articles/images/logo_name.png
 icon: articles/images/icon-512.png
 source:
 ---
