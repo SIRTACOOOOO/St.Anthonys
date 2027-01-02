@@ -7,8 +7,12 @@
 <title>Find a Catholic Church and Mass Times · St. Anthony’s Catholic Search</title>
 <meta name="description" content="Search by ZIP code or city for Catholic churches near you with Mass, confession and adoration times.">
 <link rel="canonical" href="https://sancti-antonii.com/find-a-church/">
+
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/anthony-green.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon-48.png" type="image/png" sizes="48x48">
+<link rel="icon" href="favicon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="icons/anthony-green.svg" type="image/svg+xml" sizes="any" data-live="1">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -783,7 +787,7 @@ summary.hubs small{display:block}
     if (xf) { var e0 = xf.entry; fx.push({ m: e0.m, d: e0.d, cls: e0.cls, rk: e0.rk, color: e0.color, name: e0.name + ' (transferred)', com: '', prio: form === 'ef' ? 4 : 3, label: e0.label, transferred: true }); }
     var main = null, also = [], opts = [];
     var all = [];
-    all.push({ kind: 'temporal', prio: T.prio, name: T.name, color: T.color, label: T.cls || (T.sunday ? 'Sunday' : (T.immaculate ? 'Memorial' : (T.prio === 3 && T.season === 'Ordinary Time' || T.prio <= 1 && /Christmas|Nativity|Epiphany|Ascension|Pentecost|Mary, the Holy/.test(T.name) ? 'Solemnity' : (T.prio === 5 ? 'Feast of the Lord' : '')))), season: T.season, sunday: T.sunday });
+    all.push({ kind: 'temporal', prio: T.prio, name: T.name, color: T.color, label: T.cls || (T.sunday ? 'Sunday' : (T.immaculate ? 'Memorial' : (T.prio === 3 && T.season === 'Ordinary Time' || (T.prio <= 1 && /Christmas|Nativity|Epiphany|Ascension|Pentecost|Mary, the Holy/.test(T.name)) || /^Mary, the Holy Mother of God/.test(T.name) ? 'Solemnity' : (T.prio === 5 ? 'Feast of the Lord' : '')))), season: T.season, sunday: T.sunday });
     fx.forEach(function (e) { all.push({ kind: 'fixed', prio: e.prio, name: e.name, color: e.color, label: e.label, com: e.com, entry: e }); });
     // OF: optional memorials do not take the title (they are listed). EF cls 0 never takes the title.
     var win = all.filter(function (a) { return a.kind === 'temporal' || (form === 'ef' ? a.entry.cls > 0 : a.entry.rk !== 'O'); });
@@ -1425,7 +1429,7 @@ async function applyIcon(){
   const col = document.documentElement.dataset.lit || "green"; await maskReady;
   const url = S.icon === "anthony" ? anthonyIcon(col) : medalIcon(col, 128);
   const b = $("brandIcon"); if(b) b.src = url; document.querySelectorAll(".heroIcon").forEach((h) => h.src = url);
-  let l = document.querySelector('link[rel="icon"]'); if(l){ l.type = S.icon === "anthony" ? "image/svg+xml" : "image/png"; l.href = S.icon === "anthony" ? url : medalIcon(col, 64); }
+  let l = document.querySelector('link[rel="icon"][data-live]'); if(l){ l.type = S.icon === "anthony" ? "image/svg+xml" : "image/png"; l.href = S.icon === "anthony" ? url : medalIcon(col, 64); }
   const a = document.querySelector('link[rel="apple-touch-icon"]'); if(a && S.icon !== "anthony") a.href = medalIcon(col, 180);
 }
 /* ---- menu (hamburger): drawer on phones, collapsible side bar on computers ---- */
@@ -2678,6 +2682,91 @@ function parseIcs(raw){
 }
 if(typeof module !== "undefined" && module.exports) module.exports = { parseIcs, parseCatDoc, customsIndexLinks, parseLibrary, parseSanctoral, parseMiracles, parseGallery, parseMlSaints, parseSanctoralFull, parseFacts, parseFactsPage, mdKeyOf, saintCore, parseCustoms };
 
+/* Article link compressor (runs entirely in the browser; no server, no database, no outside service).
+ * Idea borrowed from ha.mr: drop the parts of a link that can be guessed, and spend bits only on what is left.
+ *   1. Scheme (https / http) and a leading "www." cost one bit each.
+ *   2. Host: a built-in list of known Catholic sites costs one byte; anything else is spelled out.
+ *   3. The rest of the link is written with a fixed Huffman code tuned for slugs, with common words as single symbols.
+ * The result is base64url text, used after "#articles:z=".
+ * IMPORTANT: this format is permanent. Old shared links depend on ZHOSTS, ZWORDS and ZFREQ staying exactly as they are.
+ * To add a site or word, ADD TO THE END of ZHOSTS / ZWORDS only (never reorder or remove), and never change ZFREQ. */
+const ZHOSTS = ["abundantlyyours.org", "afc.org", "aleteia.org", "almondrodtoys.com", "americamagazine.org", "app.ascensionpress.com", "aquinas.cc", "aquinasandmore.com", "ascensionpress.com", "avemariapress.com", "beaheart.com", "bible.helloao.org", "bible.usccb.org", "biblegateway.com", "biblia.clerus.va", "blackmonkrosaries.com", "calledtocommunion.com", "carmelites.net", "catholic-hierarchy.org", "catholic-resources.org", "catholic.com", "catholic.org", "catholicbible.org", "catholicbookpublishing.com", "catholicbrain.com", "catholicbridge.com", "catholiccharitiesusa.org", "catholiccompany.com", "catholicculture.org", "catholicdoors.com", "catholiceducation.org", "catholicexchange.com", "catholicextension.org", "catholicfaithstore.com", "catholicfamilycatalog.com", "catholicfamilycrate.com", "catholicgentleman.com", "catholicgiftsandmore.com", "catholicicing.com", "catholicnews.com", "catholicnewsagency.com", "catholicradio.com", "catholicsaintmedals.com", "catholicsaints.info", "catholicshop.com", "catholicsupply.com", "catholictothemax.com", "catholicvote.org", "catholicworldreport.com", "ccel.org", "chnetwork.org", "congregationforclergy.va", "cpbjr.github.io", "crisismagazine.com", "crs.org", "cuf.org", "divineoffice.org", "divinumofficium.com", "drbo.org", "dynamiccatholic.com", "ewtn.com", "ewtnnews.com", "ewtnreligiouscatalogue.com", "fisheaters.com", "focus.org", "formed.org", "franciscanmedia.org", "fssp.org", "ghirelli.com", "gloriapatri.com", "gloryandshine.com", "guadaluperoastery.com", "gutenberg.org", "hallow.com", "hardcorecatholics.com", "holyheroes.com", "houseofjoppa.com", "ibreviary.com", "ignatius.com", "institute-christ-king.org", "joe-antognini.github.io", "justloveprints.com", "keepthefaith.org", "kofc.org", "latinmass.com", "latinmassdir.org", "lighthousecatholicmedia.org", "liguori.org", "lilyandlamb.com", "littlerockscripture.org", "littleroseshop.com", "marian.org", "marianland.com", "masstimes.org", "miracolieucaristici.org", "monksofadoration.org", "musicasacra.com", "mycatholicstore.com", "mysticmonkcoffee.com", "nationalshrineshops.com", "ncregister.com", "ncronline.org", "newadvent.org", "ocp.org", "op.org", "opusdei.org", "osb.org", "osv.com", "osvnews.com", "papalencyclicals.net", "pauline.org", "peonyandjune.com", "pillarcatholic.com", "pintswithaquinas.com", "praymorenovenas.com", "proudcatholiccompany.com", "reverentcatholicmass.com", "romancatholicgear.com", "rosarycenter.org", "ruggedrosaries.com", "sacredspace.ie", "saints.sqpn.com", "scborromeo.org", "scripturecatholic.com", "sevenweekscoffee.com", "shop.catholic.com", "shop.fullycatholic.com", "sockreligious.com", "sophiainstitute.com", "store.catholicgentleman.com", "stores.odbgifts.com", "strangenotions.com", "tanbooks.com", "thecatholicthing.org", "thedivinemercy.org", "thedouayrheims.com", "thomisticinstitute.org", "universalis.com", "usccb.org", "vatican.va", "vaticanmuseums.va", "vaticannews.va", "vocationnetwork.org", "wdtprs.com", "wherepeteris.com", "wordonfire.org", "youtube.com"];
+const ZWORDS = ["catholic", "church", "pope", "francis", "leo", "mass", "saint", "prayer", "bishop", "vatican", "holy", "jesus", "christ", "faith", "news", "article", "articles", "blog", "the", "and", "of", "to", "in", "for", "with", "world", "year", "how", "why", "what", "why-", "video", "podcast", "2025", "2026", "2027", "2024", "index", "html", "htm", "php", "feed", "posts", "post", "category", "story", "stories", "mary", "rosary", "liturgy", "catechism", "gospel", "scripture", "family", "life", "love", "god", "lord", "priest", "parish", "diocese", "cardinal", "council", "pro-life", "abortion", "synod", "latin"];
+const zpack = (() => {
+  const CH = "etaoinshrdlcumwfgypbvkjxqz0123456789-/._%?=&~:+,;@!*'()$ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const FREQ = "127 91 82 75 70 67 63 61 60 43 40 28 28 24 24 22 20 20 19 15 10 8 2 2 1 1 1 30 20 20 20 20 20 20 20 20 20 20 200 260 40 30 6 3 4 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2".split(" ").map(Number);
+  /* symbols: 0..CH.length-1 chars, then words, then ESC, then END */
+  const nCh = CH.length, nW = ZWORDS.length, ESC = nCh + nW, END = ESC + 1, N = END + 1;
+  const freq = []; for(let i = 0; i < nCh; i++) freq.push(FREQ[i] || 2);
+  for(let i = 0; i < nW; i++) freq.push(ZWORDS[i].length > 4 ? 14 : 9);
+  freq.push(3); freq.push(6);
+  /* deterministic Huffman tree */
+  let nodes = []; for(let i = 0; i < N; i++) nodes.push({ f: freq[i], id: i, s: i });
+  let uid = N;
+  while(nodes.length > 1){
+    nodes.sort((a, b) => a.f - b.f || a.id - b.id);
+    const a = nodes.shift(), b = nodes.shift();
+    nodes.push({ f: a.f + b.f, id: uid++, l: a, r: b });
+  }
+  const code = new Array(N), root = nodes[0];
+  (function walk(n, c){ if(n.s !== undefined){ code[n.s] = c || "0"; return; } walk(n.l, c + "0"); walk(n.r, c + "1"); })(root, "");
+  const wordOrder = ZWORDS.map((w, i) => [w, nCh + i]).sort((a, b) => b[0].length - a[0].length);
+  const toBytes = (s) => Array.from(new TextEncoder().encode(s));
+  function encText(s){
+    let bits = "", i = 0;
+    while(i < s.length){
+      let hit = null;
+      for(const [w, sym] of wordOrder){ if(s.startsWith(w, i)){ hit = [w, sym]; break; } }
+      if(hit){ bits += code[hit[1]]; i += hit[0].length; continue; }
+      const ci = CH.indexOf(s[i]);
+      if(ci >= 0){ bits += code[ci]; i++; continue; }
+      const cp = String.fromCodePoint(s.codePointAt(i)); i += cp.length;
+      toBytes(cp).forEach((by) => { bits += code[ESC] + by.toString(2).padStart(8, "0"); });
+    }
+    return bits + code[END];
+  }
+  function decText(bits, pos){
+    const out = []; let n = root, bytes = [];
+    const flush = () => { if(bytes.length){ out.push(new TextDecoder().decode(new Uint8Array(bytes))); bytes = []; } };
+    for(;;){
+      if(pos >= bits.length) return null;
+      n = bits[pos++] === "0" ? n.l : n.r;
+      if(!n) return null;
+      if(n.s === undefined) continue;
+      const s = n.s; n = root;
+      if(s === END){ flush(); return [out.join(""), pos]; }
+      if(s === ESC){ if(pos + 8 > bits.length) return null; bytes.push(parseInt(bits.slice(pos, pos + 8), 2)); pos += 8; continue; }
+      flush(); out.push(s < nCh ? CH[s] : ZWORDS[s - nCh]);
+    }
+  }
+  const b64u = (bytes) => { let s = ""; for(const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const unb64u = (t) => { const s = atob(t.replace(/-/g, "+").replace(/_/g, "/")); const a = []; for(let i = 0; i < s.length; i++) a.push(s.charCodeAt(i)); return a; };
+  function pack(url){
+    const m = /^(https?):\/\/(www\.)?([^\/?#]+)([^#]*)$/i.exec(String(url || "").trim());
+    if(!m) return null;
+    const https = m[1].toLowerCase() === "https", www = !!m[2], host = m[3].toLowerCase();
+    let rest = m[4] || ""; if(rest[0] === "/") rest = rest.slice(1);
+    let bits = (https ? "1" : "0") + (www ? "1" : "0");
+    const hi = ZHOSTS.indexOf(host);
+    bits += hi >= 0 ? "1" + hi.toString(2).padStart(8, "0") : "0" + encText(host);
+    bits += encText(rest);
+    while(bits.length % 8) bits += "0";
+    const bytes = []; for(let i = 0; i < bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
+    return b64u(bytes);
+  }
+  function unpack(t){
+    try{
+      const bytes = unb64u(t); let bits = ""; bytes.forEach((b) => { bits += b.toString(2).padStart(8, "0"); });
+      let pos = 0; const https = bits[pos++] === "1", www = bits[pos++] === "1"; let host;
+      if(bits[pos++] === "1"){ host = ZHOSTS[parseInt(bits.slice(pos, pos + 8), 2)]; pos += 8; if(!host) return null; }
+      else { const r = decText(bits, pos); if(!r) return null; host = r[0]; pos = r[1]; }
+      const r2 = decText(bits, pos); if(!r2) return null;
+      return (https ? "https://" : "http://") + (www ? "www." : "") + host + "/" + r2[0];
+    }catch(e){ return null; }
+  }
+  return { pack, unpack };
+})();
+
 /* ===================== Saints, Shopping, Articles, Hub, Settings ===================== */
 const NAV_STOP = /\b(st|ss|sts|saint|saints|blessed|bl|the|of|and|feast|our|lady|holy|pope|de|di|la|von)\b/g;
 const nwords = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(NAV_STOP, " ").split(/\s+/).filter((w) => w.length > 2);
@@ -2922,6 +3011,7 @@ function drawShop(){
 const b64e = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const SHORT_U = (s) => String(s || "").replace(/^https:\/\/(www\.)?/, (m, w) => w ? "~" : "");
 const cleanArtUrl = (u) => { try{ const x = new URL(u); [...x.searchParams.keys()].forEach((k) => { if(/^(utm_|fbclid|gclid|mc_|ref|source|igshid)/i.test(k)) x.searchParams.delete(k); }); x.hash = ""; return x.href.replace(/\/$/, ""); }catch(e){ return u; } };
+const artLinkArg = (u) => { const old = "a=" + pkd({ u:u }, ["u"], ["u"]); let z = null; try{ z = zpack.pack(u); }catch(e){} return z && ("z=" + z).length < old.length ? "z=" + z : old; };
 const slugTitle = (u) => { try{ const s = decodeURIComponent(new URL(u).pathname.split("/").filter(Boolean).pop() || "").replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[-_]+/g, " ").trim(); return s ? s.replace(/\b\w/g, (c) => c.toUpperCase()) : "Shared article"; }catch(e){ return "Shared article"; } };
 const pkd = (o, keys, uk) => b64e(keys.map((k) => { const v = o[k]; return v == null || v === "" ? "" : uk.indexOf(k) >= 0 ? SHORT_U(v) : v; }));
 const upk = (s, keys, uk) => { const d = b64d(s); if(!d) return null; if(!Array.isArray(d)) return d; const o = {}; keys.forEach((k, i) => { let v = d[i] == null ? "" : d[i]; if(v && uk.indexOf(k) >= 0) v = v[0] === "~" ? "https://www." + v.slice(1) : /^https?:/.test(v) ? v : "https://" + v; o[k] = v; }); return o; };
@@ -3029,13 +3119,13 @@ async function drawArticleView(a, box){
   if(!body && a.link){ try{ const html = await getText(a.link, { ms:20000 }); body = clean(mainOf(html, ["article .entry-content", ".entry-content", ".post-content", ".article-content", "article", "main"]), a.link); }catch(e){} }
   const plain = body.replace(/<[^>]+>/g, "").trim();
   $("avBody").innerHTML = plain.length > 200 ? body : (a.excerpt ? '<p>' + esc(a.excerpt) + ' …</p>' : "") + '<div class="note">' + ic("info") + ' This site doesn’t allow its full article to be read here (it blocks outside readers, or didn’t answer). Use “Open on the original site” below.</div>';
-  $("avShare").onclick = () => share(a.title, a.title + " — " + a.source, "articles:" + (a.mine ? "m=" + encodeURIComponent(a.id) : "a=" + pkd({ u:cleanArtUrl(a.link) }, ["u"], ["u"])));
+  $("avShare").onclick = () => share(a.title, a.title + " — " + a.source, "articles:" + (a.mine ? "m=" + encodeURIComponent(a.id) : artLinkArg(cleanArtUrl(a.link))));
   if($("avMute")) $("avMute").onclick = () => { MUTED.add(a.host); saveMuted(); ART.open = null; loadAllArticles(true).then(() => inits.articles(true)); toast("Hidden: " + a.source); };
   window.scrollTo(0, 0);
 }
 inits.articles = async (force, id, arg) => {
   const root = $("p-articles");
-  if(arg && arg.indexOf("a=") === 0){ const o = upk(arg.slice(2), ["u"], ["u"]) || {}; if(o.u && /^https?:\/\//.test(o.u)){ const known = (ART.items || []).find((x) => x.link && cleanArtUrl(x.link) === o.u); if(known) o.t = known.title; ART.open = { id:"s:" + o.u, title:o.t || slugTitle(o.u), link:o.u, source:o.s || hostOf(o.u), host:o.h || hostOf(o.u), date:0, excerpt:"", content:"", mine:false }; } }
+  if(arg && (arg.indexOf("a=") === 0 || arg.indexOf("z=") === 0)){ const o = arg[0] === "z" ? { u:zpack.unpack(arg.slice(2)) || "" } : (upk(arg.slice(2), ["u"], ["u"]) || {}); if(o.u && /^https?:\/\//.test(o.u)){ const known = (ART.items || []).find((x) => x.link && cleanArtUrl(x.link) === o.u); if(known) o.t = known.title; ART.open = { id:"s:" + o.u, title:o.t || slugTitle(o.u), link:o.u, source:o.s || hostOf(o.u), host:o.h || hostOf(o.u), date:0, excerpt:"", content:"", mine:false }; } }
   else if(arg && arg.indexOf("m=") === 0){ const mid = decodeURIComponent(arg.slice(2)); const all = await loadAllArticles(); const f = all.find((x) => x.id === mid); if(f) ART.open = f; }
   if(ART.open){ root.innerHTML = '<div id="avBox"></div>'; drawArticleView(ART.open, $("avBox")); return; }
   root.innerHTML = '<h1>Articles</h1><p class="lead">Fresh writing from Catholic blogs and magazines, together with our own articles — all readable here. Hide any source from the Catholic Hub or from an article.</p><div class="field"><input class="f" id="arQ" placeholder="Filter articles…" aria-label="Filter articles"><select class="f" id="arSrc" style="max-width:220px" aria-label="Source"><option value="">All sources</option></select><select class="f" id="arSort" style="max-width:170px" aria-label="Sort"><option value="new">Newest first</option><option value="src">By source</option></select><button class="ghost" id="arRe">' + ic("refresh") + ' Refresh</button></div><div class="chips" id="arTopics" role="group" aria-label="Topic"></div><div id="arList"><div class="empty">Loading articles…</div></div>';

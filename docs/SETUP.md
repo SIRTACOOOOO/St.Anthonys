@@ -269,3 +269,12 @@ The USCCB page refuses to be shown inside other sites, so Find a Church draws it
 - **Subscribe to calendars:** each calendar is now a dropdown, closed by default.
 - **Our Articles:** a plain date like 2026-12-30 is now read as that local day (it showed a day early).
 - **Articles from other sites:** the preview line is shorter (about 80 characters).
+
+## v71
+- Favicon declared for Google: `favicon.ico`, `favicon-48.png`, `favicon-96.png` (plus the color-changing SVG for browsers). After deploying, open Search Console > URL Inspection for https://sancti-antonii.com/ and request indexing; Google can take days to weeks to show a favicon.
+
+## v72
+- **Short article links:** shared links to other sites' articles now use `#articles:z=...`, a compressed form made in the browser (`tools/src/linkpack.js`, no server or outside service). Old `a=` links still open. Do not reorder or remove entries in ZHOSTS/ZWORDS or change ZFREQ; only append.
+- **Question pages:** /fasting-and-abstinence/, /feast-of-the-day/, /saint-of-the-day/ use the normal app layout with a written answer under it, and a box for today.
+- **Structured data:** WebSite on the home page, BreadcrumbList on prayers and question pages.
+- Jan 1 (Mary, Mother of God) is now labelled a solemnity, so Friday abstinence is lifted.

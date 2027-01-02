@@ -441,7 +441,7 @@
     if (xf) { var e0 = xf.entry; fx.push({ m: e0.m, d: e0.d, cls: e0.cls, rk: e0.rk, color: e0.color, name: e0.name + ' (transferred)', com: '', prio: form === 'ef' ? 4 : 3, label: e0.label, transferred: true }); }
     var main = null, also = [], opts = [];
     var all = [];
-    all.push({ kind: 'temporal', prio: T.prio, name: T.name, color: T.color, label: T.cls || (T.sunday ? 'Sunday' : (T.immaculate ? 'Memorial' : (T.prio === 3 && T.season === 'Ordinary Time' || T.prio <= 1 && /Christmas|Nativity|Epiphany|Ascension|Pentecost|Mary, the Holy/.test(T.name) ? 'Solemnity' : (T.prio === 5 ? 'Feast of the Lord' : '')))), season: T.season, sunday: T.sunday });
+    all.push({ kind: 'temporal', prio: T.prio, name: T.name, color: T.color, label: T.cls || (T.sunday ? 'Sunday' : (T.immaculate ? 'Memorial' : (T.prio === 3 && T.season === 'Ordinary Time' || (T.prio <= 1 && /Christmas|Nativity|Epiphany|Ascension|Pentecost|Mary, the Holy/.test(T.name)) || /^Mary, the Holy Mother of God/.test(T.name) ? 'Solemnity' : (T.prio === 5 ? 'Feast of the Lord' : '')))), season: T.season, sunday: T.sunday });
     fx.forEach(function (e) { all.push({ kind: 'fixed', prio: e.prio, name: e.name, color: e.color, label: e.label, com: e.com, entry: e }); });
     // OF: optional memorials do not take the title (they are listed). EF cls 0 never takes the title.
     var win = all.filter(function (a) { return a.kind === 'temporal' || (form === 'ef' ? a.entry.cls > 0 : a.entry.rk !== 'O'); });

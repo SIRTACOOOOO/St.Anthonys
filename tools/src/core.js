@@ -196,7 +196,7 @@ async function applyIcon(){
   const col = document.documentElement.dataset.lit || "green"; await maskReady;
   const url = S.icon === "anthony" ? anthonyIcon(col) : medalIcon(col, 128);
   const b = $("brandIcon"); if(b) b.src = url; document.querySelectorAll(".heroIcon").forEach((h) => h.src = url);
-  let l = document.querySelector('link[rel="icon"]'); if(l){ l.type = S.icon === "anthony" ? "image/svg+xml" : "image/png"; l.href = S.icon === "anthony" ? url : medalIcon(col, 64); }
+  let l = document.querySelector('link[rel="icon"][data-live]'); if(l){ l.type = S.icon === "anthony" ? "image/svg+xml" : "image/png"; l.href = S.icon === "anthony" ? url : medalIcon(col, 64); }
   const a = document.querySelector('link[rel="apple-touch-icon"]'); if(a && S.icon !== "anthony") a.href = medalIcon(col, 180);
 }
 /* ---- menu (hamburger): drawer on phones, collapsible side bar on computers ---- */
