@@ -54,7 +54,7 @@ const STORES = [
   { id:"rugged", name:"Rugged Rosaries", site:"https://www.ruggedrosaries.com", kind:"shopify", cat:"Rosaries & medals", blurb:"Durable cord rosaries." },
   { id:"baritus", name:"Baritus Catholic", site:"https://www.barituscatholic.com/shop", kind:"link", cat:"Art & prints", blurb:"Original Catholic art on shirts, hoodies, stickers, holy cards, art prints and phone cases." },
   { id:"ghirelli", name:"Ghirelli", site:"https://www.ghirelli.com", kind:"link", cat:"Rosaries & medals", blurb:"Italian rosaries and religious jewelry." },
-  { id:"blackmonk", name:"Black Monk Rosaries", site:"https://www.blackmonkrosaries.com", kind:"shopify", cat:"Rosaries & medals", blurb:"Handmade rosaries." },
+  { id:"blackmonk", name:"Black Monk Rosaries", site:"https://www.blackmonkrosaries.com", kind:"link", cat:"Rosaries & medals", blurb:"U.S.-made paracord rosaries, chaplets, medals, pouches and crucifixes, with a lifetime warranty on the rosaries." },
   { id:"saintmedals", name:"Catholic Saint Medals", site:"https://www.catholicsaintmedals.com", kind:"link", cat:"Rosaries & medals", blurb:"Saint medals and sacramentals." },
   { id:"shrineshops", name:"National Shrine Shops", site:"https://www.nationalshrineshops.com", kind:"link", cat:"Books & sacramentals", blurb:"From the Basilica of the National Shrine." },
   { id:"mycatholicstore", name:"My Catholic Store", site:"https://www.mycatholicstore.com", kind:"link", cat:"Books & sacramentals", blurb:"Catholic books and gifts." },
@@ -65,7 +65,18 @@ const STORES = [
   { id:"pauline", name:"Pauline Books & Media", site:"https://www.pauline.org", kind:"link", cat:"Books & Bibles", blurb:"Books and media from the Daughters of St. Paul." },
   { id:"cbp", name:"Catholic Book Publishing", site:"https://www.catholicbookpublishing.com", kind:"link", cat:"Books & Bibles", blurb:"Missals, Bibles and liturgical books." },
   { id:"liguori", name:"Liguori Publications", site:"https://www.liguori.org", kind:"link", cat:"Books & Bibles", blurb:"Catholic books and parish resources." },
-  { id:"supply", name:"Catholic Supply", site:"https://www.catholicsupply.com", kind:"link", cat:"Books & sacramentals", blurb:"Church and home supplies." }
+  { id:"supply", name:"Catholic Supply", site:"https://www.catholicsupply.com", kind:"link", cat:"Books & sacramentals", blurb:"Church and home supplies." },
+  { id:"tinysaints", name:"Tiny Saints", site:"https://www.tinysaints.com", kind:"shopify", cat:"Family & kids", blurb:"Small saint charms, rosaries, lanyards, stickers, stationery and children's board books." },
+  { id:"shininglight", name:"Shining Light Dolls", site:"https://shininglightdolls.com", kind:"shopify", cat:"Family & kids", blurb:"Catholic dolls, plush, books, toys, stickers and rosaries." },
+  { id:"brickhouse", name:"Brick House in the City", site:"https://brickhouseinthecity.com", kind:"shopify", cat:"Gifts & family", blurb:"Catholic apparel, home decor, accessories, devotionals and gifts." },
+  { id:"intothedeep", name:"Into the Deep", site:"https://intothedeep.co", kind:"shopify", cat:"Family & kids", blurb:"Homeschool faith-formation resources: unit studies, picture studies, lectio journals and planners." },
+  { id:"gatherpray", name:"Gather & Pray", site:"https://gatherandpray.co", kind:"shopify", cat:"Family & kids", blurb:"Prayer and faith products for families: liturgical planners, rosary tools, wooden items and sticker books." },
+  { id:"annunciation", name:"Annunciation Designs", site:"https://annunciationdesigns.com", kind:"link", cat:"Art & prints", blurb:"Catholic stickers, greeting cards and the Wanderlust Catholic letters." },
+  { id:"dailygrace", name:"The Daily Grace Co.", site:"https://thedailygraceco.com", kind:"shopify", cat:"Books & Bibles", blurb:"Bible studies, books and home goods. Christian rather than specifically Catholic." },
+  { id:"paoni", name:"Bernadette Paoni", site:"https://bernadettepaoni.com", kind:"link", cat:"Art & prints", blurb:"An Ohio artist's Catholic art, design and St. Carlo Acutis stickers." },
+  { id:"westcoast", name:"West Coast Catholic", site:"https://westcoastcatholic.co", kind:"shopify", cat:"Gifts & family", blurb:"Modern Catholic rosaries, home decor, jewelry, apparel and gifts." },
+  { id:"stellatide", name:"Stella & Tide", site:"https://stellatide.com", kind:"shopify", cat:"Jewelry", blurb:"Handmade dainty Catholic jewelry: saint medals, necklaces, bracelets and rings." },
+  { id:"luxangelae", name:"Lux Angelae (Ko-fi)", site:"https://ko-fi.com/luxangelae/shop", kind:"link", cat:"Art & prints", blurb:"An illustrator of sacred things, selling through Ko-fi." },
 ];
 const SECTIONS = [
   ["Bibles & Books", /\b(bible|missal|lectionary|testament|psalter|book|study|catechism|novel|guide|journal|devotional)\b/i],
@@ -226,29 +237,3 @@ function patronOf(name){
   return best;
 }
 
-/* YouTube channels: [name, by, about, handle (null = search link)] */
-const YT_CH = [
-  ["Word on Fire","Bishop Robert Barron","Teaching, sermons and short films that engage culture with the Catholic faith.","WordonFire"],
-  ["Catholic Answers","Catholic Answers","Apologetics, live shows and answers to questions about the Faith.","CatholicAnswers"],
-  ["EWTN","Eternal Word Television Network","Clips and programs from the world’s largest religious media network.","EWTN"],
-  ["Ascension","Ascension Presents","Fr. Mike Schmitz, the Bible in a Year, and clear Catholic teaching.","AscensionPresents"],
-  ["Pints With Aquinas","Matt Fradd","Long-form conversations about faith, philosophy and culture.","PintsWithAquinas"],
-  ["Matt Fradd","Matt Fradd","Videos on the Faith, purity, and the Catholic intellectual tradition.","MattFradd"],
-  ["Dr. Taylor Marshall","Taylor Marshall","Daily commentary, Church history and Traditional Catholic teaching.","TaylorMarshall"],
-  ["Jimmy Akin","Jimmy Akin","Careful answers on Scripture, liturgy, canon law and Church news.","JimmyAkin"],
-  ["Trent Horn","Trent Horn","Clear Catholic apologetics and debates.","TrentHorn"],
-  ["The Catholic Talk Show","The Catholic Talk Show","A lively Catholic talk show about faith in everyday life.","TheCatholicTalkShow"],
-  ["Vatican News","Dicastery for Communication","News and live events from the Holy See, including papal Masses and audiences.","VaticanNews"],
-  ["Latin Mass Magazine","Latin Mass Magazine","Resources and videos for the Traditional Latin Mass.",null],
-  ["Sensus Fidelium","Sensus Fidelium","Traditional Catholic sermons and teaching.",null],
-  ["Fulton Sheen","Archbishop Fulton J. Sheen","Classic talks and television shows by Archbishop Sheen.",null],
-  ["Franciscan University of Steubenville","Franciscan University","Talks, conferences and homilies.",null],
-  ["Hallow","Hallow","Guided prayer, the Rosary and Scripture reflections.",null],
-  ["Daily TV Mass","Daily TV Mass","The Mass broadcast every day.",null],
-  ["Dominican Friars Foundation","Dominican Friars","Lectures and homilies from the Order of Preachers.",null],
-  ["Catholic Gentleman","Catholic Gentleman","Faith and manly virtue.",null],
-  ["Brother Francis","Brother Francis","Short, funny and faithful Catholic videos.",null],
-  ["Aquinas 101","Thomistic Institute","Short courses on St. Thomas Aquinas and Catholic thought.",null],
-  ["Thomistic Institute","Dominican Friars","Lectures on faith and reason from the Dominicans.",null],
-  ["Catholic Productions","Catholic Productions","Scripture, liturgy and culture from a Catholic point of view.",null]
-];

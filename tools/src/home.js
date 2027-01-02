@@ -271,12 +271,23 @@ function fillReadingText(root){
     catch(e){ el.innerHTML = '<span class="meta">The full text couldn’t be loaded here. Use “Read in the Bible”.</span>'; }
   });
 }
+
+/* Liturgy of the Hours: links only (the text of the Hours is copyrighted; Universalis publishes each day free on its web site) */
+function hoursCard(d, f, iso){
+  const HRS = [["Office of Readings", "A long reading from Scripture and the Fathers, any time of day."], ["Morning Prayer (Lauds)", "At the start of the day."], ["Daytime Prayer (Terce, Sext, None)", "Mid-morning, noon or mid-afternoon: pray one."], ["Evening Prayer (Vespers)", "At the end of the day's work."], ["Night Prayer (Compline)", "Last thing at night."]];
+  const hr = new Date().getHours(), now = hr < 5 ? 4 : hr < 9 ? 1 : hr < 16 ? 2 : hr < 20 ? 3 : 4;
+  const ymd = iso.replace(/-/g, "");
+  if(f === "ef") return '<div class="card" style="margin-top:16px"><div class="kicker">Liturgy of the Hours</div><h3>The Divine Office (Traditional)</h3><p class="meta">Matins, Lauds, Prime, Terce, Sext, None, Vespers and Compline for this date can be prayed in English or Latin under <a href="#prayers">Prayers &rarr; The Divine Office</a>.</p></div>';
+  return '<div class="card" style="margin-top:16px"><div class="kicker">Liturgy of the Hours</div><h3>The Church\u2019s daily prayer</h3><p class="meta">Psalms, readings and prayers for each part of the day. The text is copyrighted, so each hour opens on Universalis, which publishes every day free.</p><div class="list">' +
+    HRS.map((x, i) => '<a class="item" target="_blank" rel="noopener" href="https://universalis.com/USA/' + ymd + '/today.htm"><span><b>' + esc(x[0]) + (i === now ? ' <span class="chip" style="cursor:default">Now</span>' : "") + "</b><small>" + esc(x[1]) + '</small></span><span class="go">' + ic("external") + "</span></a>").join("") + '</div><p class="meta">Universalis shows today, yesterday and the week ahead. For the Traditional Latin Hours, choose the Traditional Latin Mass above.</p></div>';
+}
 inits.readings = async () => {
   const root = $("p-readings"); const dt = RD_DATE ? RD_DATE : Liturgy.ymd(todayUTC()); RD_DATE = null; const [yy, mm, dd] = dt.split("-").map(Number); const d = Liturgy.U(yy, mm, dd); const f = form(); const r = dayInfo(d, f);
   root.innerHTML = '<h1>Daily Readings</h1><p class="lead">The Mass of the day — in the Ordinary Form, or the Traditional Latin Mass (1962).</p>' + formToggleChips() +
     '<div class="field"><input class="f" type="date" id="rdDate" value="' + dt + '" style="max-width:200px" aria-label="Date"><button class="ghost" id="rdToday">Today</button></div>' +
     '<div class="card" style="margin-bottom:16px"><div class="kicker">' + longDate(d) + " · " + formName(f) + "</div><h2>" + dotc(r.color) + " " + esc(r.name) + '</h2><div class="meta">' + esc(cap(r.color)) + " · <b>" + esc(rankText(r, f)) + "</b>" + "</div></div><div id=\"rdOut\"><div class=\"empty\">Loading…</div></div>";
   bindFormChips(root);
+  if(kind() !== "ec") root.insertAdjacentHTML("beforeend", hoursCard(d, f, dt));
   if(kind() === "ec" && window.byzDayCard){
     const card = root.querySelector(".card"); const kk = card.querySelector(".kicker"); kk.textContent = longDate(d) + " · " + window.byzLabel(); const mt = card.querySelector(".meta"); if(mt) mt.textContent = "";
     window.byzTitle(d).then((L) => { if(L){ card.querySelector("h2").textContent = L[0].t; if(mt) mt.textContent = L.slice(1).map((x) => x.t).join(" · "); } else card.querySelector("h2").textContent = "Byzantine Catholic"; });

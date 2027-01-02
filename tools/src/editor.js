@@ -1,6 +1,6 @@
 /* ===== Editor copy (editor.html only): pick things with a star, then export config.json ===== */
 if(window.EDITOR_MODE){ (function(){
-  const KINDS = [["prayers","Prayers"],["bible","Bible passages"],["catechism","Catechism pages"],["saints","Saints"],["shopItems","Shop items"],["shopStores","Shops"],["articles","Articles"],["writers","Writers"],["podcasts","Podcasts"],["episodes","Podcast episodes"],["youtube","YouTube channels"],["hub","Catholic Hub sites"]];
+  const KINDS = [["prayers","Prayers"],["bible","Bible passages"],["catechism","Catechism pages"],["saints","Saints"],["shopItems","Shop items"],["shopStores","Shops"],["articles","Articles"],["writers","Writers"],["podcasts","Podcasts"],["episodes","Podcast episodes"],["hub","Catholic Hub sites"]];
   let PICKS = {}, BASE = {}, DEFON = false;
   const keyOf = (e) => String(typeof e === "string" ? e : (e.url || e.title || e.name || e.ref || "")).toLowerCase().replace(/\s*\(?\blatin\)?\s*$/i, "").replace(/\/$/, "").trim();
   const list = (k) => (PICKS[k] = Array.isArray(PICKS[k]) ? PICKS[k] : []);
@@ -21,7 +21,6 @@ if(window.EDITOR_MODE){ (function(){
     document.querySelectorAll("#shDir .card").forEach((c) => once(c, () => { const h = c.querySelector("h3"); const st = h && STORES.find((s) => s.name === txt(h)); if(st) h.after(mk("shopStores", st.id)); }));
     document.querySelectorAll("#podList .pod[data-i]").forEach((p) => once(p, () => { const pd = PODCASTS[+p.dataset.i]; if(pd) p.append(mk("podcasts", pd[0])); }));
     document.querySelectorAll("#psList .eprow[data-ep]").forEach((r) => once(r, () => { const h = document.querySelector("#psHead h1"); const t = r.querySelector(".epinfo b"); if(!t || !h) return; r.querySelector(".epinfo").append(mk("episodes", { title:t.textContent, show:h.textContent, url:r.dataset.ep })); }));
-    document.querySelectorAll("#ytList .yt").forEach((c) => once(c, () => { const h = c.querySelector("h3"); const nm = h && YT_CH.find((x) => h.textContent.indexOf(x[0]) === 0); if(nm) h.after(mk("youtube", nm[0])); }));
     document.querySelectorAll("#p-hub .list .item").forEach((it) => once(it, () => { const b = it.querySelector("b"); if(!b) return; const w = document.createElement("div"); w.className = "edprow"; w.append(mk("hub", txt(b))); it.after(w); }));
     const cc = document.querySelector("#cccOut .reader .meta"); if(cc) once(cc, () => { const m = cc.textContent.match(/§§?\s*(\d+)(?:\s*[–-]\s*(\d+))?/); if(m) cc.after(mk("catechism", "CCC " + m[1] + (m[2] ? "-" + m[2] : ""))); });
     const sb = $("selBar"); if(sb && SEL.ref && SEL.set && SEL.set.size) { let b = sb.querySelector(".edp"); const nums = [...SEL.set].map(Number).sort((a, b) => a - b); const ref = SEL.ref.name + " " + SEL.ref.ch + ":" + compress(nums); if(!b){ b = mk("bible", ref); sb.insertBefore(b, sb.firstChild.nextSibling); } else if(b.dataset.e !== JSON.stringify(ref)){ b.dataset.e = JSON.stringify(ref); } paintBtns(); }

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["tools/fetch-data.js", "tools/src/data.js", "tools/src/books.js", ".github/workflows/update-data.yml"]
+    paths: ["tools/fetch-data.js", "tools/build-catechism.js", "tools/src/data.js", "tools/src/books.js", ".github/workflows/update-data.yml"]
 permissions:
   contents: write
 concurrency:
@@ -38,10 +38,13 @@ jobs:
             fi
           done
       - run: node tools/build-calendar.js
+      - name: Write the catechism question pages
+        run: node tools/build-catechism.js
+        continue-on-error: true
       - run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add data calendar
+          git add data calendar catechism-questions sitemap.xml
           git diff --cached --quiet || git commit -m "Refresh data"
           git pull --rebase --autostash || true
           git push
